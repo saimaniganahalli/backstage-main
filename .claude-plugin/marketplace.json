@@ -1,0 +1,15 @@
+{
+  "name": "aloi-local",
+  "description": "Sai's local marketplace for Backstage (M0 spike). Local path only, nothing is published.",
+  "owner": {
+    "name": "Sai Maniganahalli"
+  },
+  "plugins": [
+    {
+      "name": "aloi-backstage",
+      "description": "Backstage: watch a coding agent build UI, frame by frame, on 127.0.0.1 only.",
+      "version": "0.0.5-m0.4",
+      "source": "./plugin"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+#!/bin/sh
+DIR=$(cd "$(dirname "$0")" && pwd)
+NODE=$(sh "$DIR/node.sh") || { echo "Backstage needs Node 20 or later and could not find it. Install it (for example: brew install node), then run /backstage again."; exit 0; }
+exec "$NODE" "$DIR/../lib/cli.mjs" "$@"

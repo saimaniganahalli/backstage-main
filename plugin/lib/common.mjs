@@ -1,0 +1,94 @@
+// Shared paths and small helpers. No dependencies.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+export const HOST = '127.0.0.1';            // FR-49: loopback only, never 0.0.0.0 or ::
+export const DEFAULT_PORT = Number(process.env.BACKSTAGE_PORT || 47820);
+export const VERSION = '0.0.69-m0.65';
+// Every write request carries this header. A web page cannot add it without a CORS preflight,
+// which the daemon never answers, so another site in the browser cannot approve or reject an edit.
+export const HEADER = 'x-backstage';
+export const HOLD_DEFAULT_MIN = 10, HOLD_MAX_MIN = 55; // hooks.json gives the post hook 3600 s
+
+export function home() {
+  if (process.env.BACKSTAGE_HOME) return process.env.BACKSTAGE_HOME;
+  return process.platform === 'darwin'
+    ? path.join(os.homedir(), 'Library', 'Application Support', 'Backstage')
+    : path.join(os.homedir(), '.local', 'share', 'backstage');
+}
+export const p = (...a) => path.join(home(), ...a);
+// §5.8: what Backstage keeps about your work is readable by you alone. The folder is the wall: a folder
+// only its owner can enter hides everything in it, whatever the files say. Files get 0600 as well, so a
+// copy of the folder (a backup, a zip) does not carry open files out. A process-wide umask is not used:
+// it would also reach your project's files and the dev server Backstage starts.
+export const PRIVATE_DIR = 0o700, PRIVATE_FILE = 0o600;
+export function ensureHome() {
+  fs.mkdirSync(p('diag'), { recursive: true, mode: PRIVATE_DIR }); fs.mkdirSync(p('sessions'), { recursive: true, mode: PRIVATE_DIR });
+  try { fs.chmodSync(home(), PRIVATE_DIR); } catch { /* not ours to change */ }
+}
+// Makes everything under the folder private to its owner, and says how much it had to change. The owner's
+// bits are kept (a stored copy of a script stays runnable by you); the group's and everyone's are dropped.
+export function lockdown(root = home()) {
+  let changed = 0;
+  const walk = (dir) => {
+    let names; try { names = fs.readdirSync(dir); } catch { return; }
+    for (const n of names) {
+      const f = path.join(dir, n);
+      let st; try { st = fs.lstatSync(f); } catch { continue; }
+      if (st.isSymbolicLink()) continue;
+      if (st.mode & 0o077) { try { fs.chmodSync(f, st.mode & 0o700); changed++; } catch {} }
+      if (st.isDirectory()) walk(f);
+    }
+  };
+  try {
+    const st = fs.statSync(root);
+    if (st.mode & 0o077) { fs.chmodSync(root, PRIVATE_DIR); changed++; }
+    walk(root);
+  } catch { /* no folder yet */ }
+  return changed;
+}
+
+export function readJSON(f, dflt) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return dflt; } }
+export function writeJSON(f, v) { fs.mkdirSync(path.dirname(f), { recursive: true, mode: PRIVATE_DIR }); const t = f + '.tmp'; fs.writeFileSync(t, JSON.stringify(v, null, 2), { mode: PRIVATE_FILE }); fs.renameSync(t, f); }
+
+// config.json: { workspaces: { "/abs/path": { state: "on"|"paused"|"off", url?: "http://localhost:3000" } } }
+export function loadConfig() { return readJSON(p('config.json'), { workspaces: {} }); }
+export function saveConfig(c) {
+  ensureHome();
+  writeJSON(p('config.json'), c);
+  const on = Object.entries(c.workspaces).filter(([, w]) => w.state === 'on').map(([k]) => k);
+  fs.writeFileSync(p('optin.list'), on.join('\n') + (on.length ? '\n' : ''), { mode: PRIVATE_FILE });
+}
+
+export function diag(kind, obj) {
+  try { ensureHome(); fs.appendFileSync(p('diag', 'm0.jsonl'), JSON.stringify({ t: new Date().toISOString(), kind, ...obj }) + '\n', { mode: PRIVATE_FILE }); } catch {}
+}
+
+export function daemonInfo() { return readJSON(p('daemon.json'), null); }
+export function alive(pid) { try { process.kill(pid, 0); return true; } catch { return false; } }
+export function viewerUrl(port, sessionId) { return `http://${HOST}:${port}/` + (sessionId ? `s/${encodeURIComponent(sessionId)}` : ''); }
+export function wsConfig(ws) { const w = loadConfig().workspaces[ws] || {}; return { state: w.state || 'off', url: w.url || null, hold: w.hold === true, jev: w.jev === true, wake: w.wake !== false, checks: w.checks !== false, design: w.design || null, designAuto: w.designAuto === true, trails: w.trails !== false, allow: w.allow || [], holdTimeoutMin: Math.min(HOLD_MAX_MIN, Number(w.holdTimeoutMin || HOLD_DEFAULT_MIN)) }; }
+export function normWs(w) { return path.resolve(String(w || '.')).replace(/\/+$/, '') || '/'; }
+
+// A workspace is a folder on a branch: the same folder on another branch is another piece of work, with its
+// own history. The branch is read from git's own files, so asking costs nothing. A worktree keeps its HEAD
+// elsewhere and says where. A folder that is not a repository, or has no branch checked out, has none.
+const branchSeen = new Map();
+export function branchOf(dir) {
+  const at = normWs(dir), kept = branchSeen.get(at);
+  if (kept && Date.now() - kept.t < 2000) return kept.name;
+  let name = '';
+  try {
+    let d = at, dot = null;
+    for (let i = 0; i < 8 && !dot; i++) { const f = path.join(d, '.git'); if (fs.existsSync(f)) dot = f; else if (path.dirname(d) === d) break; else d = path.dirname(d); }
+    if (dot) {
+      const gitDir = fs.statSync(dot).isDirectory() ? dot : path.resolve(path.dirname(dot), fs.readFileSync(dot, 'utf8').replace(/^gitdir:\s*/, '').trim());
+      const head = fs.readFileSync(path.join(gitDir, 'HEAD'), 'utf8').trim();
+      if (head.startsWith('ref: refs/heads/')) name = head.slice('ref: refs/heads/'.length);
+    }
+  } catch { /* not a repository we can read */ }
+  branchSeen.set(at, { t: Date.now(), name });
+  return name;
+}
+export const wsKey = (ws, branch) => (branch ? `${ws}#${branch}` : ws);

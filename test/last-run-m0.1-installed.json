@@ -1,0 +1,207 @@
+{
+  "sessionId": "m01-mxcs32pq",
+  "checks": [
+    {
+      "name": "SessionStart prints the viewer link",
+      "ok": true,
+      "info": "{\"systemMessage\":\"Backstage is capturing, watch at http://127.0.0.1:47820/\"}"
+    },
+    {
+      "name": "daemon reports 0.0.2-m0.1",
+      "ok": true,
+      "info": "0.0.2-m0.1"
+    },
+    {
+      "name": "Bash-only session shows a timeline (prompt, said, Bash, Read, Grep, test run), no edits",
+      "ok": true,
+      "info": "session, prompt, tool:Bash, tool:Read, tool:Grep, tool:Bash, said"
+    },
+    {
+      "name": "viewer shows the live feed, not the empty state",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "edit is held with before and after frames",
+      "ok": true,
+      "info": {
+        "screen": "/ (page.tsx, this screen)",
+        "element": "<h1.max-w-xs.text-3xl.font-semibold> \"Walk when the light says go. Edit the page.tsx file.\"",
+        "region": {
+          "changed": true,
+          "cells": 746,
+          "fraction": 0.0367,
+          "x": 400,
+          "y": 336,
+          "w": 448,
+          "h": 200,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "name": "screen identified as / (page.tsx)",
+      "ok": true,
+      "info": "/ (page.tsx, this screen)"
+    },
+    {
+      "name": "element located",
+      "ok": true,
+      "info": {
+        "how": "text match",
+        "tag": "h1",
+        "label": "<h1.max-w-xs.text-3xl.font-semibold> \"Walk when the light says go. Edit the page.tsx file.\"",
+        "rect": {
+          "x": 400,
+          "y": 332,
+          "w": 320,
+          "h": 121
+        }
+      }
+    },
+    {
+      "name": "changed region found by pixel diff",
+      "ok": true,
+      "info": {
+        "changed": true,
+        "cells": 746,
+        "fraction": 0.0367,
+        "x": 400,
+        "y": 336,
+        "w": 448,
+        "h": 200,
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "name": "viewer shows \"Waiting for your OK\" and the title changes",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Claude is blocked while the edit is held",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "approve: hook returns normally with context, no block",
+      "ok": true,
+      "info": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"Sai approved this edit in Backstage after checking the before and after.\"}}"
+    },
+    {
+      "name": "approve: edit stays in the file",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "typing R in the note does not reject",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "reject: hook returns decision block with reason and note",
+      "ok": true,
+      "info": "Sai rejected this edit in Backstage after looking at the before and after. Backstage restored the file to its exact contents from before the edit. The change is NOT in the file now. Sai's note: Too loud. Keep the size, only change the words. Do not reapply the same change. Read the file again before editing it, and ask Sai if you are unsure what he wants."
+    },
+    {
+      "name": "reject: file restored byte for byte",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "reject: row says rejected, verified, with a reverted frame",
+      "ok": true,
+      "info": {
+        "state": "rejected",
+        "verified": true
+      }
+    },
+    {
+      "name": "timeout: block with reason after the hold timeout",
+      "ok": true,
+      "info": {
+        "ms": 7168,
+        "reason": "Nobody approved this edit in Backstage within 0.1 minutes. Backstage restored the file to its exact contents from before the edit. The change is NOT in the file now. Do not reapply the same change. Read the file again before editing it, and ask Sai if you are unsure what he wants."
+      }
+    },
+    {
+      "name": "timeout: file restored byte for byte",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "new file: held, screen is /promo",
+      "ok": true,
+      "info": "/promo (page.tsx, this screen)"
+    },
+    {
+      "name": "new file reject: block says it was deleted",
+      "ok": true,
+      "info": "Sai rejected this edit in Backstage after looking at the before and after. The file did not exist before, so Backstage deleted it. The change is NOT in the file now. Do not reapply the same change. Read the file again before editing it, and ask Sai if you are unsure what he wants."
+    },
+    {
+      "name": "new file reject: file is gone",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "manual edit recorded as \"You\" with diff and frames",
+      "ok": true,
+      "info": {
+        "screen": "/ (page.tsx, this screen)",
+        "from": "last seen",
+        "region": true
+      }
+    },
+    {
+      "name": "manual edit: changed region found against the last frame of the same screen",
+      "ok": true,
+      "info": {
+        "before": "last frame of this screen, 6 s before the change",
+        "url": "http://localhost:4102/"
+      }
+    },
+    {
+      "name": "Bash edit recorded as \"Claude via command\", not held",
+      "ok": true,
+      "info": {
+        "cmd": "sed -i 's/Learning/Walking lessons/' app/page.tsx"
+      }
+    },
+    {
+      "name": "hold off: post returns without waiting, edit recorded",
+      "ok": true,
+      "info": {
+        "ms": 620
+      }
+    },
+    {
+      "name": "after a failed Edit, Sai's edit to that file is still seen",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "viewer pinned to the old session follows the newest one",
+      "ok": true,
+      "info": {
+        "sid": "m01-mxcs32pq-b",
+        "followed": "m01-mxcs32pq"
+      }
+    },
+    {
+      "name": "viewer page shows the new chat",
+      "ok": true,
+      "info": ""
+    }
+  ],
+  "optIn": "Backstage is capturing, watch at http://127.0.0.1:47820/\nHold is on: Claude's edits wait for your OK (A to approve, R to reject; reverted after 10 min).\n(Opted in /workspace/apps/build-replay/m0-testbed/next-app. /backstage pause or /backstage stop to halt, /backstage hold off to record without holding.)",
+  "approveTiming": {
+    "preMs": 319,
+    "heldAfterMs": 1625,
+    "hookTotalMs": 3199
+  },
+  "passed": 28,
+  "total": 28
+}

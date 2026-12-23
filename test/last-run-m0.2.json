@@ -1,0 +1,368 @@
+{
+  "sessionId": "m02-mxcu57zp",
+  "checks": [
+    {
+      "name": "SessionStart prints the viewer link",
+      "ok": true,
+      "info": "{\"systemMessage\":\"Backstage is capturing, watch at http://127.0.0.1:47822/\"}"
+    },
+    {
+      "name": "daemon reports 0.0.3-m0.2",
+      "ok": true,
+      "info": "0.0.3-m0.2"
+    },
+    {
+      "name": "empty session: calm empty canvas and a one-line status",
+      "ok": true,
+      "info": "Listening. Nothing has happened in this session yet."
+    },
+    {
+      "name": "Bash-only session shows a timeline (prompt, said, Bash, Read, Grep, test run), no edits",
+      "ok": true,
+      "info": "session, prompt, tool:Bash, tool:Read, tool:Grep, tool:Bash, said"
+    },
+    {
+      "name": "viewer: Bash-only session says Claude is running commands, N steps, no edits yet",
+      "ok": true,
+      "info": "Claude is running commands, 4 steps, no edits yet."
+    },
+    {
+      "name": "viewer: stream is empty, not a log of Bash and Read",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "held row carries screen name, pending version and design chips",
+      "ok": true,
+      "info": {
+        "name": "Home",
+        "v": "1.0.1",
+        "chips": 2
+      }
+    },
+    {
+      "name": "edit is held with before and after frames",
+      "ok": true,
+      "info": {
+        "screen": "/ (page.tsx, this screen)",
+        "element": "<h1.max-w-xs.text-3xl.font-semibold> \"Walk when the light says go. Edit the page.tsx file.\"",
+        "region": {
+          "changed": true,
+          "cells": 746,
+          "fraction": 0.0367,
+          "x": 400,
+          "y": 336,
+          "w": 448,
+          "h": 200,
+          "width": 1440,
+          "height": 900
+        }
+      }
+    },
+    {
+      "name": "screen identified as / (page.tsx)",
+      "ok": true,
+      "info": "/ (page.tsx, this screen)"
+    },
+    {
+      "name": "element located",
+      "ok": true,
+      "info": {
+        "how": "text match",
+        "tag": "h1",
+        "label": "<h1.max-w-xs.text-3xl.font-semibold> \"Walk when the light says go. Edit the page.tsx file.\"",
+        "rect": {
+          "x": 400,
+          "y": 332,
+          "w": 320,
+          "h": 121
+        },
+        "text": "Walk when the light says go. Edit the page.tsx file.",
+        "computed": {
+          "color": "rgb(0, 0, 0)",
+          "background": "rgba(0, 0, 0, 0)",
+          "fontSize": "30px",
+          "fontWeight": "600",
+          "fontFamily": "Geist",
+          "radius": "0px",
+          "padding": "0px"
+        }
+      }
+    },
+    {
+      "name": "changed region found by pixel diff",
+      "ok": true,
+      "info": {
+        "changed": true,
+        "cells": 746,
+        "fraction": 0.0367,
+        "x": 400,
+        "y": 336,
+        "w": 448,
+        "h": 200,
+        "width": 1440,
+        "height": 900
+      }
+    },
+    {
+      "name": "viewer: Waiting for your OK card, amber dot, title changes",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "viewer: held edit shows before and after side by side with the changed region outlined",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "viewer: inspector names the screen, version and element",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "viewer: Geist for text and Geist Mono for the version badge, loaded locally",
+      "ok": true,
+      "info": [
+        true,
+        true,
+        "Geist",
+        "\"Geist Mono\""
+      ]
+    },
+    {
+      "name": "viewer: no request leaves 127.0.0.1 (no CDN)",
+      "ok": true,
+      "info": []
+    },
+    {
+      "name": "narrow: canvas, inspector and stream stack in one column",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "Claude is blocked while the edit is held",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "approve: hook returns normally with context, no block",
+      "ok": true,
+      "info": "{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"Sai approved this edit in Backstage after checking the before and after.\"}}"
+    },
+    {
+      "name": "approve: edit stays in the file",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "approve: version 1.0.1 is committed for Home, and the stream lists the change",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "why and steps folded into the change, not a feed",
+      "ok": true,
+      "info": {
+        "prompt": "Make the headline friendlier."
+      }
+    },
+    {
+      "name": "Why opens to show the prompt and what Claude said",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "typing R in the note does not reject",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "reject: hook returns decision block with reason and note",
+      "ok": true,
+      "info": "Sai rejected this edit in Backstage after looking at the before and after. Backstage restored the file to its exact contents from before the edit. The change is NOT in the file now. Sai's note: Too loud. Keep the size, only change the words. Do not reapply the same change. Read the file again before editing it, and ask Sai if you are unsure what he wants."
+    },
+    {
+      "name": "reject: file restored byte for byte",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "reject: row says rejected, verified, with a reverted frame",
+      "ok": true,
+      "info": {
+        "state": "rejected",
+        "verified": true,
+        "version": null
+      }
+    },
+    {
+      "name": "reject: Home stays at 1.0.1, the screen version is not bumped",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "timeout: block with reason after the hold timeout",
+      "ok": true,
+      "info": {
+        "ms": 6909,
+        "reason": "Nobody approved this edit in Backstage within 0.1 minutes. Backstage restored the file to its exact contents from before the edit. The change is NOT in the file now. Do not reapply the same change. Read the file again before editing it, and ask Sai if you are unsure what he wants."
+      }
+    },
+    {
+      "name": "timeout: file restored byte for byte",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "new file: held, screen is Promo at /promo, pending version 1.0.0",
+      "ok": true,
+      "info": {
+        "name": "Promo",
+        "v": "1.0.0",
+        "screen": "/promo (page.tsx, this screen)"
+      }
+    },
+    {
+      "name": "new file reject: block says it was deleted",
+      "ok": true,
+      "info": "Sai rejected this edit in Backstage after looking at the before and after. The file did not exist before, so Backstage deleted it. The change is NOT in the file now. Do not reapply the same change. Read the file again before editing it, and ask Sai if you are unsure what he wants."
+    },
+    {
+      "name": "new file reject: file is gone",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "new screen: rejected Write has no version, approved Write is 1.0.0 and appears in the screens list",
+      "ok": true,
+      "info": "Home 1.0.1, Promo 1.0.0"
+    },
+    {
+      "name": "stream marks the new file as Added",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "clicking a screen in the inspector switches the canvas to it",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "keyboard: Up and Down move through the stream",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "deleting the file by hand shows as Removed, source You",
+      "ok": true,
+      "info": 1
+    },
+    {
+      "name": "stream filter tabs: Added and Removed each list their rows",
+      "ok": true,
+      "info": {
+        "addedRows": 2,
+        "remRows": 1
+      }
+    },
+    {
+      "name": "manual edit recorded as \"You\" with diff and frames, version 1.0.2",
+      "ok": true,
+      "info": {
+        "screen": "/ (page.tsx, this screen)",
+        "from": "last seen",
+        "region": true
+      }
+    },
+    {
+      "name": "manual edit: changed region found against the last frame of the same screen",
+      "ok": true,
+      "info": {
+        "before": "last frame of this screen, 19 s before the change",
+        "url": "http://localhost:4102/"
+      }
+    },
+    {
+      "name": "Bash edit recorded as \"Claude via command\", not held",
+      "ok": true,
+      "info": {
+        "cmd": "sed -i 's/Learning/Walking lessons/' app/page.tsx"
+      }
+    },
+    {
+      "name": "hold off: post returns without waiting, edit recorded",
+      "ok": true,
+      "info": {
+        "ms": 741
+      }
+    },
+    {
+      "name": "after a failed Edit, Sai's edit to that file is still seen",
+      "ok": true,
+      "info": ""
+    },
+    {
+      "name": "versions: Home 1.0.5 after five applied changes (rejects and the timeout did not count), Promo 1.0.1 (1.0.0 when created, then the hand delete)",
+      "ok": true,
+      "info": {
+        "/": 5,
+        "/promo": 1
+      }
+    },
+    {
+      "name": "viewer pinned to the old session follows the newest one",
+      "ok": true,
+      "info": {
+        "sid": "m02-mxcu57zp-b",
+        "followed": "m02-mxcu57zp"
+      }
+    },
+    {
+      "name": "viewer page shows the new chat in its meta line",
+      "ok": true,
+      "info": "m0-testbed/next-app · session m02-mxcu · Capturing · Hold on (10 min) · following the newest session"
+    },
+    {
+      "name": "guard: POST without x-backstage header is refused (403)",
+      "ok": true,
+      "info": 403
+    },
+    {
+      "name": "guard: a Host header that is not 127.0.0.1 or localhost is refused (403)",
+      "ok": true,
+      "info": 403
+    },
+    {
+      "name": "guard: bad Host with the header is still refused (403)",
+      "ok": true,
+      "info": 403
+    },
+    {
+      "name": "guard: no CORS preflight is answered",
+      "ok": true,
+      "info": 404
+    },
+    {
+      "name": "fonts served locally as woff2; other paths refused",
+      "ok": true,
+      "info": [
+        200,
+        200,
+        404
+      ]
+    },
+    {
+      "name": "bind test: 127.0.0.1 only",
+      "ok": true,
+      "info": "PASS  socket table shows only 127.0.0.1 listeners  [\"LISTEN 0 511 127.0.0.1:47822 0.0.0.0:*\"] | BIND TEST PASSED | "
+    }
+  ],
+  "optIn": "Backstage is capturing, watch at http://127.0.0.1:47822/\nHold is on: Claude's edits wait for your OK (A to approve, R to reject; reverted after 10 min).\n(Opted in /workspace/apps/build-replay/m0-testbed/next-app. /backstage pause or /backstage stop to halt, /backstage hold off to record without holding.)",
+  "approveTiming": {
+    "preMs": 285,
+    "heldAfterMs": 2474,
+    "hookTotalMs": 4047
+  },
+  "passed": 53,
+  "total": 53
+}

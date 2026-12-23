@@ -1,0 +1,78 @@
+// What the daemon knows, refreshed as it changes, and which request and step you are looking at.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { split, stepsOf, type Feed } from './story';
+
+// The chat named in the address, when the link points at one.
+const wanted = decodeURIComponent((location.pathname.match(/^\/[st]\/(.+)$/) || [])[1] || '');
+
+export const pairKey = () => localStorage.getItem('backstage-key') || '';
+export const post = (path: string, body: object, headers: Record<string, string> = {}) =>
+  fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-backstage': '1', ...headers }, body: JSON.stringify(body) });
+
+/**
+ * Say that a feature was used, to count it (usage.mjs). Only its name goes; it is dropped if this screen is not
+ * paired or Backstage does not answer, and it never gets in the way of what was pressed.
+ */
+export const track = (feature: string) => {
+  if (!pairKey()) return;
+  fetch('/usage', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json', 'x-backstage': '1', 'x-backstage-key': pairKey() }, body: JSON.stringify({ feature }) }).catch(() => {});
+};
+
+export function useFeed() {
+  const [D, setD] = useState<Feed | null>(null);
+  const [offline, setOffline] = useState(false);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [follow, setFollow] = useState(true);
+  const [position, setPosition] = useState(0);
+
+  const requests = useMemo(() => split(D?.rows || []), [D]);
+  const q = requests.find(x => x.id === chosen);
+  const latest = !!q && requests.at(-1)?.id === chosen;
+  const steps = useMemo(() => (D && q ? stepsOf(q, latest, D) : []), [D, q, latest]);
+  const at = follow ? Math.max(0, steps.length - 1) : Math.max(0, Math.min(steps.length - 1, position));
+
+  const rev = useRef(-1), newest = useRef<number | undefined>(undefined), retake = useRef(false), now = useRef(chosen);
+  now.current = chosen;
+
+  const tick = useCallback(async () => {
+    try {
+      const j: Feed = await (await fetch(`/api/feed?s=${encodeURIComponent(wanted)}&pin=1&full=1&rev=${rev.current}`)).json();
+      setOffline(false);
+      if (j.same || !j.sid || (wanted && j.sid !== wanted)) return;
+      rev.current = j.rev;
+      setD(j);
+      const list = split(j.rows || []);
+      if (!list.length) return;
+      const last = list.at(-1)!.id, was = retake.current ? null : now.current;
+      // A new request takes over the screen if you were watching the last one.
+      if (was === null || !list.some(x => x.id === was) || (was === newest.current && last !== newest.current)) {
+        setChosen(last);
+        setFollow(true);
+      }
+      retake.current = false;
+      newest.current = last;
+    } catch { setOffline(true); }
+  }, []);
+
+  useEffect(() => {
+    tick();
+    const timer = setInterval(tick, 800);
+    return () => clearInterval(timer);
+  }, [tick]);
+
+  const refresh = useCallback(() => { rev.current = -1; tick(); }, [tick]);
+  // Look at one step and stay there.
+  const goTo = useCallback((i: number) => { setFollow(false); setPosition(i); }, []);
+  const jumpToNow = useCallback(() => setFollow(true), []);
+
+  const choose = (id: number) => {
+    setChosen(id);
+    setPosition(0);
+    setFollow(requests.at(-1)?.id === id);
+  };
+
+  // After you send a comment, go to wherever the work happens next.
+  const takeNext = () => { retake.current = true; setFollow(true); refresh(); };
+
+  return { D, offline, requests, chosen, choose, latest, steps, at, follow, goTo, jumpToNow, refresh, takeNext };
+}

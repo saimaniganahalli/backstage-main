@@ -1,0 +1,15 @@
+.DS_Store
+test/last-run.json
+
+# Next.js demo app
+/node_modules
+/.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# Keys and other secrets, kept on this computer only
+.env.local
+.env*.local
+
+# Backstage screen source
+screen/node_modules/

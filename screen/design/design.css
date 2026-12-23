@@ -1,0 +1,166 @@
+/* The design-system page's own frame. The pieces on show carry their own styles (the system's and kit.css). */
+body { overflow: auto; }
+.graphical-theme { font-weight: var(--weight-body-regular); min-height: 100vh; background: var(--neutral-1); color: var(--neutral-10); font-family: var(--font-body); font-size: var(--size-m); line-height: var(--line-m); }
+.graphical-theme :is(h1, h2, h3, p) { text-wrap: pretty; }
+.d-muted, .d-note, .d-lede { color: light-dark(var(--neutral-8), var(--neutral-7)); }
+
+.d-shell { --side: 15rem; display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100vh; }
+/* Collapsed: the sidebar leaves the grid, so the page takes the one column (else it lands in the 0-wide first one). */
+.d-shell[data-narrow] { grid-template-columns: minmax(0, 1fr); }
+.d-shell[data-narrow] .d-side { display: none; }
+.d-reopen { align-self: flex-start; margin-bottom: var(--space-s); height: var(--space-xl); min-height: 0; }
+
+/* Sidebar. */
+.d-side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: var(--space-s); padding: var(--space-m) var(--space-s); box-sizing: border-box; overflow: hidden; }
+.d-brand { display: flex; align-items: center; justify-content: space-between; padding-inline-start: var(--space-xs); }
+.d-brand strong { font-family: var(--font-display); font-weight: var(--weight-display-heavy); }
+.d-brand button, .d-go { height: var(--space-xl); min-height: 0; }
+.d-side nav { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-s); }
+.d-group { display: flex; flex-direction: column; }
+.d-group h2 { display: flex; text-transform: none; align-items: center; gap: var(--space-xs); margin: 0; padding: var(--space-xs); color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-s); line-height: var(--line-s); font-weight: var(--weight-body-regular); }
+.d-group a { font-weight: var(--weight-body-regular); padding: var(--space-xs) var(--space-s) var(--space-xs) var(--space-xl); border-radius: var(--radius-s); color: inherit; text-decoration: none; }
+.d-group a:hover { background: var(--neutral-2); }
+.d-group a[aria-current='page'] { background: var(--neutral-3); }
+.d-group a:focus-visible { outline: 2px solid var(--color-1); }
+.d-foot { display: flex; flex-direction: column; gap: var(--space-xs); }
+.d-foot .d-go { display: flex; justify-content: flex-start; gap: var(--space-xs); width: 100%; }
+.d-go > span { margin-inline-start: auto; display: inline-flex; gap: var(--space-xxs); }
+.d-foot .k-segmented { width: 100%; }
+.d-foot .k-segmented > * { flex: 1; }
+
+/* The page. */
+.d-main { padding: var(--space-l) var(--space-xxl) calc(var(--space-xl) * 2) calc(var(--space-xxl) * 2.5); display: flex; flex-direction: column; min-width: 0; max-width: 78rem; box-sizing: border-box; }
+.d-main h1 { margin: var(--space-xs) 0 0; font-family: var(--font-display); font-weight: var(--weight-display-heavy); font-size: var(--display-size-l); line-height: var(--display-line-l); }
+.d-lede { margin: var(--space-s) 0 0; max-width: 40rem; }
+.d-section { display: flex; flex-direction: column; gap: var(--space-s); margin-top: var(--space-xl); }
+.d-section > h2 { margin: 0; font-size: var(--size-m); line-height: var(--line-m); font-weight: var(--weight-body-medium); }
+.d-note { margin: 0; max-width: 40rem; font-size: var(--size-s); line-height: var(--line-s); }
+
+/* The canvas: a dotted field holding the demo, with the code under it as its own surface. */
+.d-canvas { padding: var(--space-l); border-radius: var(--radius-l); background-color: var(--neutral-2); background-image: radial-gradient(circle, var(--neutral-4) 1px, transparent 1px); background-size: var(--space-m) var(--space-m); }
+.d-demo { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-m); }
+.d-demo > .d-wide { width: 100%; }
+
+/* The code under a demo. */
+.d-code { position: relative; border-radius: var(--radius-m); background: var(--neutral-2); box-shadow: inset 0 0 0 1px var(--neutral-4); }
+.d-code pre { margin: 0; padding: var(--space-s) var(--space-m); padding-inline-end: calc(var(--space-xxl) * 3); overflow-x: auto; font-family: var(--font-data); font-size: var(--size-s); line-height: var(--line-s); }
+.d-code > button { position: absolute; top: var(--space-xxs); inset-inline-end: var(--space-xxs); gap: var(--space-xs); height: var(--space-xl); min-height: 0; }
+
+/* The page finder. */
+.d-finder { display: flex; flex-direction: column; gap: var(--space-xs); width: min(32rem, 90vw); padding: var(--space-s); }
+.d-finder ul { list-style: none; margin: 0; padding: 0; max-height: 18rem; overflow-y: auto; }
+.d-finder li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-s); padding: var(--space-xs) var(--space-s); border-radius: var(--radius-s); cursor: pointer; }
+.d-finder li[data-at] { background: var(--neutral-3); }
+.d-finder li small { color: light-dark(var(--neutral-8), var(--neutral-7)); }
+.d-none { color: light-dark(var(--neutral-8), var(--neutral-7)); cursor: default; }
+
+/* System pages: swatches, type specimens, the spacing scale and radius tiles. */
+.d-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--space-m) var(--space-s); }
+.d-swatch { display: flex; flex-direction: column; gap: var(--space-xxs); min-width: 0; }
+.d-swatch i { display: block; height: calc(var(--space-xxl) * 1.5); border-radius: var(--radius-s); box-shadow: inset 0 0 0 1px var(--neutral-4); }
+.d-swatch strong { font-size: var(--size-s); font-weight: var(--weight-body-medium); overflow-wrap: anywhere; }
+.d-swatch code, .d-type code, .d-scale code, .d-tiles code { font-family: var(--font-data); font-size: var(--size-xs); color: light-dark(var(--neutral-8), var(--neutral-7)); }
+.d-type { display: flex; flex-direction: column; gap: var(--space-s); }
+.d-type p { margin: 0; display: flex; align-items: baseline; gap: var(--space-m); }
+.d-type code { flex: none; width: 8rem; }
+.d-scale { display: flex; flex-direction: column; gap: var(--space-xs); }
+.d-scale > div { display: flex; align-items: center; gap: var(--space-m); }
+.d-scale code { width: 8rem; }
+.d-scale i { display: block; height: var(--space-m); background: var(--color-1); border-radius: var(--radius-xs); }
+.d-tiles { display: flex; flex-wrap: wrap; gap: var(--space-l); }
+.d-tiles > div { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); }
+.d-tiles i { display: block; width: calc(var(--space-xxl) * 2); height: calc(var(--space-xxl) * 2); background: var(--neutral-3); }
+
+/* Demo layouts: rows, columns and the state matrix. */
+.d-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-s); }
+.d-col { display: flex; flex-direction: column; gap: var(--space-s); align-items: flex-start; }
+.d-choice { display: inline-flex; align-items: center; gap: var(--space-s); }
+.d-slider { width: 16rem; }
+.d-matrix { display: grid; gap: var(--space-s) var(--space-m); align-items: center; }
+.d-matrix-row { display: contents; }
+.d-matrix code { font-family: var(--font-data); font-size: var(--size-xs); color: light-dark(var(--neutral-8), var(--neutral-7)); }
+.d-matrix input { width: 100%; box-sizing: border-box; min-width: 0; }
+
+/* The playground: the control and its properties side by side, the code under them, every combination below. */
+.d-play { display: flex; flex-direction: column; gap: var(--space-m); }
+.d-play-stage { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; gap: var(--space-m); align-items: stretch; }
+.d-play-canvas { display: grid; place-items: center; min-height: calc(var(--space-xxl) * 6); }
+.d-play-live { display: flex; align-items: center; justify-content: center; }
+.d-props { display: flex; flex-direction: column; gap: var(--space-s); padding: var(--space-m); border-radius: var(--radius-m); background: var(--neutral-2); box-shadow: inset 0 0 0 1px var(--neutral-4); }
+.d-props h2 { margin: 0; font-size: var(--size-m); font-weight: var(--weight-body-heavy); }
+.d-prop { display: flex; align-items: center; justify-content: space-between; gap: var(--space-s); color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-s); }
+.d-prop > :last-child { min-width: 0; }
+.d-step { display: inline-flex; align-items: center; gap: var(--space-xxs); font-variant-numeric: tabular-nums; }
+.d-step button { height: var(--space-xl); min-height: 0; }
+.d-gallery { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--space-s); }
+.d-combo { position: relative; display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-s); border-radius: var(--radius-m); background: var(--neutral-2); box-shadow: inset 0 0 0 1px var(--neutral-4); transition: background-color 150ms ease-out; }
+.d-combo:hover { background: var(--neutral-3); }
+.d-combo:has([aria-pressed='true']) { box-shadow: inset 0 0 0 1px var(--neutral-8); }
+.d-combo-demo { display: flex; align-items: center; justify-content: center; min-height: var(--space-xxl); }
+.d-combo-name { padding: 0; border: 0; background: none; color: light-dark(var(--neutral-8), var(--neutral-7)); font: inherit; font-size: var(--size-s); text-align: start; cursor: pointer; }
+.d-combo-name[aria-pressed='true'] { color: var(--neutral-10); font-weight: var(--weight-body-heavy); }
+.d-combo-name::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.d-combo-name:focus-visible { outline: none; }
+.d-combo-name:focus-visible::after { outline: 2px solid var(--color-1); outline-offset: 2px; }
+@media (max-width: 900px) { .d-play-stage { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .d-combo { transition: none; } }
+
+/* System pages: a role is a name and its measured value, a sample, and the job it does. */
+.d-roles { display: flex; flex-direction: column; gap: var(--space-m); }
+.d-role { display: grid; grid-template-columns: 14rem minmax(0, 1fr) minmax(0, 16rem); gap: var(--space-m); align-items: baseline; padding-bottom: var(--space-m); box-shadow: 0 1px 0 var(--neutral-4); }
+.d-role:last-child { box-shadow: none; padding-bottom: 0; }
+.d-role p { margin: 0; min-width: 0; text-wrap: pretty; }
+.d-job { color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-s); line-height: var(--line-s); text-wrap: pretty; }
+.d-role code small, .d-step-row code small, .d-tiles code small, .d-travel code small { display: block; margin-top: var(--space-xxs); font-size: var(--size-xs); color: light-dark(var(--neutral-7), var(--neutral-8)); }
+.d-step-row { display: flex; align-items: center; gap: var(--space-m); }
+.d-step-row code { width: 8rem; font-family: var(--font-data); font-size: var(--size-xs); color: light-dark(var(--neutral-8), var(--neutral-7)); }
+.d-step-row i { display: block; height: var(--space-m); background: var(--color-1); border-radius: var(--radius-xs); }
+.d-tiles code { text-align: center; }
+.d-travel { width: 100%; display: grid; grid-template-columns: 16rem minmax(0, 1fr) auto; gap: var(--space-m); align-items: center; }
+.d-travel code { font-family: var(--font-data); font-size: var(--size-xs); color: light-dark(var(--neutral-8), var(--neutral-7)); }
+.d-track { position: relative; container-type: inline-size; height: var(--space-xl); border-radius: var(--radius-s); background: var(--neutral-3); }
+.d-track i { position: absolute; inset-block: var(--space-xxs); inset-inline-start: var(--space-xxs); width: calc(var(--space-xl) - var(--space-xs)); border-radius: var(--radius-xs); background: var(--color-1); transition-property: transform; }
+.d-track i[data-on] { transform: translateX(calc(100cqw - var(--space-xl) - var(--space-xxs) * 2 + var(--space-xs))); }
+.d-icons { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: var(--space-s); }
+.d-icons > div { display: flex; align-items: center; gap: var(--space-s); padding: var(--space-s); border-radius: var(--radius-m); background: var(--neutral-2); box-shadow: inset 0 0 0 1px var(--neutral-4); }
+.d-icons code { font-family: var(--font-data); font-size: var(--size-xs); color: light-dark(var(--neutral-8), var(--neutral-7)); }
+@media (max-width: 900px) { .d-role, .d-travel { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .d-track i { transition: none; } }
+
+.d-role code { font-family: var(--font-data); font-size: var(--size-xs); color: light-dark(var(--neutral-8), var(--neutral-7)); }
+
+/* Hoplite's anatomy, in our tokens: swatches sit bare on the page with mono names and values; a playground is one card. */
+.d-canvas:has(> .d-demo > .d-swatches) { padding: 0; background: none; }
+.d-swatches { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--space-m); }
+.d-swatch { gap: var(--space-xxs); }
+.d-swatch i { height: calc(var(--space-xxl) * 2); border-radius: var(--radius-m); }
+.d-swatch .d-swatch-name { font-size: var(--size-s); line-height: var(--line-s); color: var(--neutral-10); margin-top: var(--space-xs); }
+.d-play { gap: 0; border-radius: var(--radius-l); background: var(--neutral-2); overflow: hidden; }
+.d-play-stage { gap: 0; }
+.d-play-canvas { min-height: calc(var(--space-xxl) * 8); background-image: radial-gradient(circle, var(--neutral-4) 1px, transparent 1px); background-size: var(--space-m) var(--space-m); }
+.d-props { border-radius: 0; background: var(--neutral-3); box-shadow: none; padding: var(--space-m); }
+.d-props h2 { font-size: var(--size-m); font-weight: var(--weight-body-medium); }
+.d-props .d-code { background: var(--neutral-2); box-shadow: none; }
+.d-props .d-code pre { padding-inline-end: var(--space-xl); white-space: pre-wrap; }
+.d-props .d-code > button { position: static; margin: 0 var(--space-xxs) var(--space-xxs) auto; }
+.d-props .d-code { display: flex; flex-direction: column-reverse; }
+.d-gallery { padding: var(--space-m); gap: var(--space-s); }
+.d-combo { background: var(--neutral-1); box-shadow: none; }
+.d-combo:hover { background: var(--neutral-3); }
+.d-combo-name[aria-pressed='true'] { font-weight: var(--weight-body-medium); }
+.d-code { background: var(--neutral-2); box-shadow: none; border-radius: var(--radius-m); }
+.d-code pre { padding: var(--space-m); }
+
+.d-group a { color: light-dark(var(--neutral-8), var(--neutral-7)); }
+.d-group a:hover { color: var(--neutral-10); }
+.d-group a[aria-current='page'] { color: var(--neutral-10); }
+
+/* System pages are specimens, not demos: no frame, the rows sit on the page. */
+.d-canvas:has(> .d-demo > :is(.d-scale, .d-tiles, .d-travel, .d-icons, .d-type)) { padding: 0; background: none; }
+
+/* A type or size role: its name and measured value on the left; the sample, then the job it does, on the right. */
+.d-roles { width: 100%; gap: 0; border-radius: var(--radius-l); background: var(--neutral-2); overflow: hidden; }
+.d-roles .d-role { grid-template-columns: 12rem minmax(0, 1fr); grid-template-rows: auto auto; gap: var(--space-xxs) var(--space-m); align-items: start; padding: var(--space-m) var(--space-l); box-shadow: 0 1px 0 var(--neutral-4); }
+.d-roles .d-role:last-child { box-shadow: none; padding-bottom: var(--space-m); }
+.d-roles .d-role > code { grid-row: 1 / span 2; }
+.d-roles .d-role > .d-job { grid-column: 2; }

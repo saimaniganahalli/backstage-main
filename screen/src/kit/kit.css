@@ -1,0 +1,90 @@
+/* The kit: pieces Hoplite Studio has that the design system does not. Every value is a theme variable. */
+
+/* Input group: the action sits inside the end of the input, and the input leaves room for it. */
+.k-group { position: relative; display: flex; align-items: center; min-width: 0; }
+.k-group > :first-child { flex: 1; min-width: 0; padding-inline-end: calc(var(--space-xl) * 2 + var(--space-xs)); }
+.k-group-end { position: absolute; inset-inline-end: var(--space-xxs); display: flex; align-items: center; gap: var(--space-xxs); }
+
+/* Segmented: the toggle group sits in a track, so the chosen one reads as raised. */
+.k-segmented { padding: var(--space-xxs); border-radius: var(--radius-m); background: var(--neutral-3); gap: 0; }
+.k-segmented [data-pressed] { background: var(--neutral-1); box-shadow: var(--shadow-m); }
+
+/* Setting group and rows. */
+.k-setting-group { display: flex; flex-direction: column; gap: var(--space-s); width: 100%; }
+.k-setting-group > header h3 { margin: 0; font-size: var(--size-m); font-weight: var(--weight-body-heavy); }
+.k-setting-group > header p { margin: 0; color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-s); line-height: var(--line-s); text-wrap: pretty; }
+.k-rows { display: flex; flex-direction: column; border-radius: var(--radius-m); background: var(--neutral-2); }
+.k-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-m); padding: var(--space-s) var(--space-m); }
+.k-row + .k-row { border-top: 1px solid var(--neutral-3); }
+.k-row-text { display: flex; flex-direction: column; min-width: 0; }
+.k-row-text > strong { font-weight: var(--weight-body-medium); }
+.k-row-text > span { color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-s); line-height: var(--line-s); text-wrap: pretty; }
+.k-row-control { flex: none; display: flex; align-items: center; gap: var(--space-xs); }
+
+/* Chips: a filter that switches, and a value that can be removed. */
+.k-chip { display: inline-flex; align-items: center; gap: var(--space-xs); height: auto; min-height: 0; padding: var(--space-xxs) var(--space-s); border-radius: var(--radius-full); font-size: var(--size-s); line-height: var(--line-s); }
+.k-chip:not([data-pressed]):not(.k-chip-value) { box-shadow: inset 0 0 0 1px var(--neutral-4); }
+.k-chip small { color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: inherit; }
+.k-chip-value { background: var(--neutral-3); color: var(--neutral-10); }
+.k-chip-value > button { display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; opacity: .6; }
+.k-chip-value > button:hover { opacity: 1; }
+
+/* Choice cards: the whole card is the target, and the checked one is outlined. */
+.k-choices { display: flex; flex-direction: row; align-items: stretch; gap: var(--space-s); flex-wrap: wrap; width: 100%; }
+.k-choice { display: flex; align-items: flex-start; gap: var(--space-s); flex: 1 1 14rem; padding: var(--space-s) var(--space-m); border-radius: var(--radius-m); background: var(--neutral-2); cursor: pointer; }
+.k-choice [role="radio"]:not([data-checked]) { box-shadow: inset 0 0 0 1px var(--neutral-6); }
+.k-choice:has([data-checked]) { box-shadow: inset 0 0 0 2px var(--color-1); }
+.k-choice:has(:focus-visible) { outline: 2px solid var(--color-1); outline-offset: 2px; }
+
+/* Save bar: floats at the bottom; inline keeps it in the page. */
+.k-save { position: fixed; inset-inline: 0; inset-block-end: var(--space-l); margin-inline: auto; width: max-content; max-width: calc(100% - var(--space-l) * 2); display: flex; align-items: center; gap: var(--space-s); padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-m); border-radius: var(--radius-full); background: light-dark(var(--neutral-1), var(--neutral-3)); box-shadow: var(--shadow-m); }
+.k-save-inline { position: static; margin: 0; }
+
+/* Confirm dialog. */
+.k-confirm { display: flex; flex-direction: column; gap: var(--space-s); max-width: 26rem; }
+.k-confirm-actions { display: flex; justify-content: flex-end; gap: var(--space-xs); margin-top: var(--space-xs); }
+
+/* Tones for Badge and Status. The solid colour is the dot; the tint is the badge. Words stay in the neutral text colour. */
+[data-tone='ok'] { --tone: var(--success); --tint: var(--success-transparent); }
+[data-tone='warn'] { --tone: var(--warning); --tint: var(--warning-transparent); }
+[data-tone='error'] { --tone: var(--error); --tint: var(--error-transparent); }
+[data-tone='info'] { --tone: var(--color-2); --tint: var(--color-2-transparent); }
+[data-tone='neutral'] { --tone: var(--neutral-6); --tint: var(--neutral-3); }
+.k-badge, .k-status { display: inline-flex; align-items: center; gap: var(--space-xs); font-size: var(--size-s); line-height: var(--line-s); }
+.k-badge i, .k-status i { width: var(--dot, .5em); height: var(--dot, .5em); border-radius: var(--radius-full); background: var(--tone); }
+.k-badge { padding: 0 var(--space-s); border-radius: var(--radius-full); background: var(--tint); font-weight: var(--weight-body-medium); }
+
+/* Empty state. */
+.k-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); padding: var(--space-xl) var(--space-m); text-align: center; }
+.k-empty > p { margin: 0; max-width: 28rem; color: light-dark(var(--neutral-8), var(--neutral-7)); text-wrap: pretty; }
+.k-empty > button { margin-top: var(--space-xs); }
+
+/* Card and card list. */
+.k-card { display: flex; flex-direction: column; gap: var(--space-s); padding: var(--space-m); border-radius: var(--radius-m); background: var(--neutral-2); width: 100%; box-sizing: border-box; }
+.k-card > h3 { margin: 0; font-size: var(--size-m); font-weight: var(--weight-body-heavy); }
+.k-card-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-radius: var(--radius-m); background: var(--neutral-2); width: 100%; }
+.k-card-list > li { padding: var(--space-s) var(--space-m); }
+.k-card-list > li + li { border-top: 1px solid var(--neutral-3); }
+
+/* Table. */
+.k-table { width: 100%; overflow-x: auto; border-radius: var(--radius-m); background: var(--neutral-2); }
+.k-table table { width: 100%; border-collapse: collapse; font-size: var(--size-s); line-height: var(--line-s); }
+.k-table th { text-align: start; padding: var(--space-xs) var(--space-m); color: light-dark(var(--neutral-8), var(--neutral-7)); font-weight: var(--weight-body-medium); }
+.k-table td { padding: var(--space-s) var(--space-m); border-top: 1px solid var(--neutral-3); }
+.k-table [data-align='end'] { text-align: end; font-variant-numeric: tabular-nums; }
+
+/* Breadcrumb and key. */
+.k-breadcrumb ol { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs); list-style: none; margin: 0; padding: 0; font-size: var(--size-s); line-height: var(--line-s); }
+.k-breadcrumb li { display: inline-flex; align-items: center; gap: var(--space-xs); color: light-dark(var(--neutral-8), var(--neutral-7)); }
+.k-breadcrumb a { color: inherit; text-decoration: none; }
+.k-breadcrumb a:hover { text-decoration: underline; }
+.k-breadcrumb [aria-current] { color: var(--neutral-10); }
+.k-kbd { display: inline-flex; align-items: center; padding: 0 var(--space-xs); border-radius: var(--radius-xs); background: var(--neutral-3); color: light-dark(var(--neutral-8), var(--neutral-7)); font-family: var(--font-body); font-size: var(--size-xs); line-height: var(--line-s); }
+
+/* Bar chart: the bars are the data, so their height is set from it. */
+.k-chart { margin: 0; display: flex; flex-direction: column; gap: var(--space-xs); width: 100%; }
+.k-chart figcaption { color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-s); }
+.k-bars { display: flex; align-items: stretch; gap: var(--space-s); height: 8rem; }
+.k-bar { flex: 1; max-width: calc(var(--space-xl) * 2); display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: var(--space-xs); text-align: center; }
+.k-bar small { color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-xs); }
+.k-bar-fill { display: block; border-radius: var(--radius-xs); background: var(--color-1); min-height: var(--space-xxs); }

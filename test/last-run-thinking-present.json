@@ -1,0 +1,123 @@
+{
+  "sessionId": "sim-mxcprihq",
+  "hookMs": {
+    "toolu_A1": 73.3,
+    "toolu_B1": 90.4,
+    "toolu_C1": 71.2,
+    "toolu_D1": 68.4
+  },
+  "notOptedInMs": 4,
+  "firstRun": "Backstage is capturing, watch at http://127.0.0.1:47820/s/sim-mxcprihq\n(Opted in /workspace/apps/build-replay/m0-testbed/next-app. /backstage pause or /backstage stop to halt.)",
+  "secondRun": "Backstage is capturing, watch at http://127.0.0.1:47820/s/sim-mxcprihq",
+  "sessionStart": {
+    "ms": 71.2,
+    "out": "{\"systemMessage\":\"Backstage is capturing, watch at http://127.0.0.1:47820/s/sim-mxcprihq\"}"
+  },
+  "pause": "Backstage paused for /workspace/apps/build-replay/m0-testbed/next-app. Run /backstage resume to carry on. The viewer is still at http://127.0.0.1:47820/",
+  "pausedHookMs": 4.5,
+  "resume": "Backstage is capturing, watch at http://127.0.0.1:47820/s/sim-mxcprihq\n(Opted in /workspace/apps/build-replay/m0-testbed/next-app. /backstage pause or /backstage stop to halt.)",
+  "otherWorkspaceMs": 4.1,
+  "steps": [
+    {
+      "n": 1,
+      "id": "toolu_A1",
+      "target": {
+        "url": "http://localhost:4102/",
+        "how": "CONDUCTOR_PORT+2"
+      },
+      "narration": "Said",
+      "narrationText": "I'll set a calm green palette first: a pale mint background,",
+      "overlay": {
+        "present": false,
+        "kind": null
+      },
+      "frameKB": 13.8,
+      "settleMs": 567,
+      "shotMs": 82,
+      "sampling": {
+        "sampled": 14,
+        "inPageMs": 0.9,
+        "roundTripMs": 4.8
+      },
+      "totalMs": 1544
+    },
+    {
+      "n": 2,
+      "id": "toolu_B1",
+      "target": {
+        "url": "http://localhost:4102/",
+        "how": "CONDUCTOR_PORT+2"
+      },
+      "narration": "Thought (summary)",
+      "narrationText": "Headline should be friendlier and on-brand for a walking app",
+      "overlay": {
+        "present": false,
+        "kind": null
+      },
+      "frameKB": 15.5,
+      "settleMs": 461,
+      "shotMs": 81,
+      "sampling": {
+        "sampled": 14,
+        "inPageMs": 0.6,
+        "roundTripMs": 3.5
+      },
+      "totalMs": 633
+    },
+    {
+      "n": 3,
+      "id": "toolu_C1",
+      "target": {
+        "url": "http://localhost:4102/",
+        "how": "CONDUCTOR_PORT+2"
+      },
+      "narration": "Said",
+      "narrationText": "Wrapping the main element so I can add a card.",
+      "overlay": {
+        "present": true,
+        "kind": "nextjs",
+        "text": "1/1Next.js 16.5.0TurbopackBuild ErrorExpected '...', got 'ident'./app/page.tsx (6:14)Open in EditorError: Expected '...', got 'ident' 4 | return ( 5 | <div className=\"flex flex-col flex-1 items-center justify-center bg-[var(--background)]... > 6 | <main {className=\"flex flex-1 w-full max-w-3xl flex-"
+      },
+      "frameKB": 23.5,
+      "settleMs": 154,
+      "shotMs": 130,
+      "sampling": {
+        "sampled": 14,
+        "inPageMs": 0.4,
+        "roundTripMs": 4.5
+      },
+      "totalMs": 1011
+    },
+    {
+      "n": 4,
+      "id": "toolu_D1",
+      "target": {
+        "url": "http://localhost:4102/",
+        "how": "CONDUCTOR_PORT+2"
+      },
+      "narration": "No narration",
+      "narrationText": "",
+      "overlay": {
+        "present": false,
+        "kind": null
+      },
+      "frameKB": 15.5,
+      "settleMs": 461,
+      "shotMs": 84,
+      "sampling": {
+        "sampled": 14,
+        "inPageMs": 0.2,
+        "roundTripMs": 3
+      },
+      "totalMs": 616
+    }
+  ],
+  "thinkingHidden": false,
+  "capturedToolUseIds": [
+    "toolu_A1",
+    "toolu_B1",
+    "toolu_C1",
+    "toolu_D1"
+  ],
+  "viewer": "http://127.0.0.1:47820/s/sim-mxcprihq"
+}
