@@ -23,8 +23,8 @@ Backstage is a Claude Code plugin that shows what the agent is doing on screen, 
 
 | | |
 |---|---|
-| Working on | 0.0.70-m0.66 is being released from this repository. |
-| Last release | 0.0.70-m0.66 (2026-12-25). |
+| Working on | Making setup from a terminal one command: released in 0.0.71-m0.67. |
+| Last release | 0.0.71-m0.67 (2026-12-26). |
 | Built, not released | "Try it" (2026-12-22). Its code is **not in this repository**: it is uncommitted in `~/conductor/workspaces/backstage-m0/conakry` (O-30). |
 | Where else to look | `roadmap.md` (order of work), `backlog.md` (gaps), `RELEASE.md` (releasing), `screen/DESIGN.md` (screen patterns). |
 
@@ -58,6 +58,24 @@ Undecided, and waiting on the user. Move an item into the log below once it's se
 | O-6 | Is "a change you can see, on the page you asked about" what you mean by a key moment? | 2026-12-14 | Built that way. Other readings Sai may have meant: one moment per request (only the end result), or only changes inside the area the comment marked. Either is a small change in `screen/src/story.ts` (`visible`). |
 | O-7 | Which of the 16 gaps in `backlog.md` go first? | 2026-12-14 | The state inventory Sai asked for. Nothing in it is fixed yet. |
 | O-3 | The queue button can read "Up next:" with nothing after it. Fix it? | 2026-12-13 | Seen in Sai's screenshot of 2026-12-13. `Queue.tsx` prints `tag(waiting[0].req)`, which is empty when a waiting comment has no request number yet. Not reproduced in the demo, where it read "Up next: REQ-13". Left alone: outside the layout request. |
+
+---
+
+## 2026-12-26
+
+**Working on:** making setup from a terminal one command.
+
+### Released as 0.0.71-m0.67: the `backstage` terminal command and the changes since 0.0.70
+**Decided.** Sai, 2026-12-26, in a dialog that named the command, where it is written and PR #4: "Yes, release it".
+- **In it:** the `backstage` command (below) and what was merged as PR #4, among it deleting a queued comment. This supersedes the "Not released" notes on those entries.
+- **Tests:** every suite in `scripts/verify/all.sh`, 40 of 40, on a frozen copy (`spread` on another port: another workspace held its own). `test/quiet.mjs` not run: nothing it covers changed here.
+
+### `backstage` in a terminal sets a project up, with no chat
+**Decided** (the ask). Sai, 2026-12-26: "Is there a terminal command i can run to pair backstage (if I'm working via the terminal)? … Can we simplify?" Not released (§6.1).
+- **Agent call: one word.** `backstage` turns capture on for the folder, opens the screen and pairs it; `backstage pair` pairs another browser; `status`, `pause` and `stop` are what `/backstage` has. A word it does not know prints help.
+- **Agent call: pair only the first time.** Five browsers are kept, and each new pairing pushes out the oldest.
+- **Agent call: where it goes.** Written when `/backstage` runs, into the first of `/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin` that is on the PATH and writable. Another program's `backstage` is left alone; `uninstall.sh` removes ours. **Reversible:** `command()` in `plugin/lib/cli.mjs`.
+- **Touches:** §5.3 (pairing still goes through the daemon opening the browser; any program running as you could already ask for that), §4.1. Proof: `test/terminal.mjs`.
 
 ---
 

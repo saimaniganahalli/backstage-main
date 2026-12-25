@@ -62,6 +62,41 @@ export function shortcut(skills = process.env.BACKSTAGE_SKILLS_DIR || path.join(
   return true;
 }
 
+// `backstage` typed in a terminal: a small script on the PATH that runs this plugin, so setting up needs no
+// chat. It goes in the first of these folders that is on the PATH and can be written to. A file of that name
+// that somebody else wrote is left alone. A sandbox (BACKSTAGE_HOME) writes none unless it names a folder.
+const MADE = '# Written by the Backstage plugin so that `backstage` works in a terminal. Changes here are replaced.';
+function binDirs() {
+  if (process.env.BACKSTAGE_BIN_DIR) return [process.env.BACKSTAGE_BIN_DIR];
+  if (process.env.BACKSTAGE_HOME) return [];
+  const on = (process.env.PATH || '').split(':');
+  return ['/opt/homebrew/bin', '/usr/local/bin', path.join(os.homedir(), '.local', 'bin')].filter(d => on.includes(d));
+}
+export function command(dirs = binDirs()) {
+  const script = path.resolve(here, '..', 'scripts', 'backstage').replaceAll("'", "'\\''");
+  const text = `#!/bin/sh\n${MADE}\nexec sh '${script}' terminal "$@"\n`;
+  for (const dir of dirs) {
+    const file = path.join(dir, 'backstage');
+    let had = null; try { had = fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code !== 'ENOENT') return null; }
+    if (had === text) return file;
+    if (had !== null && !had.includes(MADE)) return null;
+    try { fs.writeFileSync(file, text, { mode: 0o755 }); return file; } catch {}
+  }
+  return null;
+}
+
+function openPage(url) {
+  if (process.env.BACKSTAGE_PAIR_FILE) return fs.writeFileSync(process.env.BACKSTAGE_PAIR_FILE, url, { mode: 0o600 });
+  spawn(process.platform === 'darwin' ? 'open' : 'xdg-open', [url], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+}
+
+const COMMANDS = ['start', 'resume', 'pair', 'status', 'pause', 'stop', 'url', 'allow', 'hold', 'hold-timeout', 'jev', 'browser', 'trails', 'design', 'checks', 'wake', 'diag', 'usage', 'hooks'];
+const HELP = `Run this in the folder where you start claude.
+  backstage          turn Backstage on here and open its screen, paired the first time
+  backstage pair     pair another browser
+  backstage status   check the setup
+  backstage pause    stop capturing here for now (stop turns it off)`;
+
 // The skill passes --project and --session from Claude Code's string substitutions.
 // Fall back to env (hooks) and the current directory.
 let argProject = null, argSession = null;
@@ -72,13 +107,23 @@ async function main() {
   // Run as the command in a chat: see that the short name is there too. Never in a test's sandbox, unless
   // the test says where to put it.
   if (args[0] === 'skill' && (process.env.BACKSTAGE_SKILLS_DIR || !process.env.BACKSTAGE_HOME)) { try { shortcut(); } catch {} }
-  if (args[0] === 'skill') args.shift();
+  let made = null;
+  if (args[0] === 'skill') { args.shift(); try { made = command(); } catch {} }
+  const terminal = args[0] === 'terminal';
+  if (terminal) {
+    args.shift();
+    // The same words serve both places: in a terminal the command has no slash.
+    const log = console.log;
+    console.log = (t = '') => log(String(t).replace(/(^|\s)\/backstage\b/g, '$1backstage'));
+  }
   for (let i = 0; i < args.length; ) {
     if (args[i] === '--project') { argProject = args[i + 1] || null; args.splice(i, 2); }
     else if (args[i] === '--session') { argSession = args[i + 1] || null; args.splice(i, 2); }
     else i++;
   }
   const cmd = (args[0] || 'start').toLowerCase();
+  // A mistyped word must not turn capture on.
+  if (terminal && !COMMANDS.includes(cmd)) { console.log(HELP); return; }
   const ws = workspace();
   const c = loadConfig();
   const w = c.workspaces[ws] || (c.workspaces[ws] = { state: 'off' });
@@ -139,7 +184,7 @@ async function main() {
     return;
   }
   if (cmd === 'pair') {
-    if (w.state !== 'on') { console.log('Backstage is not on for this project. Type /backstage first.'); return; }
+    if (w.state !== 'on' && !terminal) { console.log('Backstage is not on for this project. Type /backstage first.'); return; }
     const d = await ensureDaemon();
     const r = await api(d.port, '/pair', { sid: session });
     console.log(r?.ok ? 'Opened Backstage in your browser. Notes can now be sent from that browser.' : 'The viewer did not answer. Type /backstage, then /backstage pair again.');
@@ -200,9 +245,21 @@ async function main() {
   const d = await ensureDaemon();
   diag('command', { cmd, ws, was });
   const r = await setupLines(ws, session, d.port, await browserLine());
+  if (terminal) {
+    // A browser is paired once. Pairing again on every run would push the older ones out.
+    const known = readJSON(p('pair.json'), { keys: [] }).keys.length > 0;
+    if (known) openPage(viewerUrl(d.port));
+    else await api(d.port, '/pair', { sid: null });
+    console.log([
+      ...r.lines,
+      `Backstage is open in your browser (${viewerUrl(d.port)}).${known ? ' If it asks you to pair, run /backstage pair.' : ''}`,
+      'Now start claude in this folder.',
+    ].join('\n'));
+    return;
+  }
   console.log([
     `Backstage is capturing, watch at ${viewerUrl(d.port, session)}`,
-    ...(was === 'on' ? [] : ['Turned on for this project only. /backstage pause or stop halts it. /backstage hold on makes each edit wait for your OK.']),
+    ...(was === 'on' ? [] : ['Turned on for this project only. /backstage pause or stop halts it. /backstage hold on makes each edit wait for your OK.', ...(made ? ['In a terminal, `backstage` in a project folder does this without opening a chat.'] : [])]),
     ...(fs.existsSync(p('pair.json')) ? [] : ['To send notes from the viewer, type /backstage pair once.']),
     ...r.lines,
     HOOKS_MARK,

@@ -1,4 +1,4 @@
-# Backstage M0.66 (0.0.70-m0.66)
+# Backstage M0.67 (0.0.71-m0.67)
 
 The smallest version of Backstage that answers the M0 questions in PRD section 15.1, plus M0.1 (PRD v1.3): the file watcher and holding each Claude edit until Sai approves the before and after, and M0.2 (PRD v1.4): the viewer as a design workspace (canvas, inspector with per-screen versions, activity stream) set in Geist and Geist Mono. Built and tested on the box only. Sai installs and runs it himself: see `INSTALL-AND-TEST.md`.
 
