@@ -74,6 +74,32 @@ Undecided, and waiting on the user. Move an item into the log below once it's se
 - **A test was passing falsely.** `test/any-project.mjs` never paired, so its Approve was refused and the hold timed out; "Nobody approved this edit" still matched. It now pairs, fails on a refused press and matches the whole sentence.
 - **Still open:** O-33, O-34.
 
+### Combined requests, long lists, popups, copy, the empty Send and waiting time (REQ-11, REQ-17 to REQ-19)
+**Decided** (the asks). Sai, 2026-12-26: combined REQ-n "needs to be treated a certain way" and "fix this - fix what?"; "handle modals / popups better. Barely any contrast here"; the request list is truncated, "don't show more than 10"; "reduce unneccessary ui bloat (I specifically mean copy)"; Send with no words should say so ("make this even better"); "adding wait time in queue? can this be determined though?"; two visual bugs from long lists of numbers.
+- **Combined. Agent calls:** a numbered list in the log and the queue, each note with what it was about ("On Home · …") and its pictures; a row for several numbers reads "REQ-10 +5"; a list of four or more that do not run on reads "REQ-16 and 6 more". Reversible: `Notes` in `ActivityLog.tsx`, `tags` in `Queue.tsx`, the `lead` line in `App.tsx`.
+- **List. Agent call:** ten a page with "Newer" and "older" rows, two lines each, opening on the page with the one you are on. Reversible: `PAGE` in `RequestSelect.tsx`.
+- **Popups:** one rule gives every popup an edge and a shadow. Reversible: the last popup rule in `screen.css`.
+- **Copy:** the queue's four-sentence footnote is one; "About the screen" shows only when it says something; "Note (optional)". Supersedes the footnote's "Release now" and "tick to combine" sentences; the Combine button's hint still says it.
+- **Empty Send. Agent call:** the reason sits directly under the box, and with a picture attached the box asks "What should change in this picture?".
+- **Waiting. Agent call:** how long a comment has waited is known and shown; when it will start is not, so the queue says what "a request here usually takes" (the middle of the last finished ones, shown from three). Reversible: `usual` in `Queue.tsx`.
+- **Proof:** `keys`, `snap`, `timeline`, `walk` pass with old checks moved to the new wording; typecheck; built screen. The usual-time line was not seen: the rehearsal has too few finished requests. Pictures: `.context/r11-*.png`.
+- **Touches:** §1.4, §1.5, §1.7, §1.10. Not released (§6.1).
+
+### Dark hover states get lighter, a queued comment can be deleted, and sent pictures show (REQ-6, REQ-8, REQ-10)
+**Decided** (the asks). Sai, 2026-12-25: "the dark mode hover states are absolute shit - can we pelase audit and fix?", "we'll need the ability to delete queued messages", "a small preview to reassure the user that the snapshot/screenshot they've attached has been successfully ingested", and "where do you think we stand in terms of UI?"
+- **Hover, measured in dark mode.** Tinted buttons went from mid-brown to near black, plain ones changed by a few shades. **Agent call:** one step towards the text colour in both modes (secondary `neutral-4`, ghost and outline `neutral-3`, primary `neutral-9`, select `neutral-4`, Agents rows `neutral-3`). Reversible: the `:hover` entries in `screen/components/graphical/theme.ts`.
+- **Delete.** A trash button in the queue and on the line under the note box, pressed twice; `/note/delete` needs a paired screen and refuses a comment the agent already has. **Agent call:** two presses, not a dialog. Reversible: `screen/src/Delete.tsx`.
+- **Pictures.** Thumbnails under your words in the log and in the queue; press to open. Served from Backstage's own folder at `/shots/`, on this computer. **Agent call:** 56px high. Reversible: `.sent-pictures` in `screen/src/screen.css`.
+- **Proof:** hover colours re-measured; `snap`, `timeline`, `keys`, `walk`, `resize-working`, `patch-dialog` pass (`patch-dialog` failed once under load, passed alone). `steer` has 21 failures that happen identically on the last commit; the two new delete checks pass.
+- **Touches:** §1.3, §1.4, §1.10, §5.3, §5.8. Not released (§6.1).
+
+### The notice moves into the header and stops pushing the page (REQ-5, REQ-9)
+**Decided** (the asks). Sai, 2026-12-25: "Let's find nicer ways to show this banner. Could be so much more elegant. it pushes the whole layout down currently." and "banner in general needs a lot more elegant implementation."
+- **Agent call: where.** A compact card centred in the header's spare middle; longer words wrap and grow over the gaps, and nothing moves. Below 1101px there is no spare middle, so it floats at the foot, over the player's caption. Reversible: `.bar-slot` and `.bar` in `screen/src/screen.css`, `<Bar>` in `App.tsx`.
+- **Agent call: the look.** A neutral raised card in place of the full-width amber strip, an amber dot when it has no status dot of its own, small buttons. Reversible: the same `.bar` rules.
+- **Proof:** `test/patch-dialog.mjs`, `snap`, `timeline`, `keys` pass; typecheck; built screen rebuilt. Pictures with a stand-in message put into the card: `.context/backstage-notice-wide.png`, `-narrow.png`.
+- **Touches:** §1.3, §1.4, §1.7, §1.10. Not released (§6.1).
+
 ### Both columns stay full height while you drag, and the walk-through is a button (REQ-3)
 **Decided** (the asks). Sai, 2026-12-25: a recording, "Dancing layouts /refine-prompt", and a mark on the two links under Done, "Improve this as well."
 - **Cause:** the panel's height followed the canvas card until the card was 80px short (`ROOMY`), then jumped to full height, so the note box leapt up and down as you dragged.

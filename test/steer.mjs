@@ -149,6 +149,10 @@ try {
   check((await act('/note/move', { id: two[0].id, to: 'down' })).status === 200 && (await line())[1].parts?.length === 2 && (await act('/note/move', { id: two[0].id, to: 'up' })).status === 200 && (await line())[0].parts?.length === 2, 'and the combined request can be moved like any other');
   const cd = await send('combine, fourth');
   check((await act('/note/combine', { ids: [two[0].id, cd.j.id] })).status === 200 && (await line()).length === 2 && (await line())[0].parts?.join('|') === 'combine, first|combine, third|combine, fourth' && (await line())[0].text === 'combine, first · combine, third · combine, fourth', 'a combined request can take another one in', JSON.stringify(await line()));
+  // A comment the agent has not heard can be deleted, from a paired screen only.
+  const gone = await send('delete me'), before = (await line()).length;
+  check((await post('/note/delete', { sid: 'chat-a', id: gone.j.id })).status === 403 && (await line()).length === before, 'deleting is refused from a browser that is not paired');
+  check((await act('/note/delete', { id: gone.j.id })).status === 200 && (await line()).length === before - 1 && !(await line()).some(q => q.text === 'delete me') && (await act('/note/delete', { id: gone.j.id })).status === 409, 'a waiting comment is deleted, once');
   // A combined request can be taken apart again: each note comes back with its own number, in the same place.
   const whole = (await line())[0];
   check((await post('/note/split', { sid: 'chat-a', id: whole.id })).status === 403 && (await line())[0].parts?.length === 3, 'taking apart is refused from a browser that is not paired');

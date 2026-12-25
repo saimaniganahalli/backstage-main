@@ -120,11 +120,13 @@ try {
   check(await v.locator('#requests, .requests, .req').count() === 0, 'there are no request bubbles in the strip: the picker above the log is where a request is chosen');
   await v.click('#req'); await sleep(500);
   const rowsOf = await v.evaluate(() => [...document.querySelectorAll('[role="option"]')].map(o => ({ lead: o.querySelector('.opt-lead')?.textContent, h: Math.round(o.getBoundingClientRect().height), tip: o.getAttribute('title') })));
-  check(rowsOf.length === 14 && rowsOf.every(r => /^REQ-\d+$/.test(r.lead || '') && r.h <= 40), 'the list of requests is a tag and a line of words on each row, none wrapping onto a second line', JSON.stringify(rowsOf.slice(0, 2)) + ' max ' + Math.max(...rowsOf.map(r => r.h)));
+  check(rowsOf.filter(r => r.lead).length === 10 && rowsOf.length === 11 && rowsOf.every(r => !r.lead || (/^REQ-\d+$/.test(r.lead) && r.h <= 56)), 'the list shows ten requests and a way to the rest, each a tag and at most two lines of words', JSON.stringify(rowsOf.slice(0, 2)) + ' max ' + Math.max(...rowsOf.map(r => r.h)));
   await shot('picker');
+  await v.click('[role="option"]:has-text("4 older")'); await sleep(500);
+  check(await v.locator('[role="option"] .opt-lead').count() === 4, 'turning to the older ones keeps the list open and shows the rest');
   await v.click('[role="option"]:has-text("REQ-3")'); await sleep(900);
   check(/Earlier request 3/.test(await v.innerText('#req')), 'choosing a row goes to that request', await v.innerText('#req'));
-  await v.click('#req'); await sleep(400); await v.click('[role="option"]:has-text("REQ-14")'); await sleep(900);
+  await v.click('#req'); await sleep(400); await v.click('[role="option"]:has-text("Newer")'); await sleep(400); await v.click('[role="option"]:has-text("REQ-14")'); await sleep(900);
   await shot('strip');
   const cols = await v.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(); const f = r('.frame'), a = r('.record'), p = r('.player'); return { frame: [f.top, f.bottom, f.width], record: [a.top, a.bottom, a.width], player: p.top }; });
   check(Math.abs(cols.frame[0] - cols.record[0]) <= 2 && Math.abs(cols.frame[1] - cols.record[1]) <= 2, 'the canvas card and the activity panel start and end on the same lines', JSON.stringify(cols));

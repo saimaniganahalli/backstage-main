@@ -1,6 +1,7 @@
 import { Agents } from './Agents';
 import { Cost } from './Cost';
 import { Models } from './Models';
+import { notesOf } from './activity';
 import { More } from './More';
 import { Privacy } from './Privacy';
 import { costOf, showed, today } from './spend';
@@ -22,7 +23,7 @@ import { Design } from './Design';
 import { called, type Layer, type Pick } from './pick';
 import { Player } from './Player';
 import { Record } from './Record';
-import { Queue, queueShows, tags } from './Queue';
+import { Queue, queueShows, tag, tags } from './Queue';
 import { Ship } from './Ship';
 import { usePaired } from './usePaired';
 import { MOST, type Frame, type Shot } from './Snap';
@@ -345,7 +346,13 @@ export function App() {
         id="req"
         label="Which request"
         value={String(feed.chosen)}
-        options={requests.slice().reverse().map(q => ({ value: String(q.id), lead: q.n ? tags(q) : undefined, label: (q.n ? tags(q) + ' · ' : '') + q.text }))}
+        options={requests.slice().reverse().map(q => {
+          const notes = notesOf(D?.rows, q);
+          // A combined request says how many it holds, then starts with the first.
+          // Several numbers in one row are the first and how many more, so every row's words start on the same line.
+          const lead = q.ns && q.ns.length > 1 ? `${tag(q.ns[0])} +${q.ns.length - 1}` : q.n ? tags(q) : undefined;
+          return { value: String(q.id), lead, label: (lead ? lead + ' · ' : '') + (notes.length > 1 && !(q.ns && q.ns.length > 1) ? `${notes.length} notes: ${notes[0].text}` : q.text) };
+        })}
         onChange={value => { setPick(null); setShots([]); setViewing(null); feed.choose(Number(value)); }}
       />
     </div>
@@ -368,6 +375,7 @@ export function App() {
             onToggle={open => { setPick(null); setPanel(open ? 'design' : null); }} onChanged={() => feed.refresh()} found={app.designFound} all={app.designAll} />}
         </span>
         {expanded && request}
+        <Bar D={D} held={!!held} until={held?.deadline} offline={offline} viewing={viewing} recording={app.recording} onStop={endRecording} unpaired={pairing.paired === false} asked={pairing.asked} onPair={pairing.pair} onDecide={decide} onBack={toNow} />
         <span className="right">
           {/* Quietest to loudest: who is working, then Ship. */}
           <Models open={panel === 'models'} anchor={more} onToggle={open => { setPick(null); setPanel(open ? 'models' : null); }} />
@@ -377,7 +385,6 @@ export function App() {
           <Ship D={D} hub={hub} open={panel === 'ship'} quiet={panel !== null} onToggle={open => { setPick(null); setPanel(open ? 'ship' : null); }} />
         </span>
       </header>
-      <Bar D={D} held={!!held} until={held?.deadline} offline={offline} viewing={viewing} recording={app.recording} onStop={endRecording} unpaired={pairing.paired === false} asked={pairing.asked} onPair={pairing.pair} onDecide={decide} onBack={toNow} />
       <div className={expanded ? 'stage expanded' : 'stage'} ref={stage} style={panelW ? { ['--record-w' as string]: panelW + 'px' } : undefined}>
         <Canvas app={app} steps={steps} at={at} sid={D?.sid} onConnect={() => { setPick(null); setPanel('app'); }} paired={!!pairing.paired} problem={D?.problem} until={nextRequest?.t} seen={D?.seen || []}
           live={live} canShowApp={feed.latest || untouched} viewing={viewing} pick={pick}

@@ -15,7 +15,7 @@ export function Sections({ shots, onChange }: { shots: Shot[]; onChange: (next: 
         <li className="pic" key={i}>
           <b className="n">{i + 1}</b>
           <img src={shot.image} alt={`Picture ${i + 1} going with your note`} />
-          <Input aria-label={`Note on picture ${i + 1}`} placeholder={shots.length > 1 ? `Note on ${i + 1}` : 'A note on this (optional)'} maxLength={NOTE_MAX} style={field} value={shot.note || ''}
+          <Input aria-label={`Note on picture ${i + 1}`} placeholder={shots.length > 1 ? `Note on ${i + 1}` : 'Note (optional)'} maxLength={NOTE_MAX} style={field} value={shot.note || ''}
             onChange={e => note(i, e.target.value)}
             // Enter is not "send": a note is one line, and Cmd+Enter sends, as in the main box.
             onKeyDown={e => { if (e.key !== 'Enter') return; e.preventDefault(); if (e.metaKey || e.ctrlKey) e.currentTarget.form?.requestSubmit(); }} />

@@ -314,7 +314,15 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .player.working .pulse.on, .player.working #track .ui-range-thumb { animation: none; } }
 .time { color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-s); line-height: var(--line-s); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-.bar { display: flex; gap: var(--space-m); align-items: center; justify-content: center; flex-wrap: wrap; padding: var(--space-xs) var(--space-m); background: var(--warning-transparent); border-radius: var(--radius-m); font-weight: var(--weight-body-heavy); }
+/* The notice takes the header's spare middle. It is centred on the header's line and grows over the gaps above and below, so the page never moves. */
+.bar-slot { flex: 1 1 0; min-width: 0; align-self: stretch; position: relative; }
+.bar { position: absolute; z-index: 2; top: 50%; left: 50%; translate: -50% -50%; display: flex; gap: var(--space-s); align-items: center; width: max-content; max-width: 100%; box-sizing: border-box; padding: var(--space-xxs) var(--space-xxs) var(--space-xxs) var(--space-s); background: var(--neutral-2); box-shadow: 0 0 0 1px var(--neutral-4), 0 6px 20px color-mix(in oklch, black 18%, transparent); border-radius: var(--radius-m); font-size: var(--size-s); line-height: var(--line-s); text-wrap: pretty; }
+.bar[hidden] { display: none; }
+.bar > span:not(.pill-dot) { min-width: 0; padding-block: var(--space-xxs); }
+.bar > :is(button, a) { flex: none; }
+.bar:not(:has(.pill-dot))::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--warning); }
+/* Narrow windows have no spare middle: the notice floats at the foot, still moving nothing. */
+@media (max-width: 1100px) { .bar-slot { position: static; flex: none; width: 0; } .bar { position: fixed; top: auto; bottom: var(--space-m); translate: -50% 0; width: max-content; max-width: calc(100vw - 2 * var(--space-m)); flex-wrap: wrap; } }
 
 /* The two panels under the header. Their surface, corners and shadow are the theme's popover. */
 .panel { width: 360px; max-width: calc(100vw - 2 * var(--space-m)); max-height: calc(100dvh - 90px); overflow: auto; font-family: var(--font-body); }
@@ -357,7 +365,7 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .agents h3 small { display: inline; margin: 0; font: inherit; font-weight: var(--weight-body-regular); font-variant-numeric: tabular-nums; }
 .agents ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xxs); }
 .agents .agent { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: var(--space-s); row-gap: 1px; padding: var(--space-xs) var(--space-s); margin: 0 calc(-1 * var(--space-s)); border-radius: var(--radius-s); color: inherit; text-decoration: none; transition: background-color .15s ease-out; }
-.agents .agent:hover { background: var(--neutral-2); }
+.agents .agent:hover { background: var(--neutral-3); }
 .agents .agent[aria-current='true'] { background: var(--neutral-2); }
 .agents .agent:focus-visible { outline: 2px solid var(--color-1); outline-offset: 2px; }
 .agents .agent .mark { grid-row: 1 / span 3; display: grid; place-items: center; height: var(--line-m); }
@@ -719,6 +727,11 @@ button.chip:hover { background: var(--neutral-4); }
 .also { color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-xs); }
 .note { margin: var(--space-xxs) 0 var(--space-xs) var(--indent, 0px); padding: 0 0 0 var(--space-s); box-shadow: inset 2px 0 0 var(--neutral-4); }
 .note-yours { padding: var(--space-xs) var(--space-s); background: var(--neutral-2); border-radius: var(--radius-s); box-shadow: none; }
+.sent-pictures { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-xs); }
+.sent-pictures a { display: block; border-radius: var(--radius-s); overflow: hidden; box-shadow: 0 0 0 1px var(--neutral-4); }
+.sent-pictures a:hover { box-shadow: 0 0 0 1px var(--neutral-7); }
+.sent-pictures img { display: block; height: 56px; width: auto; max-width: 160px; object-fit: cover; }
+.composer #sent li .delete { flex: none; margin-left: auto; align-self: center; }
 .note-aside { margin-top: 0; padding: 0; box-shadow: none; }
 /* The theme's seventh grey is 4.1:1 on white, short of the 4.5 small text needs. */
 .record .note.note-aside p, .trace time { color: light-dark(var(--neutral-8), var(--neutral-7)); }
@@ -864,8 +877,8 @@ ol.steps > li:not(:last-child)::after { content: ''; position: absolute; left: c
 .opt { display: flex; align-items: baseline; gap: var(--space-s); width: 100%; min-width: 0; }
 [role="option"] > * { min-width: 0; }
 [role="option"]:has(.opt) { overflow: hidden; }
-.opt-lead { flex: none; min-width: 6ch; font-weight: var(--weight-body-heavy); font-variant-numeric: tabular-nums; }
-.opt-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: light-dark(var(--neutral-8), var(--neutral-7)); }
+.opt-lead { flex: none; min-width: 10ch; font-weight: var(--weight-body-heavy); font-variant-numeric: tabular-nums; }
+.opt-text { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; text-wrap: pretty; color: light-dark(var(--neutral-8), var(--neutral-7)); }
 [role="option"][aria-selected="true"] .opt-text { color: inherit; }
 /* A thin divider after the plus sets the attach button apart from the three ways to aim a note. */
 .composer .aim > .plus { position: relative; margin-right: var(--space-xs); }
@@ -921,3 +934,27 @@ code, kbd, samp, pre { font-family: var(--font-data); }
 
 /* What Claude changed, shown when an Undo was not applied. */
 #clash pre { margin: 0; white-space: pre-wrap; font-size: var(--size-s); line-height: var(--line-s); }
+
+/* The request list: wide enough to read, two lines a row, ten rows and a way to the rest. */
+.picker-popup { width: min(440px, calc(100vw - 2 * var(--space-m))) !important; max-height: min(70dvh, var(--available-height, 70dvh)) !important; overflow-y: auto; }
+.picker-popup [role="option"] { height: auto !important; min-height: 32px; }
+.picker-popup .picker-turn { color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-s); }
+/* Send with nothing typed: the box that needs the words is the one marked. */
+.composer #text[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--error) !important; }
+/* Anything that opens over the screen has an edge and a shadow, or in dark mode it melts into what is behind it. */
+.panel, .doc-dialog, .picker-popup, #moreMenu, .address-pages, .skill-pages, .k-confirm { box-shadow: 0 0 0 1px var(--neutral-5), 0 16px 48px color-mix(in oklch, black 55%, transparent) !important; }
+
+/* What a comment was about, quiet under its words. */
+.sent-where { margin: var(--space-xxs) 0 0 !important; padding: 0 !important; font-size: var(--size-s); line-height: var(--line-s); color: light-dark(var(--neutral-8), var(--neutral-7)); }
+/* A combined request is a numbered list, in the log and in the queue. */
+.note ol.combined { list-style: decimal; margin: 0; padding-inline-start: var(--space-l); display: grid; gap: var(--space-s); }
+.note ol.combined p { padding: 0; }
+.waiting .ask .combined { display: grid; gap: var(--space-xxs); margin-top: var(--space-xxs); font-weight: var(--weight-body-regular); }
+.waiting .ask .combined > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; }
+.waiting #usual { margin-top: var(--space-xs); }
+
+/* Send with nothing typed: the reason, directly under the box it is about. */
+.composer #empty { display: flex; align-items: center; gap: var(--space-xxs); margin: 0; padding: 0 var(--space-xs); color: var(--error); font-size: var(--size-s); line-height: var(--line-s); }
+.composer #empty svg { flex: none; }
+/* A long list of request numbers never widens the card. */
+.queue #nowReq.ui-button { max-width: 60%; overflow: hidden; white-space: nowrap; }

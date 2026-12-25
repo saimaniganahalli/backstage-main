@@ -3,7 +3,8 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { AlertTriangle, BookOpen, Palette, ShieldCheck } from 'lucide-react';
 import { Button, Popover } from '../components/graphical';
 import { Blocks } from './Blocks';
-import { activity, folded, type ChipKind, type Event } from './activity';
+import { activity, folded, type ChipKind, type Event, type Sent } from './activity';
+import { Pictures } from './Pictures';
 import { gist, HINT, VERB } from './copy';
 import { spreadOf } from './Spread';
 import { PHASES, type Feed, type Request, type Step } from './story';
@@ -17,6 +18,25 @@ const LONG = 24;
 const ICONS: Partial<Record<ChipKind, typeof Palette>> = { design: Palette, contracts: ShieldCheck, log: BookOpen, failed: AlertTriangle };
 const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const x = (lane: number) => LEFT + lane * LANE;
+
+/** A combined request: its notes numbered as the agent got them, each with its own subject and pictures. */
+function Notes({ sid, sent }: { sid: string; sent: Sent[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="note note-yours">
+      <ol className="combined">
+        {sent.map((n, i) => (
+          <li key={i}>
+            <p className={open ? undefined : 'clamp2'}>{n.text}</p>
+            {n.where && <p className="sent-where">On {n.where}</p>}
+            {!!n.pictures.length && <Pictures sid={sid} names={n.pictures} />}
+          </li>
+        ))}
+      </ol>
+      {sent.some(n => n.text.length > 110) && <button type="button" className="more" aria-expanded={open} onClick={e => { e.stopPropagation(); setOpen(!open); }}>{open ? 'Less' : 'More'}</button>}
+    </div>
+  );
+}
 
 function Note({ event }: { event: Event }) {
   const [open, setOpen] = useState(false);
@@ -169,7 +189,14 @@ export function Activity({ D, q, steps, at, follow, working, onStep, onScreen, n
                   {/* The time is said when it changes, not on every line. */}
                   <time>{i && clock(events[i - 1].t) === clock(e.t) ? '' : clock(e.t)}</time>
                 </div>
-                {e.note && <Note event={e} />}
+                {(e.sent?.length || 0) > 1 ? <Notes sid={D.sid} sent={e.sent!} /> : (
+                  <>
+                    {e.note && <Note event={e} />}
+                    {/* "Fix this" says little on its own: what it was about goes under it, with the picture. */}
+                    {e.sent?.[0]?.where && <p className="sent-where">On {e.sent[0].where}</p>}
+                    {!!e.sent?.[0]?.pictures.length && <Pictures sid={D.sid} names={e.sent[0].pictures} />}
+                  </>
+                )}
               </li>
             );
           })}

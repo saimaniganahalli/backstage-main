@@ -428,7 +428,7 @@ try {
   const all = JSON.parse(await hook('steer', { hook_event_name: 'Stop' }) || '{}');
   const span = `REQ-${three[0]} to REQ-${three[2]}`;
   await v.waitForFunction(words => document.querySelector('#queue')?.textContent.includes(words), span, { timeout: 20000 }).catch(() => {});
-  check(all.decision === 'block' && ['three', 'four', 'five'].every(w => all.reason.includes('queue me ' + w)) && three.every(n => all.reason.includes(`(REQ-${n})`)) && (await v.innerText('#queue')).replace(/\s+/g, ' ').includes(span) && (await v.textContent('#req')).includes(span + ' · queue me three · queue me four · queue me five') && !(await v.$('#queueBtn')), 'when the agent finishes, everything waiting goes together, and the screen names every request in it', JSON.stringify([all.decision, String(all.reason).slice(0, 80), await v.innerText('#queue'), await v.textContent('#req'), !!(await v.$('#queueBtn'))]));
+  check(all.decision === 'block' && ['three', 'four', 'five'].every(w => all.reason.includes('queue me ' + w)) && three.every(n => all.reason.includes(`(REQ-${n})`)) && (await v.innerText('#queue')).replace(/\s+/g, ' ').includes(span) && (await v.textContent('#req')).includes(`REQ-${three[0]} +2 · queue me three`) && !(await v.$('#queueBtn')), 'when the agent finishes, everything waiting goes together, and the screen names every request in it', JSON.stringify([all.decision, String(all.reason).slice(0, 80), await v.innerText('#queue'), await v.textContent('#req'), !!(await v.$('#queueBtn'))]));
   await shot('working-on-together');
 
   console.log('\n== combining what is waiting');
@@ -438,7 +438,7 @@ try {
   await v.click('#queueBtn'); await v.waitForSelector('#waiting li'); await sleep(500);
   const boxes = v.locator('#waiting .pick [role="checkbox"]'), asks = () => v.$$eval('#waiting li', list => list.map(li => li.querySelector('.ask').textContent));
   const [six] = await v.$$eval('#waiting li', list => list.map(li => li.dataset.req));
-  check(await boxes.count() === 3 && await v.locator('#combine').isDisabled() && (await v.textContent('#waiting')).includes('Tick two or more to combine them into one request'), 'each waiting request has a box to tick, and the queue says what ticking is for', await v.textContent('#waiting'));
+  check(await boxes.count() === 3 && await v.locator('#combine').isDisabled() && /Tick two or more/.test(await v.getAttribute('#combine', 'title') || ''), 'each waiting request has a box to tick, and Combine says what ticking is for', await v.textContent('#waiting'));
   await boxes.nth(0).click();
   check(await v.locator('#combine').isDisabled(), 'one ticked alone offers nothing');
   await boxes.nth(2).focus(); await v.keyboard.press('Space'); await sleep(200);
@@ -446,11 +446,11 @@ try {
   await shot('queue-ticked');
   await v.click('#combine'); await sleep(1000);
   const left = await asks();
-  check(left.length === 2 && left[0] === `REQ-${six}\n1. queue me six\n2. queue me eight` && left[1].includes('queue me seven') && (await v.textContent('#waiting li')).includes('2 notes combined') && await v.locator('#waiting [role="checkbox"][aria-checked="true"]').count() === 0 && await v.locator('#combine').isDisabled(), 'they become one request under the first one\'s number, and the ticks are cleared', JSON.stringify(left));
+  check(left.length === 2 && left[0].replace(/\s+/g, ' ').trim() === `REQ-${six}1. queue me six 2. queue me eight` && left[1].includes('queue me seven') && (await v.textContent('#waiting li')).includes('2 notes combined') && await v.locator('#waiting [role="checkbox"][aria-checked="true"]').count() === 0 && await v.locator('#combine').isDisabled(), 'they become one request under the first one\'s number, and the ticks are cleared', JSON.stringify(left));
   const inside = await v.evaluate(() => { const p = document.querySelector('#waiting'), r = p.getBoundingClientRect(); return p.scrollWidth <= p.clientWidth && r.left >= 0 && r.right <= innerWidth; });
   check(inside, 'the queue still fits, with nothing cut off or scrolling sideways');
   await shot('queue-combined');
-  check(await v.locator('#waiting .apart').count() === 1 && (await v.textContent('#waiting')).includes('A combined one can be taken apart again'), 'only the combined request offers to be taken apart, and the queue says so');
+  check(await v.locator('#waiting .apart').count() === 1, 'only the combined request offers to be taken apart');
   await v.click('#waiting .apart'); await sleep(1000);
   const apart = await asks();
   check(apart.length === 3 && apart[0].startsWith(`REQ-${six}`) && apart[0].includes('queue me six') && apart[1].includes('queue me eight') && apart[2].includes('queue me seven') && await v.locator('#waiting .apart').count() === 0 && !(await v.textContent('#waiting li')).includes('notes combined'), 'taking it apart brings back the three notes, in the same place, with nothing left to take apart', JSON.stringify(apart));
