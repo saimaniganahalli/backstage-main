@@ -69,3 +69,4 @@ cd /workspace/apps/build-replay/m0-testbed
 HOME=$PWD/fakehome3 PLAYWRIGHT_BROWSERS_PATH=/tmp/pwb BACKSTAGE_BROWSER=bundled node ../m0/test/simulate3.mjs next-app ../m0/plugin
 HOME=$PWD/fakehome3 node ../m0/test/bind-test.mjs
 ```
+# backstage-main
