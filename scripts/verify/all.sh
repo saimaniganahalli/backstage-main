@@ -33,7 +33,7 @@ if [ "$1" != "quick" ]; then
   }
   for t in any-project design-find hash-pages snap steer timeline jev jev-design models usage fab ui-sdk keys \
            resize-working walk trace sees private stand pictures proof ship devtools spread words error-line tokens start \
-           patch-auth patch-proxy patch-privacy patch-retain patch-feed patch-daemon patch-dialog; do
+           patch-auth patch-proxy patch-privacy patch-retain patch-feed patch-daemon patch-dialog terminal; do
     pid=$(held "$t")
     # any-project runs from outside the repository, or a running preview makes it fail.
     # It clears its own ports before it starts.

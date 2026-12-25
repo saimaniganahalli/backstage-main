@@ -17,7 +17,8 @@ TS=$(date +%Y%m%d-%H%M%S); BK="$STATE/backups/uninstall-$TS"
 cat <<PLAN
 Backstage M0 uninstall plan
 ===========================
-1. Stop the Backstage daemon if it is running (pid in $STATE/daemon.json)
+1. Stop the Backstage daemon if it is running (pid in $STATE/daemon.json), and remove the
+   \`backstage\` terminal command it wrote
 2. Back up $SETTINGS and the two plugin records to $BK/
 3. claude plugin uninstall $PLUGIN@$MKT --scope user
      removes enabledPlugins."$PLUGIN@$MKT" from $SETTINGS and the record in installed_plugins.json
@@ -32,6 +33,9 @@ if [ -f "$STATE/daemon.json" ]; then
   PID=$(node -e 'try{console.log(JSON.parse(require("fs").readFileSync(process.argv[1])).pid)}catch{}' "$STATE/daemon.json")
   [ -n "$PID" ] && kill "$PID" 2>/dev/null && echo "Stopped daemon $PID" || true
 fi
+for f in /opt/homebrew/bin/backstage /usr/local/bin/backstage "$HOME/.local/bin/backstage"; do
+  grep -q 'Written by the Backstage plugin' "$f" 2>/dev/null && rm -f "$f" && echo "Removed $f" || true
+done
 mkdir -p "$BK"
 for f in "$SETTINGS" "$PLUGROOT/known_marketplaces.json" "$PLUGROOT/installed_plugins.json"; do
   [ -f "$f" ] && cp -p "$f" "$BK/" && echo "Backed up $f"
