@@ -9,6 +9,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { spawn, execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const opt = k => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : null; };
@@ -16,6 +17,9 @@ const plugin = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'pl
 const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'bs-any-')));
 const home = path.join(root, 'home'), shots = opt('shots');
 fs.mkdirSync(home); if (shots) fs.mkdirSync(shots, { recursive: true });
+// Deciding a held edit needs a paired screen (§5.3): this stands in for one.
+const KEY = 'a1'.repeat(32);
+fs.writeFileSync(path.join(home, 'pair.json'), JSON.stringify({ keys: [crypto.createHash('sha256').update(KEY).digest('hex')] }));
 const PORT = 47990;
 const base = { ...process.env, BACKSTAGE_HOME: home, BACKSTAGE_PORT: String(PORT), NEXT_TELEMETRY_DISABLED: '1' };
 delete base.CONDUCTOR_PORT; delete base.BACKSTAGE_CHROME; delete base.CLAUDE_PROJECT_DIR;
@@ -36,7 +40,11 @@ const backstage = (ws, sid, ...args) => run('sh', [path.join(plugin, 'scripts/ba
 const daemon = () => JSON.parse(fs.readFileSync(path.join(home, 'daemon.json'), 'utf8'));
 const feed = async sid => (await fetch(`http://127.0.0.1:${daemon().port}/api/feed?s=${sid}`)).json();
 const until = async (sid, f, ms = 60000) => { const end = Date.now() + ms; let x; while (Date.now() < end) { x = await feed(sid).catch(() => null); if (x && f(x)) return x; await sleep(250); } throw new Error('timed out: ' + JSON.stringify(x)?.slice(0, 600)); };
-const decide = (id, decision) => fetch(`http://127.0.0.1:${daemon().port}/hold/${id}`, { method: 'POST', headers: { 'x-backstage': '1', 'content-type': 'application/json' }, body: JSON.stringify({ decision }) });
+// A refused press throws: an unanswered hold would time out ten minutes later and can still look like an answer.
+const decide = async (id, decision) => {
+  const r = await fetch(`http://127.0.0.1:${daemon().port}/hold/${id}`, { method: 'POST', headers: { 'x-backstage': '1', 'x-backstage-key': KEY, 'content-type': 'application/json' }, body: JSON.stringify({ decision }) });
+  if (!r.ok) throw new Error(`${decision} of ${id} was refused: ${r.status}`);
+};
 const listeners = () => String(execFileSync('sh', ['-c', `lsof -nP -iTCP -sTCP:LISTEN | grep -E '127.0.0.1:4799[0-9] ' | awk '{print $9}' || true`])).trim().split('\n').filter(Boolean);
 const stopDaemons = async () => { execFileSync('sh', ['-c', `for p in $(lsof -nP -iTCP -sTCP:LISTEN | grep -E '127.0.0.1:4799[0-9] ' | awk '{print $2}'); do kill $p; done; true`]); await sleep(800); };
 const freePort = () => new Promise(r => { const s = http.createServer(); s.listen(0, () => { const { port } = s.address(); s.close(() => r(port)); }); });
@@ -118,10 +126,10 @@ async function flow(name, ws, file, { route = '/' } = {}) {
   const busy = await feed(sid);
   check(busy.sid === sid && busy.changes.some(y => y.toolUseId === `${name}-1` && y.state === 'held'), 'held edit stays on screen while another chat starts and works', busy.sid);
   await decide(`${name}-1`, 'approve');
-  check((await a.done).includes('approved this edit'), 'approve lets Claude continue');
+  check((await a.done).includes('The user approved this edit'), 'approve lets Claude continue');
   const r = await edit(`${name}-2`, 'Rejected heading');
   await decide(`${name}-2`, 'reject');
-  check((await r.done).includes('"decision":"block"') && fs.readFileSync(file, 'utf8') === r.before, 'reject restores the file exactly');
+  check((await r.done).includes('The user rejected this edit') && (await r.done).includes('"decision":"block"') && fs.readFileSync(file, 'utf8') === r.before, 'reject restores the file exactly');
   await until(sid, f => f.changes.find(y => y.toolUseId === `${name}-2`)?.reverted);
   await hook(ws, `${name}-idle`, 'session', { source: 'startup' });
   check((await feed(sid)).sid === sid, 'a chat that has only started does not take over the viewer');

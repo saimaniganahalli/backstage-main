@@ -70,7 +70,7 @@ try {
   check(!!await until(async () => (await feed()).held?.includes('t-keep')), 'after a restart it is still held');
   check((await rowOf('t-keep'))?.state === 'held', 'and its row still says so');
   await post('/hold/t-keep', { decision: 'approve' });
-  check(/approved this edit/.test(await h.said) && read('a.html') === '<h1>New</h1>', 'keeping it from the screen reaches the agent');
+  check(/The user approved this edit/.test(await h.said) && read('a.html') === '<h1>New</h1>', 'keeping it from the screen reaches the agent');
   check(!fs.existsSync(kept('t-keep')), 'and the note of it is removed');
 
   h = await hold('t-undo', 'a.html', '<h1>Old</h1>', '<h1>New</h1>');
