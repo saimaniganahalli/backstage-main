@@ -79,7 +79,7 @@ export function Trail({ D, q, finished }: { D: Feed; q: Request; finished: boole
           <Dialog.Portal>
             <Dialog.Backdrop />
             <Dialog.Popup className="doc-dialog">
-              <DialogHead title="How the agent approaches design here" about={<>Kept in {D.trails?.file}</>} />
+              <DialogHead title="How the agent approaches design here" about="Kept in Backstage's private folder" />
               <ul className="rows doc-body" id="patterns">
                 {patterns.map(p => <li key={p.pattern}><span>{p.pattern}</span><small>{p.seen === 1 ? 'Seen once' : `Seen ${p.seen} times`}</small></li>)}
               </ul>

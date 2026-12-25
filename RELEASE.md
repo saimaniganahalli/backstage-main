@@ -20,22 +20,28 @@ Next number is `0.0.N+1-m0.M+1` of the higher of this branch and `origin/main`.
 ## 2. Build and test
 
 ```sh
-cd screen && npm run build && cd ..          # writes plugin/lib/screen/, which is committed
-for t in any-project design-find hash-pages snap steer timeline jev models usage fab ui-sdk keys resize-working walk sees private stand pictures; do
-  node test/$t.mjs > /tmp/rel-$t.log 2>&1; echo "$t exit $?"
-done
+sh scripts/verify/all.sh        # docs shape, typecheck, build (writes plugin/lib/screen/, which is committed), every suite
 ```
 
-Run them in the background and look in every minute or less. Several chats share this folder, so a failure may be
-another chat's half-done work: read the failing line before blaming either. `test/qa-point.mjs` has a known timing flake ("Failed to
-fetch") and is not part of the gate. Any other failure stops the release; tell Sai what failed.
+Run it in the background and look in every minute or less. Several chats share this folder, so a failure may be
+another chat's half-done work: read the failing line in `.context/tmp/verify/` before blaming either. `test/qa-point.mjs`
+has a known timing flake ("Failed to fetch") and is not part of the gate. Any other failure stops the release; tell Sai
+what failed. The list of suites lives in the script.
 
 ## 3. Version
 
-Move the number in **both** places, to the same string:
+Move the number everywhere it is written, to the same string:
 
 - `plugin/.claude-plugin/plugin.json` → `"version"`
 - `plugin/lib/common.mjs` → `export const VERSION`
+- `.claude-plugin/marketplace.json` → `"version"`
+- `README.md` → the title
+
+Then check the three version strings match (the README title is read by people only):
+
+```sh
+grep -hoE "0\.0\.[0-9]+-m0\.[0-9]+" plugin/.claude-plugin/plugin.json plugin/lib/common.mjs .claude-plugin/marketplace.json | sort -u   # one line
+```
 
 The running screen finds out a new version exists by asking `/health` and comparing it with the number stamped in its
 page, so a mismatch between the two files means no notice.

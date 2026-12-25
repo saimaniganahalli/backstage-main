@@ -9,7 +9,7 @@ import { card, verdict, type Models as Data } from './compare';
 
 const MOST = 4;
 
-// It opens from the header's "…" menu, so it is placed under that button.
+// It opens from the Backstage menu in the header, so it is placed under that button.
 export function Models({ open, onToggle, anchor }: { open: boolean; onToggle: (open: boolean) => void; anchor: RefObject<HTMLButtonElement | null> }) {
   const [data, setData] = useState<Data | null>(null);
   // Looked at when it opens, and again every half minute while it stays open.
@@ -27,7 +27,7 @@ export function Models({ open, onToggle, anchor }: { open: boolean; onToggle: (o
     <>
       <Popover.Root open={open} onOpenChange={dismissing(onToggle)}>
         <Popover.Portal>
-          <Popover.Positioner anchor={anchor} side="bottom" align="end" sideOffset={8} collisionPadding={12}>
+          <Popover.Positioner anchor={anchor} side="bottom" align="start" sideOffset={8} collisionPadding={12}>
             <Popover.Popup className="panel models" id="models" aria-label="Models">
               <Popover.Title>Models</Popover.Title>
               {!data && <p className="muted" id="modelsLooking" role="status">Looking…</p>}

@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { judge, parse, compare, bump, suggest, productFiles } from './semver.mjs';
+import { outbound } from './common.mjs';
 
 const SECRET_NAME = /(^|\/)(\.env(\.(?!example|sample|template)[\w.-]+)?|\.npmrc|id_(rsa|ed25519)|[^/]*\.(pem|key|p12|pfx)|[^/]*(credentials|service[-_]account|secrets?)[^/]*\.(json|ya?ml|txt|env))$/i;
 const SECRET_TEXT = /sk-ant-[A-Za-z0-9_-]{20}|ghp_[A-Za-z0-9]{30}|github_pat_[A-Za-z0-9_]{40}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|xox[bp]-[0-9A-Za-z-]{20}/;
@@ -575,5 +576,10 @@ export function createShip({ diag, asked, prefs = { get: () => null, set() {} } 
     return { level: suggest(current, said.level), title, why, reasons, cost, cut };
   }
 
-  return { status, watch, retarget, refresh, create, merge, opinion, Plain };
+  // Each press that sends to GitHub is listed. One that failed is listed too: part of it may have gone.
+  const listed = (kind, act) => async (...a) => {
+    try { const out = await act(...a); outbound('github', kind, 'done'); return out; }
+    catch (e) { outbound('github', kind, 'failed'); throw e; }
+  };
+  return { status, watch, retarget, refresh: listed('ship refresh', refresh), create: listed('ship pr', create), merge: listed('ship merge', merge), opinion, Plain };
 }

@@ -73,7 +73,8 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirm,
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
-        <AlertDialog.Backdrop />
+        {/* Also over a box that opened it, which would otherwise not dim. */}
+        <AlertDialog.Backdrop forceRender className="k-confirm-backdrop" />
         <AlertDialog.Popup className="k-confirm">
           <AlertDialog.Title>{title}</AlertDialog.Title>
           <AlertDialog.Description>{description}</AlertDialog.Description>

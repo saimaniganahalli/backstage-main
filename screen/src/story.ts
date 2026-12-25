@@ -5,42 +5,8 @@ import { errorLine } from './copy';
 import { tagsFor } from './tags';
 // Turns what the daemon recorded into requests and steps, in plain words.
 
-export type Frame = { sid: string; file: string; url: string; /** The browser's own error page: the app was down. */ down?: boolean };
-export type FileChange = { rel: string; diff?: string; created?: boolean };
-export type Row = {
-  type: string; t: number; id: number; text: string;
-  tool: string; label: string; detail?: string; output?: string; peek?: string; failed?: boolean; design?: string;
-  files?: FileChange[]; routes?: string[]; screens?: string[]; also?: number; after?: Frame; before?: Frame;
-  region?: { changed?: boolean; x?: number; y?: number; w?: number; h?: number; spots?: { x: number; y: number; w: number; h: number }[] }; overlay?: { present?: boolean; text?: string };
-  req?: number; via?: string; deliveredAt?: number; element?: { tag?: string; text?: string };
-  /** On the message that began a request: the page as it was then, as it was when the request finished, and whether they differ. */
-  began?: Frame; ended?: Frame; overall?: { changed?: boolean };
-  /** On the same message: the other pages the request reached, pictured before and after (see Spread.tsx). */
-  spread?: unknown;
-  /** On a note that pointed at a spot: that spot when it was sent and when the request was done (see Proof.tsx). */
-  proof?: { box: { x: number; y: number; w: number; h: number }; before: Frame; after?: Frame; changed?: boolean; missed?: boolean; said?: 'fine' | 'again' };
-  state?: string; stopped?: boolean; deadline?: number; revert?: string | null; toolUseId?: string; agent?: string | null; agentType?: string | null; source?: string; spot?: string | null;
-  /** On a line of Backstage's own: what it sent the agent to read before an edit, or let through unread. */
-  docs?: { area: 'contracts' | 'log' | 'design'; name: string }[]; through?: boolean;
-};
-export type Note = { id: number; req?: number; text: string; state: string; image?: string | null; images?: { file: string }[]; clip?: { file: string }[]; measured?: string[] };
-export type Waiting = { id: number; req?: number; text: string; picture: boolean; /** Read as hard to undo: it waits for the user's own Release now. */ hard?: boolean; /** The notes that were combined into this one, when any were. */ parts?: string[] };
-export type Seen = { t: number; id: string };
-export type Helper = { id: string; type: string; task: string; call: string | null; start: number; end: number | null; report: string };
-export type Feed = {
-  loaded?: { t: number; file: string }[]; trailsOn?: boolean;
-  helpers?: Helper[];
-  trails?: { patterns: { pattern: string; seen: number }[]; file: string; byRequest: Record<string, Record<'looked_for' | 'found' | 'chose' | 'why' | 'not_checked' | 'corrected', string>> };
-  same?: boolean; preview?: boolean; sid: string; ws?: string; branch?: string; rev: number; now: number; idle?: boolean; stopped?: boolean; problem?: string;
-  /** What each of Claude's replies used, priced, and the date the prices were looked up. */
-  spend?: import('./spend').Spent[]; priced?: string;
-  rows?: Row[]; seen?: Seen[]; notes?: Note[]; queue?: Waiting[]; newer?: string; heldIn?: string;
-  canReceive?: boolean; listening?: boolean;
-  /** A link that opens this chat where it lives (Conductor), when Backstage knows it. */
-  chat?: string | null;
-  /** Whether Backstage can run this chat itself when it has gone quiet; why not; whether it is starting it; and why the last try failed. */
-  wake?: { can: boolean; why: string | null; running: boolean; failed: string | null; /** You have also messaged this chat elsewhere while Backstage runs it. */ twice?: boolean }; setup?: { server: { url: string; how?: string } | null; /** The design system this project keeps by link: where it is, and what the log calls it. */ design?: { href: string; name: string; /** Connected for the user, because Jev was sure. */ auto?: boolean } | null; /** Jev is switched on for this project. */ jev?: boolean; /** The command that starts this project's app, when Backstage can tell. */ start?: string | null };
-};
+import type { Frame, FileChange, Row, Note, Waiting, Seen, Helper, Feed } from '../../plugin/lib/feed.mjs';
+export type { Frame, FileChange, Row, Note, Waiting, Seen, Helper, Feed };
 export type Request = { closed?: boolean; id: number; n?: number; /** Every number, when several comments were handed over together. */ ns?: number[]; text: string; t: number; /** When the agent got it, when that is later than when you wrote it. */ from?: number; comment?: boolean; rows: Row[] };
 export type Entry = { kind: 'contract' | 'log'; file: string; who: string | null; text: string; body: string; date: string | null };
 export type Step = {
@@ -91,9 +57,12 @@ const CONTRACT = /(^|\/)contracts?(\.md$|\/.+\.md$)/i, LOG = /(^|\/)(context|dec
 // An index is rebuilt from the entries it lists, so its lines are not new decisions.
 const kindOfDoc = (f: string) => /(^|\/)index\.md$/i.test(f) ? null : CONTRACT.test(f) ? 'contract' as const : LOG.test(f) ? 'log' as const : null;
 
+/** A picture you attached to a note: in Backstage's folder, or in the project's, where older ones are. */
+export const YOUR_SHOT = /(\.backstage|\/sessions\/[^/]+)\/shots\//;
+
 function reading(f: string): string {
   let m;
-  if (/\.backstage\/shots\//.test(f)) return 'Looking at your picture';
+  if (YOUR_SHOT.test(f)) return 'Looking at your picture';
   if (CONTRACT.test(f)) return 'Reading your contracts';
   if (/(^|\/)(context|decisions?|backlog)\.md$|(^|\/)decisions\//i.test(f)) return 'Reading your decision log';
   if ((m = f.match(/@base-ui(?:-components)?\/react\/([a-z-]+)/))) return `Learning how Base UI’s ${m[1].replace(/-/g, ' ')} works`;
@@ -301,7 +270,7 @@ export function stepsOf(q: Request, latest: boolean, D: Feed): Step[] {
     if (r.type !== 'tool' && r.type !== 'edit' && !(r.type === 'change' && (r.region?.changed || touched.some(f => kindOfDoc(f) || CODE.test(f))))) continue;
     const s = describe(ws, r); phase = Math.max(phase, s.phase);
     const edit = r.type !== 'tool' && touched.some(f => CODE.test(f) && !kindOfDoc(f));
-    const check = r.type === 'tool' && !r.failed && ((r.tool === 'Bash' && CHECKING.test(`${r.detail} ${r.label}`)) || (r.tool === 'Read' && /\.(png|jpe?g|webp)$/i.test(r.label || '') && !/\.backstage\/shots\//.test(r.label)));
+    const check = r.type === 'tool' && !r.failed && ((r.tool === 'Bash' && CHECKING.test(`${r.detail} ${r.label}`)) || (r.tool === 'Read' && /\.(png|jpe?g|webp)$/i.test(r.label || '') && !YOUR_SHOT.test(r.label)));
     // What part of the design this step touched: the system it read, or what it changed.
     const looked = r.type === 'tool' && (r.tool === 'Read' || /figma/i.test(r.tool || '')) && /design(-system)?\.md$|(^|\/)GUI\.md$|token|theme|tailwind\.config|globals?\.css|@base-ui|(^|\/)components?\/|figma/i.test(r.tool === 'Read' ? relTo(ws, r.label || '') : r.tool || '');
     const tags = looked ? ['DESIGN SYSTEM'] : r.type === 'tool' ? [] : tagsFor((r.files || []).map(f => ({ ...f, rel: relTo(ws, f.rel) })).filter(f => !f.rel.startsWith('.context/')));

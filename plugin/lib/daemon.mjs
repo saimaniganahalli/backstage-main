@@ -1,6 +1,6 @@
 // Backstage daemon, M0.2. One per user. Binds 127.0.0.1 only (FR-49).
 // Live timeline of every step, before and after frames for every file change (Claude, Claude via a
-// command, or you), and the hold: Claude's Edit and Write wait for Sai's OK, and a reject restores
+// command, or you), and the hold: Claude's Edit and Write wait for the user's OK, and a reject restores
 // the file exactly.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -17,6 +17,7 @@ import { workspacePorts, isLocalHost } from './target.mjs';
 import { createSteer } from './steer.mjs';
 import { createVersions } from './versions.mjs';
 import { createLive } from './live.mjs';
+import { sweep, leftInProject, removeFolderLeft, KEEP_DAYS } from './retain.mjs';
 import { createSeen, CSP } from './seen.mjs';
 import { createUsage } from './usage.mjs';
 import { fabScript, fabPage } from './fab.mjs';
@@ -38,7 +39,7 @@ import { boxFrom, spotChanged, around, TINY, LEAST } from './proof.mjs';
 import { crop, whole, film, moment, caption, saveShot, boxIn, viewIn } from './snap.mjs';
 import { colourCheck } from './checks.mjs';
 import { readFirst, docsOf, designLink, designAddress, designRoutes, linkFor, lookAgain, ROUNDS, ROUND_MS } from './gate.mjs';
-import { HOST, DEFAULT_PORT, VERSION, HEADER, p, ensureHome, lockdown, readJSON, writeJSON, diag, wsConfig, loadConfig, saveConfig, normWs, alive, branchOf, wsKey } from './common.mjs';
+import { HOST, DEFAULT_PORT, VERSION, compareVersions, HEADER, p, ensureHome, lockdown, readJSON, writeJSON, diag, wsConfig, loadConfig, saveConfig, normWs, alive, branchOf, wsKey, safeSid, inSessions } from './common.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // QA mode (screen/qa.mjs): the screen is served from the folder the watcher builds into, and every open page is told
@@ -67,7 +68,7 @@ ensureHome();
   let chats = []; try { chats = fs.readdirSync(p('sessions')); } catch {}
   for (const sid of chats) {
     const file = p('sessions', sid, 'rows.json'), saved = readJSON(file, null);
-    if (saved?.ws && saved.branch === undefined) { saved.branch = branchOf(saved.ws); writeJSON(file, saved); }
+    if (saved?.ws && saved.branch === undefined) { saved.branch = branchOf(saved.ws); const was = fs.statSync(file); writeJSON(file, saved); fs.utimesSync(file, was.atime, was.mtime); }
   }
   for (const name of ['screens.json', 'ship.json']) {
     const data = readJSON(p(name), null);
@@ -157,7 +158,7 @@ function ws(wsPath) {
 function session(sid, wsPath) {
   let s = S.get(sid);
   if (!s) {
-    const dir = p('sessions', sid);
+    const dir = p('sessions', safeSid(sid));
     const saved = readJSON(path.join(dir, 'rows.json'), null);
     s = { branch: saved?.branch ?? null, steerAt: saved?.steerAt || null, idle: saved && typeof saved.idle === 'boolean' ? saved.idle : null, sid, ws: wsPath, rows: saved?.rows || [], spend: saved?.spend || [], home: saved?.home || null, mode: saved?.mode || null, stopped: saved?.stopped || null, seq: saved?.seq || 0, beat: saved?.beat || 0, reqLast: saved?.reqLast || 0, rev: 1, transcriptPath: saved?.transcriptPath || null, since: saved?.since || Date.now(), tailOffset: saved?.tailOffset || 0, tailTp: saved?.tailTp || null, tail: null, lastActive: Date.now(), dir, saveTimer: null };
     fs.mkdirSync(path.join(dir, 'frames'), { recursive: true, mode: 0o700 });
@@ -179,10 +180,11 @@ function touch(sid, wsPath, transcriptPath, claim = true) {
   startWatcher(w);
   return s;
 }
+const writeRows = s => writeJSON(path.join(s.dir, 'rows.json'), { sid: s.sid, ws: s.ws, branch: s.branch, rows: s.rows, spend: s.spend || [], home: s.home || null, mode: s.mode || null, stopped: s.stopped || null, seq: s.seq, beat: s.beat, reqLast: s.reqLast || 0, steerAt: s.steerAt, idle: s.idle, transcriptPath: s.transcriptPath, since: s.since, tailOffset: s.tailOffset, tailTp: s.tailTp });
 function save(s) {
   s.rev++;
   clearTimeout(s.saveTimer);
-  s.saveTimer = setTimeout(() => writeJSON(path.join(s.dir, 'rows.json'), { sid: s.sid, ws: s.ws, branch: s.branch, rows: s.rows, spend: s.spend || [], home: s.home || null, mode: s.mode || null, stopped: s.stopped || null, seq: s.seq, beat: s.beat, reqLast: s.reqLast || 0, steerAt: s.steerAt, idle: s.idle, transcriptPath: s.transcriptPath, since: s.since, tailOffset: s.tailOffset, tailTp: s.tailTp }), 300);
+  s.saveTimer = setTimeout(() => writeRows(s), 300);
 }
 function addRow(s, row) {
   row.id = ++s.seq; row.t = row.t || Date.now(); row.beat = s.beat;
@@ -796,19 +798,54 @@ async function onPost(msg) {
     capture().catch(e => diag('capture_failed', { error: String(e) })).finally(() => { row.state = 'recorded'; markClaude(w, file, 3000); save(s); });
     return { hold: false };
   }
+  const after = digest(readFileMaybe(file));
   await capture();
   const deadline = Date.now() + cfg.holdTimeoutMin * 60000;
-  const h = { id, sid: s.sid, ws: wsPath, row, snap: pre.snap, file, state: 'held', deadline, timeoutMin: cfg.holdTimeoutMin, waiters: [], lastPoll: Date.now(), note: '' };
+  const h = { id, sid: s.sid, ws: wsPath, row, snap: pre.snap, file, after, state: 'held', deadline, timeoutMin: cfg.holdTimeoutMin, waiters: [], lastPoll: Date.now(), note: '' };
   H.set(id, h);
   markClaude(w, file, Infinity); // the watcher leaves this file alone while it is held
   row.state = 'held'; row.deadline = deadline; row.version = `1.0.${peekN(wsPath, row.screenKey, row.newScreen)}`; row.versionPending = true; save(s);
+  keepHold(h);
   diag('hold', { tool_use_id: id, file: rel, timeoutMin: cfg.holdTimeoutMin });
   return { hold: true, id, deadline, state: 'held' };
 }
-function holdView(h) { return { id: h.id, state: h.state, note: h.note, revert: h.revert || null, timeoutMin: h.timeoutMin, deadline: h.deadline }; }
+// A held edit is written down, so a restart (or a newer Backstage taking over) does not lose the question.
+const HOLD_ID = /^[\w-]{1,80}$/, KEEPABLE = 20 * 1024 * 1024;
+const holdFile = id => p('holds', id + '.json');
+const digest = buf => (buf === null ? 'none' : crypto.createHash('sha256').update(buf).digest('hex'));
+function keepHold(h) {
+  if (!HOLD_ID.test(h.id)) return diag('hold_not_kept', { why: 'id' });
+  if (h.snap.content?.length > KEEPABLE) return diag('hold_not_kept', { why: 'size', tool_use_id: h.id });
+  try {
+    writeRows(session(h.sid));
+    fs.mkdirSync(p('holds'), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(holdFile(h.id), JSON.stringify({ id: h.id, sid: h.sid, ws: h.ws, file: h.file, rowId: h.row.id, deadline: h.deadline, timeoutMin: h.timeoutMin, after: h.after, existed: h.snap.existed, content: h.snap.existed ? h.snap.content.toString('base64') : null }), { mode: 0o600 });
+    h.kept = true;
+  } catch (e) { diag('hold_not_kept', { why: String(e.message || e).slice(0, 200) }); }
+}
+const dropHold = id => { if (HOLD_ID.test(id)) fs.rmSync(holdFile(id), { force: true }); };
+function restoreHolds() {
+  let names = []; try { names = fs.readdirSync(p('holds')); } catch { return; }
+  for (const name of names) {
+    const j = readJSON(p('holds', name), null);
+    const known = j && HOLD_ID.test(j.id) && name === j.id + '.json' && safeSid(j.sid) === j.sid && fs.existsSync(p('sessions', j.sid, 'rows.json'));
+    const s = known ? session(j.sid, j.ws) : null, row = s?.rows.find(r => r.id === j.rowId);
+    if (!row) { fs.rmSync(p('holds', name), { force: true }); continue; }
+    const h = { id: j.id, sid: j.sid, ws: j.ws, row, snap: { existed: j.existed, content: j.existed ? Buffer.from(j.content, 'base64') : null }, file: j.file, after: j.after, state: 'held', deadline: j.deadline, timeoutMin: j.timeoutMin, waiters: [], lastPoll: Date.now(), note: '', kept: true };
+    H.set(h.id, h);
+    markClaude(ws(h.ws), h.file, Infinity);
+    row.state = 'held'; row.deadline = h.deadline; save(s);
+    if (Date.now() > h.deadline) decide(h, 'timeout');
+  }
+}
+const CHANGED_SINCE = 'The file changed while this edit was held, so Undo was not applied.';
+function holdView(h) { return { id: h.id, state: h.state, why: h.why || null, note: h.note, revert: h.revert || null, timeoutMin: h.timeoutMin, deadline: h.deadline }; }
 async function decide(h, state, note) {
   if (h.state !== 'held') return holdView(h);
   const w = ws(h.ws), s = session(h.sid);
+  // Your own change to the file since Claude's edit is never written over.
+  if ((state === 'rejected' || state === 'timeout') && h.after && digest(readFileMaybe(h.file)) !== h.after) { h.why = state; state = 'conflict'; }
+  dropHold(h.id);
   h.state = state; h.note = (note || '').slice(0, 1000); h.row.state = state; h.row.note = h.note || h.row.note; h.row.decidedAt = Date.now();
   if (state === 'rejected' || state === 'timeout') {
     markClaude(w, h.file, 5000);
@@ -828,6 +865,11 @@ async function decide(h, state, note) {
     });
   } else if (state === 'approved') {
     markClaude(w, h.file, 3000); bumpVersion(h.row, h.ws);
+  } else if (state === 'conflict') {
+    markClaude(w, h.file, 3000); bumpVersion(h.row, h.ws);
+    const now = readFileMaybe(h.file);
+    w.cache.set(h.file, isText(now) ? now.toString('utf8') : null);
+    h.row.note = CHANGED_SINCE;
   } else if (state === 'abandoned') {
     markClaude(w, h.file, 3000); bumpVersion(h.row, h.ws);
     h.row.note = 'Claude Code stopped waiting (Esc, or the session closed). The edit stayed in the file.';
@@ -854,7 +896,7 @@ const versions = createVersions({ p, S, readJSON, writeJSON, seen });
 // Where each project ships to, once you have chosen: which repository, which branch, and how far.
 const shipTo = { get: (ws, branch) => readJSON(p('ship.json'), {})[wsKey(ws, branch)] || null, set: (ws, to, branch) => writeJSON(p('ship.json'), { ...readJSON(p('ship.json'), {}), [wsKey(ws, branch)]: to }) };
 const shipping = createShip({ diag, asked: (wsPath, since) => versions.asked(wsPath, since, branchOf(wsPath)), prefs: shipTo });
-const trails = createTrails({ p, readJSON, writeJSON, diag, markOwn: file => { for (const w of W.values()) markClaude(w, file, 5000); } });
+const trails = createTrails({ p, readJSON, writeJSON, diag });
 // Trails ask Claude, so a sandbox (its own data folder) only does it when it brings its own stand-in.
 const TRAILS = !process.env.BACKSTAGE_HOME || !!process.env.BACKSTAGE_CLAUDE;
 const trailTimers = new Map();
@@ -868,6 +910,57 @@ const trailSoon = (s, wait = Number(process.env.BACKSTAGE_TRAIL_WAIT || 15000)) 
     if (id !== undefined) trails.write(s.ws, s.sid, s.rows, id, loadedFrom(s.transcriptPath, s.ws)).then(e => { if (e) { s.rev++; save(s); } }, e => diag('trail_failed', { why: String(e.message || e).slice(0, 200) }));
   }, wait).unref());
 };
+// ---------------- erasing ----------------
+// Everything held in memory about a chat, so that nothing brings its folder back.
+function forgetChat(sid) {
+  const s = S.get(sid);
+  if (s) clearTimeout(s.saveTimer);
+  clearTimeout(trailTimers.get(sid)); trailTimers.delete(sid);
+  for (const h of H.values()) if (h.sid === sid) { if (h.state === 'held') { h.state = 'abandoned'; for (const done of h.waiters.splice(0)) done(holdView(h)); } dropHold(h.id); H.delete(h.id); }
+  S.delete(sid);
+  for (const w of W.values()) { if (w.latestSid === sid) w.latestSid = null; if (w.lastFrame?.sid === sid) w.lastFrame = null; }
+  steer.forget(sid);
+}
+// The chats in Backstage's folder, each with its project and branch.
+function chatsKept() {
+  let names = []; try { names = fs.readdirSync(p('sessions')); } catch {}
+  return names.map(sid => ({ sid, ...(S.get(sid) || readJSON(p('sessions', safeSid(sid), 'rows.json'), {})) })).map(c => ({ sid: c.sid, ws: c.ws || null, branch: c.branch || '' }));
+}
+// This chat, this project on this branch, or everything. Saved versions, what was learned to check, settings
+// and pairing are not records of your work, and stay.
+function erase(scope, sid) {
+  const chats = chatsKept(), here = wsOfChat(sid), branch = here ? branchOfChat(sid) : '';
+  const gone = chats.filter(c => (scope === 'all' ? true : scope === 'chat' ? c.sid === sid : !!here && c.ws === here && (c.branch || '') === (branch || '')));
+  for (const c of gone) { forgetChat(c.sid); fs.rmSync(p('sessions', safeSid(c.sid)), { recursive: true, force: true }); }
+  const trails_ = readJSON(p('trails.json'), {});
+  if (scope === 'chat') {
+    for (const [at, data] of Object.entries(trails_)) {
+      const keys = Object.keys(data.requests || {}).filter(k => data.requests[k].sid === sid);
+      if (!keys.length) continue;
+      for (const k of keys) delete data.requests[k];
+      if (!Object.keys(data.requests).length) delete trails_[at];
+      trails.rewrite(at, trails_[at] || null);
+    }
+  } else {
+    for (const at of scope === 'all' ? Object.keys(trails_) : here ? [here] : []) { trails.rewrite(at, null); delete trails_[at]; }
+    if (scope === 'all') fs.rmSync(p('projects'), { recursive: true, force: true });
+  }
+  writeJSON(p('trails.json'), trails_);
+  // An old picture folder is in the project itself. A rehearsal shows your real projects, so it leaves them be.
+  let folders = 0;
+  if (scope !== 'chat' && !(PREVIEW && !DEMO)) for (const at of projectsFor(scope, here, chats)) if (removeFolderLeft(at)) folders++;
+  diag('erased', { scope, chats: gone.length, folders });
+  return { chats: gone.length, folders };
+}
+const projectsFor = (scope, here, chats) => (scope === 'all' ? [...new Set([...Object.keys(loadConfig().workspaces || {}), ...chats.map(c => c.ws).filter(Boolean)])] : here ? [here] : []);
+// What the Privacy box says.
+function privacy(sid) {
+  const here = wsOfChat(sid), since = Date.now() - KEEP_DAYS * 86400000;
+  let lines = []; try { lines = fs.readFileSync(p('outbound.jsonl'), 'utf8').split('\n').filter(Boolean); } catch {}
+  const outbound = lines.map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(x => x && Date.parse(x.t) >= since).reverse().slice(0, 200);
+  const left = at => leftInProject(at).includes('.backstage');
+  return { days: KEEP_DAYS, home: p(), old: !!here && left(here), oldElsewhere: projectsFor('all', here, chatsKept()).some(left), outbound };
+}
 // Committing half-made edits helps nobody, so shipping waits while a chat in the project is mid-turn.
 const working = wsPath => [...S.values()].some(s => s.ws === wsPath && s.idle === false && Date.now() - (s.rows.at(-1)?.t || 0) < 120000);
 const live = createLive({ diag, viewerPort: () => server.address().port });
@@ -891,9 +984,9 @@ function pageFor(w, base, screen, s) {
   }
   return screen.staticRoute ? new URL(screen.staticRoute, base).href : stayOn(w, base);
 }
-const wsOfChat = sid => S.get(sid)?.ws || readJSON(p('sessions', path.basename(String(sid || '-')) || '-', 'rows.json'), {}).ws || null;
+const wsOfChat = sid => S.get(sid)?.ws || readJSON(p('sessions', safeSid(sid), 'rows.json'), {}).ws || null;
 // The branch a chat's work belongs to: where it was last messaged, or where its folder is now if it never said.
-const branchOfChat = sid => { const s = S.get(sid) || readJSON(p('sessions', path.basename(String(sid || '-')) || '-', 'rows.json'), {}); return s.branch ?? (s.ws ? branchOf(s.ws) : ''); };
+const branchOfChat = sid => { const s = S.get(sid) || readJSON(p('sessions', safeSid(sid), 'rows.json'), {}); return s.branch ?? (s.ws ? branchOf(s.ws) : ''); };
 
 // How the page looked when a request began. Its first change is compared with this, so that change is
 // measured and not assumed, and it is the "before" of the before and after shown when the request is done.
@@ -1297,9 +1390,11 @@ async function onSetup(msg) {
 
 // ---------------- http ----------------
 // pin: show the chat that was asked for, rather than whichever chat in its project is newest.
-function feedFor(sidHint, full, pin) {
+// Which chat the feed is about, and in which project.
+function feedSid(sidHint, pin) {
+  if (sidHint && safeSid(sidHint) !== sidHint) sidHint = null;
   let wsPath = null;
-  if (sidHint) wsPath = (S.get(sidHint) || readJSON(p('sessions', sidHint, 'rows.json'), {}))?.ws || null;
+  if (sidHint) wsPath = (S.get(sidHint) || readJSON(p('sessions', safeSid(sidHint), 'rows.json'), {}))?.ws || null;
   wsPath = wsPath || lastActiveWs;
   if (!wsPath) {
     // after a restart: the most recently written session
@@ -1313,9 +1408,24 @@ function feedFor(sidHint, full, pin) {
   // A chat waiting for an OK comes first, so its edit can always be decided. Otherwise follow the
   // most recently active session in this workspace, not the one in the link.
   let sid = [...H.values()].find(h => h.state === 'held' && h.ws === wsPath)?.sid || w.latestSid;
-  if (pin && sidHint && (S.has(sidHint) || fs.existsSync(p('sessions', path.basename(sidHint), 'rows.json')))) sid = sidHint;
+  if (pin && sidHint && (S.has(sidHint) || fs.existsSync(p('sessions', safeSid(sidHint), 'rows.json')))) sid = sidHint;
   if (!sid) { for (const s of S.values()) if (s.ws === wsPath && (!sid || s.lastActive > S.get(sid).lastActive)) sid = s.sid; }
-  if (!sid && sidHint && fs.existsSync(p('sessions', sidHint, 'rows.json'))) sid = sidHint; // after a restart, the link's own session
+  if (!sid && sidHint && fs.existsSync(p('sessions', safeSid(sidHint), 'rows.json'))) sid = sidHint; // after a restart, the link's own session
+  return { wsPath, sid, sidHint, w };
+}
+// What changes when the feed does: the chat, its count of changes, and its helpers.
+const revOf = (sid, s, helpers) => `${sid}:${s.rev}:${helpers.filter(h => h.end).length}/${helpers.length}`;
+// The same answer without building the feed, for the poll that finds nothing new. Null when it cannot tell.
+function cheapRev(sidHint, pin) {
+  try {
+    const sid = feedSid(sidHint, pin)?.sid, s = sid && S.get(sid);
+    return s ? { sid, rev: revOf(sid, s, helpersOf(s.transcriptPath)) } : null;
+  } catch { return null; }
+}
+function feedFor(wanted, full, pin) {
+  const at = feedSid(wanted, pin);
+  if (!at) return null;
+  const { wsPath, sid, sidHint, w } = at;
   if (!sid) return { ws: wsPath, sid: null, changes: [], screens: [], rows: [], rev: 0, problem: w.problem, cfg: wsConfig(wsPath) };
   const s = session(sid, wsPath);
   const cfg = wsConfig(wsPath);
@@ -1354,7 +1464,7 @@ function feedFor(sidHint, full, pin) {
   const live = w.lastFrame && fs.existsSync(p('sessions', w.lastFrame.sid, 'frames', w.lastFrame.file)) ? w.lastFrame : null;
   const helpers = helpersOf(s.transcriptPath);
   return {
-    preview: PREVIEW, ws: wsPath, branch: s.branch ?? branchOf(wsPath), sid, rev: `${sid}:${s.rev}:${helpers.filter(h => h.end).length}/${helpers.length}`, changes: shown, screens: [...screens.values()], live,
+    preview: PREVIEW, ws: wsPath, branch: s.branch ?? branchOf(wsPath), sid, rev: revOf(sid, s, helpers), changes: shown, screens: [...screens.values()], live,
     problem: w.problem, blocked: { count: w.blocked, hosts: [...w.blockedHosts].slice(0, 8) },
     // `start` is the command that starts this project's app, when Backstage can tell. A preview shows real projects on a copy of their data, so it starts nothing.
     setup: { server: w.target?.url ? { url: w.target.url, how: w.target.how } : null, hookAt: s.hookAt || null, design: designOf(wsPath), jev: wsConfig(wsPath).jev, start: PREVIEW && !DEMO ? null : startSays(wsPath) },
@@ -1377,16 +1487,47 @@ function feedFor(sidHint, full, pin) {
   };
 }
 const PREVIEW = process.env.BACKSTAGE_PREVIEW === '1', DEMO = process.env.BACKSTAGE_DEMO === '1';
+// §5.3: everything a screen can press that changes something. It is refused to a browser that is not paired
+// before any route sees it, so a new route cannot forget to ask. The hook's own calls and /pair are not
+// presses, and are not here. A name ending in "/" covers what follows it.
+const NEEDS_PAIR = new Set([
+  '/note', '/note/fine', '/note/again', '/note/stop', '/note/wake', '/note/release', '/note/move', '/note/combine', '/note/split',
+  '/snap', '/record', '/hold/', '/app', '/app/start', '/design', '/design/judge', '/seen', '/kept', '/view', '/trail', '/version', '/usage',
+  '/ship/target', '/ship/opinion', '/ship/refresh', '/ship/pr', '/ship/merge', '/erase', '/unpair',
+]);
+const needsPair = at => NEEDS_PAIR.has(at) || (at.startsWith('/hold/') && NEEDS_PAIR.has('/hold/'));
+const pairSays = at => at.startsWith('/ship/') ? 'Pair this screen to ship from here.' : /^\/(app|design|trail)(\/|$)/.test(at) ? 'Pair this screen first.' : 'not paired';
+const HOOKS = new Set(['/event', '/pre', '/post', '/setup', '/steer', '/wait']);
+// How much a request may carry. A note can hold four pictures, a page copy is a whole page, and the hook
+// passes on whatever a tool returned. Everything else is a few words.
+const ROOM = 2 * 1024 * 1024, BIG_ROOM = 48 * 1024 * 1024;
+const BIG = new Set([...HOOKS, '/note', '/seen', '/snap', '/record']);
+class Refused extends Error { constructor(code, why) { super(why); this.code = code; } }
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
+  // On every answer: what it is is what it says, no address is passed on, and no other site may embed it. The
+  // one script a page of yours loads from here (the bookmark's) has to be allowed across.
+  res.setHeader('x-content-type-options', 'nosniff'); res.setHeader('referrer-policy', 'no-referrer');
+  res.setHeader('cross-origin-resource-policy', u.pathname === '/fab.js' ? 'cross-origin' : 'same-origin');
   const send = (code, type, body) => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store' }); res.end(body); };
   const json = (o, code = 200) => send(code, 'application/json', JSON.stringify(o));
-  const body = async () => { let b = ''; for await (const c of req) b += c; return b ? JSON.parse(b) : {}; };
+  const readBody = () => new Promise((resolve, reject) => {
+    const room = BIG.has(u.pathname) ? BIG_ROOM : ROOM, parts = [];
+    let size = 0;
+    const tooMuch = () => { req.pause(); reject(new Refused(413, 'too large')); };
+    if (Number(req.headers['content-length']) > room) return tooMuch();
+    req.on('data', c => { size += c.length; if (size > room) return tooMuch(); parts.push(c); });
+    req.on('error', reject);
+    req.on('end', () => { try { resolve(parts.length ? JSON.parse(Buffer.concat(parts).toString()) : {}); } catch { reject(new Refused(400, 'not JSON')); } });
+  });
+  let read; const body = () => read ||= readBody();
   try {
     // DNS rebinding guard: only answer requests addressed to the loopback name we serve on.
     if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(String(req.headers.host || ''))) return json({ error: 'bad host' }, 403);
     if (req.method === 'POST' && req.headers[HEADER] !== '1') return json({ error: 'missing header' }, 403);
     if (u.pathname === '/health') return json({ ok: true, pid: process.pid, version: VERSION, home: p() });
+    // A chat's id becomes a folder name, so one that is not a plain name goes no further.
+    if (HOOKS.has(u.pathname) && req.method === 'POST') { const id = (await body()).payload?.session_id; if (id != null && safeSid(id) !== String(id)) return json({ error: 'bad session' }, 400); }
     if (u.pathname === '/event' && req.method === 'POST') { onEvent(await body()); return json({ ok: true }); }
     if (u.pathname === '/pre' && req.method === 'POST') return json(await onPre(await body()));
     if (u.pathname === '/post' && req.method === 'POST') return json(await onPost(await body()));
@@ -1410,6 +1551,7 @@ const server = http.createServer(async (req, res) => {
     // it is installed. Everything in it can be tried without pairing, and nothing it does reaches GitHub or
     // changes a project's branch.
     const paired = PREVIEW || steer.paired(req.headers['x-backstage-key']);
+    if (req.method === 'POST' && !paired && needsPair(u.pathname)) return json({ error: pairSays(u.pathname), unpaired: true }, 403);
     if (u.pathname === '/api/paired') return json({ ok: paired, preview: PREVIEW });
     // A demo ships to a GitHub that is a folder on this machine, so there everything can be pressed.
     if (PREVIEW && !DEMO && req.method === 'POST' && /^\/ship\/(pr|merge|refresh)$/.test(u.pathname)) return json({ error: 'This is a rehearsal, so nothing is shipped or merged from here.' }, 409);
@@ -1455,7 +1597,7 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
     if (u.pathname === '/note' && req.method === 'POST') {
       if (!paired) return json({ error: 'not paired' }, 403);
       const b = await body();
-      const sid = String(b.sid || ''), wsPath = S.get(sid)?.ws || readJSON(p('sessions', path.basename(sid) || '-', 'rows.json'), {}).ws;
+      const sid = String(b.sid || ''), wsPath = S.get(sid)?.ws || readJSON(p('sessions', safeSid(sid), 'rows.json'), {}).ws;
       if (!sid || !wsPath || wsConfig(wsPath).state !== 'on') return json({ error: 'no such chat' }, 404);
       if (!String(b.text || '').trim()) return json({ error: 'empty note' }, 400);
       const spot = b.live ? describeLive(b.live, routeName) : b.pick ? describePick(p('sessions'), b.pick, routeName) : null;
@@ -1466,7 +1608,7 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
       if (pictures.length) {
         const saved = [];
         for (const picture of pictures) {
-          const file = saveShot(wsPath, picture?.image);
+          const file = saveShot(sid, picture?.image);
           if (!file) return json({ error: 'that picture could not be read' }, 400);
           const view = viewIn(picture.view), box = boxIn(picture.region, view);
           // The user's own note on this one picture, typed on the paired screen: kept short, on one line.
@@ -1481,7 +1623,7 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
       if (clip.length) {
         const frames = [];
         for (const frame of clip) {
-          const file = saveShot(wsPath, frame?.image);
+          const file = saveShot(sid, frame?.image);
           if (!file) return json({ error: 'that recording could not be read' }, 400);
           frames.push({ file, says: caption(moment(frame)) });
         }
@@ -1570,7 +1712,8 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
       if (!paired) return json({ error: 'not paired' }, 403);
       const b = await body(), wsPath = wsOfChat(b.sid);
       if (!wsPath || wsConfig(wsPath).state !== 'on') return json({ error: 'no such chat' }, 404);
-      const kept = b.live ? { sid: b.sid, id: seen.add(b.sid, b.live)?.id } : b.seen;
+      // A live copy can hold what you typed, so it is drawn from memory and never saved.
+      const once = b.live ? seen.hold(b.live) : null, kept = b.live ? { sid: b.sid, id: once } : b.seen;
       if (!kept?.id || !seen.read(kept.sid, String(kept.id))) return json({ error: 'nothing to capture' }, 409);
       try {
         const at = `http://127.0.0.1:${server.address().port}/seen/${encodeURIComponent(kept.sid)}/${kept.id}`, browser = await getBrowser(wsConfig(wsPath).allow);
@@ -1579,6 +1722,7 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
         if (image) usage.hit(b.whole ? 'screenshot' : 'snap');
         return image ? json({ image }) : json({ error: 'that area is too small' }, 400);
       } catch (e) { diag('snap_failed', { error: String(e) }); return json({ error: 'could not capture it' }, 500); }
+      finally { if (once) seen.drop(once); }
     }
     // A recording's moments, each a kept copy of your app, turned into pictures in the order they happened.
     if (u.pathname === '/record' && req.method === 'POST') {
@@ -1604,19 +1748,17 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
       return json(r);
     }
     if ((m = u.pathname.match(/^\/hold\/([^/]+)$/)) && req.method === 'POST') {
+      if (!paired) return json({ error: 'not paired' }, 403);
       const h = H.get(decodeURIComponent(m[1])); if (!h) return json({ error: 'no such hold' }, 404);
       const b = await body();
       const st = b.decision === 'approve' ? 'approved' : b.decision === 'reject' ? 'rejected' : null;
       if (!st) return json({ error: 'decision must be approve or reject' }, 400);
-      return json(await decide(h, st, paired ? b.note : ''));
+      return json(await decide(h, st, b.note));
     }
     if (u.pathname === '/api/live') {
       const wsPath = wsOfChat(u.searchParams.get('s'));
       if (!wsPath || wsConfig(wsPath).state !== 'on') return json({ url: null });
       const w = ws(wsPath), t = await resolveTarget(w, {});
-      // After a restart Backstage has forgotten which page is on your canvas: the screen says so again here.
-      const at = u.searchParams.get('at');
-      if (!w.viewPath && at && at.startsWith('/') && !at.startsWith('//')) w.viewPath = at.slice(0, 500);
       if (!t.url) return json({ url: null, problem: NO_SERVER });
       // An address you gave is believed without looking, so say whether anything answers there.
       return json({ url: await live.urlFor(t.url), app: t.url, up: t.how !== 'config.url' || !!(await probe(t.url)), routes: designRoutes(wsPath) });
@@ -1690,6 +1832,7 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
       return json({ ok: true, design: link ? { href: link.href, name: link.name, ...(auto ? { auto: true } : {}) } : null });
     }
     if (u.pathname === '/seen' && req.method === 'POST') {
+      if (!paired) return json({ error: 'not paired' }, 403);
       const b = await body(), wsPath = wsOfChat(b.sid);
       if (!wsPath || wsConfig(wsPath).state !== 'on') return json({ ok: false });
       const item = seen.add(b.sid, b), s = S.get(b.sid);
@@ -1716,6 +1859,7 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
       return json({ ok: true });
     }
     if (u.pathname === '/view' && req.method === 'POST') {
+      if (!paired) return json({ error: 'not paired' }, 403);
       const b = await body(), wsPath = wsOfChat(b.sid);
       if (wsPath && typeof b.path === 'string' && b.path.startsWith('/') && !b.path.startsWith('//')) ws(wsPath).viewPath = b.path.slice(0, 500);
       return json({ ok: true });
@@ -1724,6 +1868,8 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
       if (!paired) return json({ error: 'Pair this screen first.' }, 403);
       const b = await body(), wsPath = wsOfChat(b.sid);
       if (!wsPath || wsConfig(wsPath).state !== 'on') return json({ error: 'Backstage is not on for this project.' }, 404);
+      // A summary sends the record of the request to Claude, so it happens only where you asked for them.
+      if (!wsConfig(wsPath).trails) return json({ error: 'Trails are off. Type /backstage trails on.' }, 409);
       const s = session(b.sid, wsPath);
       pollTranscript(s);
       try {
@@ -1733,8 +1879,22 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
         return json({ ok: true, cost: entry.cost });
       } catch (e) { return json({ error: 'Claude could not summarise it: ' + String(e.message || e).slice(0, 200) }, 409); }
     }
+    if (u.pathname === '/api/privacy') return json(privacy(u.searchParams.get('s')));
+    if (u.pathname === '/erase' && req.method === 'POST') {
+      if (!paired) return json({ error: 'not paired' }, 403);
+      const b = await body();
+      if (!['chat', 'project', 'all'].includes(b.scope)) return json({ error: 'scope must be chat, project or all' }, 400);
+      if (b.scope !== 'all' && !wsOfChat(b.sid)) return json({ error: 'no such chat' }, 404);
+      return json({ ok: true, ...erase(b.scope, safeSid(b.sid)) });
+    }
+    if (u.pathname === '/unpair' && req.method === 'POST') {
+      if (!paired) return json({ error: 'not paired' }, 403);
+      steer.unpair(req.headers['x-backstage-key']);
+      return json({ ok: true });
+    }
     if (u.pathname === '/api/versions') { const w = wsOfChat(u.searchParams.get('s')); return json(w ? versions.list(w, branchOfChat(u.searchParams.get('s'))) : { screens: {}, latest: null }); }
     if (u.pathname === '/version' && req.method === 'POST') {
+      if (!paired) return json({ error: 'not paired' }, 403);
       const b = await body(), w = wsOfChat(b.sid);
       if (!w) return json({ error: 'no such chat' }, 404);
       const v = versions.save(w, String(b.route || '/'), branchOfChat(b.sid));
@@ -1742,7 +1902,7 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
     }
     // The skills installed on this computer, for the "/" list in the note box: a name and one line each.
     if (u.pathname === '/api/skills') {
-      const sid = String(u.searchParams.get('s') || ''), wsPath = S.get(sid)?.ws || readJSON(p('sessions', path.basename(sid) || '-', 'rows.json'), {}).ws;
+      const sid = String(u.searchParams.get('s') || ''), wsPath = S.get(sid)?.ws || readJSON(p('sessions', safeSid(sid), 'rows.json'), {}).ws;
       return json({ skills: skillsFor(wsPath && wsConfig(wsPath).state === 'on' ? wsPath : null) });
     }
     // The Backstage button for one of your own pages (plugin/lib/fab.mjs): the page that holds the bookmark, and the
@@ -1776,7 +1936,9 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
       return usage.hit(String((await body()).feature || '')) ? json({ ok: true }) : json({ error: 'not a feature' }, 400);
     }
     if (u.pathname === '/api/feed') {
-      const f = feedFor(u.searchParams.get('s'), u.searchParams.get('full') === '1', u.searchParams.get('pin') === '1'); if (!f) return json({ changes: [], screens: [], rev: 0 });
+      const hint = u.searchParams.get('s'), pin = u.searchParams.get('pin') === '1', had = u.searchParams.get('rev'), cheap = had && cheapRev(hint, pin);
+      if (cheap && cheap.rev === had) return json({ same: true, rev: had, sid: cheap.sid, now: Date.now() });
+      const f = feedFor(hint, u.searchParams.get('full') === '1', pin); if (!f) return json({ changes: [], screens: [], rev: 0 });
       if (u.searchParams.get('rev') === String(f.rev)) return json({ same: true, rev: f.rev, sid: f.sid, now: Date.now() });
       return json(f);
     }
@@ -1784,12 +1946,13 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
       res.writeHead(200, { 'content-type': 'font/woff2', 'cache-control': 'max-age=31536000, immutable' }); return res.end(fs.readFileSync(path.join(here, 'fonts', m[1])));
     }
     if ((m = u.pathname.match(/^\/frames\/([^/]+)\/([\w.-]+\.webp\.json)$/))) {
-      const f = p('sessions', path.basename(decodeURIComponent(m[1])), 'frames', m[2]);
+      const f = p('sessions', safeSid(decodeURIComponent(m[1])), 'frames', m[2]);
+      if (m[2].startsWith('..') || !inSessions(f)) return send(404, 'text/plain', 'no frame');
       return fs.existsSync(f) ? send(200, 'application/json', fs.readFileSync(f)) : json({ layers: [] });
     }
     if ((m = u.pathname.match(/^\/frames\/([^/]+)\/([\w.-]+\.webp)$/))) {
-      const f = p('sessions', decodeURIComponent(m[1]), 'frames', m[2]);
-      if (!fs.existsSync(f)) return send(404, 'text/plain', 'no frame');
+      const f = p('sessions', safeSid(decodeURIComponent(m[1])), 'frames', m[2]);
+      if (m[2].startsWith('..') || !inSessions(f) || !fs.existsSync(f)) return send(404, 'text/plain', 'no frame');
       res.writeHead(200, { 'content-type': 'image/webp', 'cache-control': 'max-age=86400, immutable' }); return res.end(fs.readFileSync(f));
     }
     // The screen, built from screen/ in the repository.
@@ -1808,16 +1971,22 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
     // The page is stamped with the version that served it, so an open screen can tell when a newer one has taken over.
     if (u.pathname === '/' || u.pathname === '/usage' || /^\/(s|t)(\/|$)/.test(u.pathname)) return send(200, 'text/html; charset=utf-8', fs.readFileSync(path.join(SCREEN_DIR, 'index.html'), 'utf8').replace('<title>', `<meta name="backstage-version" content="${VERSION}">\n<title>`).replace('</body>', QA ? `${QA_SCRIPT}</body>` : '</body>'));
     send(404, 'text/plain', 'not found');
-  } catch (e) { send(500, 'text/plain', String(e && e.stack || e)); }
+  } catch (e) {
+    if (!(e instanceof Refused)) return send(500, 'text/plain', String(e && e.stack || e));
+    // Say why, then hang up: the rest of what was being sent is not read.
+    res.setHeader('connection', 'close'); res.once('finish', () => req.destroy());
+    json({ error: e.message }, e.code);
+  }
 });
 // One daemon per data folder, decided by the port itself. Binding is atomic, so when several start at once
 // exactly one gets the port; the others find it answering for the same folder and exit.
 const healthOf = async (port, ms = 700) => { try { return await (await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(ms) })).json(); } catch { return null; } };
 const isTwin = j => !!j && j.ok === true && j.pid !== process.pid && j.home === p() && j.version === VERSION;
+const isNewer = j => !!j && j.ok === true && j.pid !== process.pid && j.home === p() && compareVersions(j.version, VERSION) > 0;
 // Stop older Backstage daemons on our ports, which would otherwise keep serving an old session.
 async function stopOlder() {
   const found = await Promise.all(Array.from({ length: 10 }, (_, i) => healthOf(DEFAULT_PORT + i)));
-  if (found.some(isTwin)) process.exit(0);
+  if (found.some(j => isTwin(j) || isNewer(j))) process.exit(0);
   await Promise.all(found.map(async (j, i) => {
     if (!j || !j.ok || !j.pid || j.pid === process.pid || !/-m\d/.test(j.version || '') || (j.home && j.home !== p())) return;
     try { process.kill(j.pid, 'SIGTERM'); } catch { return; }
@@ -1841,10 +2010,25 @@ function listen(port, tries = 10) {
 }
 server.requestTimeout = 0; server.headersTimeout = 60000;
 await stopOlder();
+restoreHolds();
+// §5.8: nothing is kept past 30 days. Swept before anything is served, then once a day.
+const keepThirty = () => {
+  try {
+    const removed = sweep(Date.now(), { rewrite: trails.rewrite });
+    for (const s of [...S.values()]) if (!fs.existsSync(s.dir)) forgetChat(s.sid);
+    diag('retention', { removed });
+  } catch (e) { diag('retention_failed', { why: String(e.message || e).slice(0, 200) }); }
+};
+keepThirty();
+setInterval(keepThirty, 86400000).unref();
 listen(DEFAULT_PORT);
 const shutdown = async () => {
-  // A held edit stays in the file if the daemon stops; Claude Code's hook sees no decision and lets it through.
-  for (const h of H.values()) if (h.state === 'held') { h.state = 'abandoned'; for (const r of h.waiters.splice(0)) r(holdView(h)); }
+  // A hold that is written down waits for the next start, and the hook keeps asking for it. One that could not
+  // be written stays in the file: the hook sees no decision and lets it through.
+  for (const h of H.values()) if (h.state === 'held') {
+    if (h.kept) writeRows(session(h.sid));
+    else { h.state = 'abandoned'; for (const r of h.waiters.splice(0)) r(holdView(h)); }
+  }
   try { await browser?.close(); } catch {}
   process.exit(0);
 };

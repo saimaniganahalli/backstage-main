@@ -43,8 +43,6 @@ export function useLiveApp(sid: string | undefined, onPicked: (el: Layer, path: 
   // Whether anything answers where the app is said to run.
   const [up, setUp] = useState(false);
   const [path, setPath] = useState<string | null>(null);
-  const here = useRef<string | null>(null);
-  here.current = path;
   const [picking, setPicking] = useState(false);
   const placed = useRef<string | null>(null);
   const picked = useRef(onPicked);
@@ -90,7 +88,7 @@ export function useLiveApp(sid: string | undefined, onPicked: (el: Layer, path: 
   // Where the app is, asked every few seconds, and again straight after you connect it.
   const find = useCallback(async () => {
     if (!sid) return;
-    try { const j = await (await fetch('/api/live?s=' + encodeURIComponent(sid) + (here.current ? '&at=' + encodeURIComponent(here.current) : ''))).json(); setUrl(j.url || null); setUp(!!j.url && j.up !== false); setAppAt(typeof j.app === 'string' ? j.app : null); setRoutes(Array.isArray(j.routes) ? j.routes.slice(0, 3).filter((r: unknown): r is string => typeof r === 'string') : []); } catch { /* the feed already says Backstage is not running */ }
+    try { const j = await (await fetch('/api/live?s=' + encodeURIComponent(sid))).json(); setUrl(j.url || null); setUp(!!j.url && j.up !== false); setAppAt(typeof j.app === 'string' ? j.app : null); setRoutes(Array.isArray(j.routes) ? j.routes.slice(0, 3).filter((r: unknown): r is string => typeof r === 'string') : []); } catch { /* the feed already says Backstage is not running */ }
   }, [sid]);
   useEffect(() => {
     find();
@@ -130,6 +128,12 @@ export function useLiveApp(sid: string | undefined, onPicked: (el: Layer, path: 
     } catch { return null; }
   }, [keptAs]);
 
+  // After a restart Backstage has forgotten which page is on your canvas: say so once, as the screen opens.
+  useEffect(() => {
+    const at = kept()?.path;
+    if (sid && at && pairKey()) post('/view', { sid, path: at }, { 'x-backstage-key': pairKey() }).catch(() => {});
+  }, [sid, kept]);
+
   // Take you to the page being changed, unless you have gone somewhere else yourself.
   const followPages = useCallback((pages: string[]) => {
     if (!frame.current?.getAttribute('src')) {
@@ -167,7 +171,9 @@ export function useLiveApp(sid: string | undefined, onPicked: (el: Layer, path: 
       if (!url || e.origin !== url || e.source !== frame.current?.contentWindow) return;
       const m = e.data || {};
       if (m.bs === 'at') {
-        setPath(m.path); post('/view', { sid, path: m.path });
+        setPath(m.path);
+        // Only a paired screen is recorded (§5.3): an unpaired one watches and sends nothing.
+        if (pairKey()) post('/view', { sid, path: m.path }, { 'x-backstage-key': pairKey() }).catch(() => {});
         try { sessionStorage.setItem(keptAs, JSON.stringify({ path: String(m.path), placed: placed.current })); } catch { /* private browsing: it opens where it starts */ }
         // A page that has just loaded knows nothing of the measuring: tell it, and hear back what it still holds.
         if (look.current) frame.current?.contentWindow?.postMessage({ bs: 'measure', on: true, ...look.current }, url);
@@ -177,11 +183,11 @@ export function useLiveApp(sid: string | undefined, onPicked: (el: Layer, path: 
         if (Object.keys(wanted.current).length) frame.current?.contentWindow?.postMessage({ bs: 'tweak', set: wanted.current }, url);
         // A new page loaded in the middle of a recording carries it on.
         if (began.current && !over.current) frame.current?.contentWindow?.postMessage({ bs: 'record', on: true, t0: began.current, n: taking.current.length }, url);
-      } else if (m.bs === 'moment' && began.current && m.html) {
-        taking.current.push(post('/seen', { sid, path: m.path, html: m.html, scroll: m.scroll, base: url }).then(r => r.json()).then(j => (j.id ? { id: j.id, at: m.at, why: m.why } : null), () => null));
+      } else if (m.bs === 'moment' && began.current && m.html && pairKey()) {
+        taking.current.push(post('/seen', { sid, path: m.path, html: m.html, scroll: m.scroll, base: url }, { 'x-backstage-key': pairKey() }).then(r => r.json()).then(j => (j.id ? { id: j.id, at: m.at, why: m.why } : null), () => null));
         setRecording(taking.current.length);
       } else if (m.bs === 'recorded') { over.current = true; ended.current?.(); if (m.full) full.current(); }
-      else if (m.bs === 'seen') post('/seen', { sid, path: m.path, html: m.html, scroll: m.scroll, base: url });
+      else if (m.bs === 'seen' && pairKey()) post('/seen', { sid, path: m.path, html: m.html, scroll: m.scroll, base: url }, { 'x-backstage-key': pairKey() }).catch(() => {});
       // What the app keeps in this browser (your sign-in), so the camera opens the page the way you see it.
       // Only a paired screen is listened to, and Backstage holds it in memory on this computer, nowhere else.
       else if (m.bs === 'kept' && pairKey()) post('/kept', { sid, local: m.local, session: m.session }, { 'x-backstage-key': pairKey() }).catch(() => {});

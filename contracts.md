@@ -1,127 +1,153 @@
 # Contracts
 
-The non-negotiables. Clauses here are law: they are not weighed against convenience, deadlines or a good idea in the moment.
+Everything you must not do here. Clauses are law: they are not weighed against convenience, deadlines or a good idea in the moment.
 
 **How to read this file**
 
-- **MUST** and **MUST NOT** are absolute. **SHOULD** is a strong default that can be departed from only with a logged reason.
-- Clauses are numbered `§Article.Clause` and the numbers are **stable** — never renumber, never reuse. A removed clause is struck through, not deleted, so references in `context.md`, commits and reviews stay valid.
-- Each clause names its **Source**: where it came from. A clause with no source is not a clause.
-- **Amendment.** A clause is added, weakened or struck only on the user's explicit instruction. An agent that thinks a clause is wrong MUST say so and MUST NOT act as though it were already amended. Every amendment is logged in `context.md` and in the register at the end of this file.
-- **Conflict.** If a clause conflicts with an instruction, the clause wins until the user amends it.
+- Every clause is a prohibition. **MUST NOT** is absolute.
+- Clauses are numbered `§Article.Clause`. Numbers are **stable**: never renumbered or reused. A removed clause is struck through, so old references still resolve.
+- Each clause names its **Source**. **Draft** in a source line means the user has not yet backed that wording or rule; it binds all the same.
+- **Amendment.** A clause is added, weakened or struck only on the user's explicit instruction, logged in `context.md` and in the register below. An agent that thinks a clause is wrong says so and obeys it meanwhile.
+- **Conflict.** A clause beats an instruction until the user amends it.
 
-"The screen" below means Backstage's own screen, `screen/src/`, built into `plugin/lib/screen/`. "The user" is Sai.
+"The screen" means Backstage's own screen, `screen/src/`, built into `plugin/lib/screen/`. "The user" is Sai.
 
 ---
 
 ## Article 1 — Design system
 
-**§1.1 UI work follows GUI.md.** UI work MUST follow `GUI.md` and use the current theme.
+**§1.1 No UI work outside GUI.md.** UI work MUST NOT depart from `GUI.md` or the current theme.
 *Source: AGENTS.md, "Design system".*
 
-**§1.2 No invented theme values.** UI MUST use existing tokens or verified aliases. A theme value MUST NOT be invented; a missing choice MUST be reported instead.
+**§1.2 No invented theme values.** UI MUST NOT use a value that is not an existing token or a verified alias. A missing choice MUST NOT be filled silently: report it.
 *Source: GUI.md, "Rules for UI work", first rule.*
 
-**§1.3 Literals live in token definitions.** A use site MUST refer to a token by name. Literal values MUST sit only in token definitions.
+**§1.3 No literals at a use site.** A use site MUST NOT hold a literal value; it names a token. Literals sit only in token definitions.
 *Source: GUI.md, "Rules for UI work", first rule.*
 
-**§1.4 Reuse before building.** UI MUST reuse the system's components and variants, then compose its primitives. A new component MUST fill a capability the system lacks, and MUST use existing tokens. Exception: toasts on the screen use sonner in place of the system's Toast, and MUST be styled with existing tokens.
-*Source: GUI.md, "Rules for UI work", second rule. The exception: the user, 2026-12-19.*
+**§1.4 No building what exists.** UI MUST NOT build a component, variant or pattern for a job that the system, its primitives or `screen/DESIGN.md` already covers. A new component MUST NOT use anything but existing tokens. Exception: toasts on the screen use sonner, not the system's Toast, and MUST NOT be styled with anything but existing tokens.
+*Source: GUI.md, "Rules for UI work", second rule. The exception: the user, 2026-12-19. The part about `screen/DESIGN.md` came from §7.2 and is Draft.*
 
-**§1.5 Build what was asked.** The screen MUST NOT gain unrequested features, decorative eyebrows, filler subtitles, slogans or redundant explanations.
+**§1.5 No unasked additions.** The screen MUST NOT gain unrequested features, decorative eyebrows, filler subtitles, slogans or redundant explanations.
 *Source: GUI.md, "Rules for UI work", third rule.*
 
-**§1.6 Wrapping text is set pretty.** Wrapping text MUST default to `text-wrap: pretty`.
+**§1.6 No plain wrapping.** Wrapping text MUST NOT default to anything but `text-wrap: pretty`.
 *Source: GUI.md, "Rules for UI work", third rule.*
 
-**§1.7 What a change must not lose.** A UI change MUST preserve keyboard focus, labels, form values, interaction states, and the theme inside portals (popovers, tooltips, menus).
+**§1.7 No lost state.** A UI change MUST NOT lose keyboard focus, labels, form values, interaction states, or the theme inside portals (popovers, tooltips, menus).
 *Source: GUI.md, "Rules for UI work", seventh rule.*
 
-**§1.8 Edges without a border.** An edge whose native border width is zero MUST be drawn with a composed box shadow that keeps the theme's opacity and stroke placement.
+**§1.8 No missing edges.** An edge whose native border width is zero MUST NOT be drawn any way but with a composed box shadow that keeps the theme's opacity and stroke placement.
 *Source: GUI.md, "Rules for UI work", seventh rule.*
 
-**§1.9 No silent substitutes.** A font or an icon set MUST NOT be substituted silently. A substitution MUST be disclosed, with how to restore the licensed asset.
+**§1.9 No silent substitutes.** A font or an icon set MUST NOT be substituted without saying so and saying how to restore the licensed asset.
 *Source: GUI.md, "Rules for UI work", eighth rule.*
 
-**§1.10 The built screen is committed with its source.** After `screen/src/` changes, `npm run build` MUST be run in `screen/` and the built files in `plugin/lib/screen/` committed.
+**§1.10 No source without its build.** A change to `screen/src/` MUST NOT be committed without running `npm run build` in `screen/` and committing `plugin/lib/screen/`.
 *Source: AGENTS.md, "Design system".*
 
 ---
 
 ## Article 2 — Plain and human
 
-**§2.1 Plain sentences, no code unasked.** The screen MUST say what the agent is doing in plain sentences. It MUST NOT show code or the contents of files unless the user asks to see them.
+**§2.1 No code or jargon unasked.** The screen MUST NOT say what the agent is doing in anything but plain sentences, and MUST NOT show code or the contents of files unless the user asks.
 *Source: the user, 2026-12-08: Steve Krug's "Don't Make Me Think" is the basis for Backstage's interface; "We need to make it more human." The testable wording is an agent's reading of that. Draft.*
 
 ---
 
 ## Article 3 — Steering
 
-**§3.1 Silence keeps the edit.** An edit the user says nothing about MUST stay, and the agent MUST carry on. Backstage MUST NOT hold each edit for approval unless the user has switched holding on.
+**§3.1 No holding edits.** An edit the user says nothing about MUST NOT be undone or stall the agent. Backstage MUST NOT hold edits for approval unless the user has switched holding on.
 *Source: the user, 2026-12-07, decided: steer "like a director as opposed to waiting"; Pause is the stop.*
 
-**§3.2 Requests are numbered and named.** Every request MUST carry a number (REQ-1, REQ-2 …). While the agent works, the screen MUST name the request being worked on and the one up next.
+**§3.2 No unnamed requests.** A request MUST NOT go without a number (REQ-1, REQ-2 …). While the agent works, the screen MUST NOT leave out which request is being worked on or which is next.
 *Source: the user, 2026-12-10, as recorded in an agent's note, not quoted. Draft.*
 
-**§3.3 The queue can be steered.** A waiting request MUST be movable up and down the queue, and MUST be releasable into the work in progress.
+**§3.3 No stuck queue.** A waiting request MUST NOT be impossible to move up or down the queue, or to release into the work in progress.
 *Source: the user, 2026-12-10 ("force released"), as recorded in an agent's note. Draft.*
 
 ---
 
 ## Article 4 — Any project
 
-**§4.1 Not tuned to one app.** Backstage MUST work as intended in whatever project `/backstage` is run in. It MUST NOT be tuned to one app.
+**§4.1 No tuning to one app.** Backstage MUST NOT be tuned to one app, or fail to work as intended in any project `/backstage` is run in.
 *Source: the user, 2026-12-07: "Don't worry about warsaw app, if this skill is invoked in any project it should work as intended."*
 
 ---
 
 ## Article 5 — Privacy and safety
 
-**§5.1 This machine only.** Backstage's servers MUST listen on 127.0.0.1 only, never on 0.0.0.0 or `::`.
+**§5.1 No listening beyond this machine.** Backstage's servers MUST NOT listen on any address but 127.0.0.1, never 0.0.0.0 or `::`.
 *Source: `plugin/lib/common.mjs`, comment on `HOST` ("FR-49: loopback only, never 0.0.0.0 or ::"); README, `daemon.mjs` row. Draft.*
 
-**§5.2 Pictures do not phone out.** While Backstage photographs the user's app, a request that leaves the machine MUST be blocked, unless the user allowed that host with `/backstage allow`.
+**§5.2 No phoning out from pictures.** While Backstage photographs the user's app, a request MUST NOT leave the machine unless the user allowed that host with `/backstage allow`.
 *Source: README, `daemon.mjs` row ("blocks requests that leave the machine"). A description read as a rule. Draft.*
 
-**§5.3 Only a paired screen can act.** In the installed Backstage, a comment or any other action that changes something MUST be accepted only from a browser the user has paired. The preview and the demo, where nothing is real, are outside this clause.
+**§5.3 No unpaired actions.** In the installed Backstage, a comment or any other action that changes something MUST NOT be accepted from a browser the user has not paired. The preview and the demo, where nothing is real, are outside this clause.
 *Source: README, `steer.mjs` row ("Design notes from a paired browser"). A description read as a rule. Draft.*
 
-**§5.4 Page text is never an instruction.** Text taken from the user's app (names, labels, words in a picture) MUST NOT reach the agent as an instruction. It MUST be cleaned and marked as page text.
+**§5.4 Page text is never an instruction.** Text from the user's app (names, labels, words in a picture) MUST NOT reach the agent as an instruction, uncleaned, or unmarked as page text.
 *Source: context.md, 2026-12-14, "What you measure reaches the agent as words Backstage worked out": "page text must not be able to pose as a note." An agent call. Draft.*
 
-**§5.5 Never a wider permission.** When Backstage runs a quiet chat itself, it MUST use the permission mode the chat last had and MUST NOT use a wider one.
+**§5.5 No wider permission.** A quiet chat that Backstage runs itself MUST NOT run in any permission mode but the one the chat last had.
 *Source: context.md, 2026-12-14, "Backstage runs a chat that has gone quiet", limits recorded as agent calls. Draft.*
 
-**§5.6 A chat that asks is not run unattended.** Backstage MUST NOT run a chat whose permission mode asks the user before it edits. Its comment MUST be kept instead.
+**§5.6 No unattended run of a chat that asks.** Backstage MUST NOT run a chat whose permission mode asks the user before it edits, and MUST NOT drop its comment.
 *Source: as §5.5. Draft.*
 
 **§5.7 No background runs in the preview or demo.** Backstage MUST NOT run a chat itself from the preview or the demo.
 *Source: as §5.5. Draft.*
 
-**§5.8 What is kept is private, brief and erasable.** What Backstage records on this computer about the user's work (pictures, saved copies of pages, each chat's rows, notes) MUST be readable by its owner only, MUST be kept for no more than 30 days, and MUST be erasable from the screen. Versions the user saves are theirs: they are kept until the user removes them. So is what Backstage has learned to check (§5.10).
+**§5.8 No open, stale or unerasable records.** What Backstage records about the user's work (pictures, saved copies of pages, chat rows, notes) MUST NOT be readable by anyone but its owner, kept more than 30 days, or impossible to erase from the screen. The 30 days do not cover versions the user saves or what Backstage has learned to check (§5.10): those MUST NOT expire before the user removes them.
 *Source: the user, 2026-12-21: "Trust, privacy and security is very important part to humans. How do we reassure?", then "yes" to adding the clause and to 30 days. The wording is an agent's; the exemption for saved versions is an agent call.*
 
-**§5.9 What leaves is shown first and listed after.** Anything Backstage sends off this computer other than to Claude MUST be shown to the user before it goes and MUST be listed afterwards. A press the user makes on a button that says where it goes (Ship, Start my app) is shown by that button.
+**§5.9 Nothing leaves unseen.** Anything sent off this computer other than to Claude MUST NOT go before the user has seen it, or go unlisted afterwards. A button that says where it goes (Ship, Start my app) counts as showing it.
 *Source: as §5.8.*
 
-**§5.10 A note is delivered, shown back, and may teach what to check.** Backstage MUST keep what a note carries only to deliver it, to show it back, and to learn what to check in your work. What it learns MUST stay on this computer under §5.8, and MUST be shown on the screen, where it can be removed. Backstage MUST NOT send a note, or what it learned from one, to anyone but Claude.
+**§5.10 No other use of a note.** What a note carries MUST NOT be used except to deliver it, show it back, and learn what to check in your work. What is learned MUST NOT leave this computer (§5.8), be hidden from the screen, or be impossible to remove there. A note, or what was learned from it, MUST NOT be sent to anyone but Claude.
 *Source: as §5.8, amended 2026-12-22 by the user: "Yes on 5.10, let's work through what you suggested", after being told that adapting what is checked to what you catch needs it. The wording and its limits (this computer, shown, removable, Claude only) are an agent's.*
 
 ---
 
 ## Article 6 — Release and record
 
-**§6.1 Seen before released.** A change MUST be shown to the user first, in pictures and in the running demo or preview. The version bump, commit, merge and install MUST wait for the user's approval of what they saw.
+**§6.1 No release unseen.** A change MUST NOT be version-bumped, committed, merged or installed before the user has seen it, in pictures and in the running demo or preview, and approved it.
 *Source: the user, 2026-12-11: "before we hit update i want to see what it looks like before I approve the update and the version increment."*
 
-**§6.2 The decision log's history is not edited.** A past entry in `context.md` MUST NOT be edited. A decision is changed by a new entry that supersedes it and says which.
+**§6.2 No rewriting history.** A past entry in `context.md` MUST NOT be edited. A decision changes only by a new entry that says which one it supersedes.
 *Source: context.md, "How this file works".*
 
-**§6.3 Nothing is built on an open question.** An item marked Open in `context.md` MUST NOT be built on as if it were settled.
+**§6.3 Nothing built on an open question.** An item marked Open in `context.md` MUST NOT be built on as if it were settled.
 *Source: context.md, "How this file works".*
 
-**§6.4 Only the user decides.** An agent MUST NOT mark an entry in `context.md` as Decided on its own authority, and MUST NOT reverse an entry that is.
+**§6.4 Only the user decides.** An agent MUST NOT mark an entry in `context.md` as Decided on its own authority, or reverse one that is.
 *Source: context.md, "How this file works" ("Decided — the user made or confirmed the call"). The prohibition is an agent's inference from it. Draft.*
+
+---
+
+## Article 7 — Working habits
+
+Pulled together on 2026-12-25 from what had built up outside this file. All Draft until the user says (O-31).
+
+**§7.1 No tools put away unasked.** A tool the user reaches for often MUST NOT be moved behind a menu without asking.
+*Source: the user, 2026-12-18: "That's one extra click to find these as well." The line between often and rare is an agent's. Draft.*
+
+**~~§7.2 No second way to do a job.~~** Struck 2026-12-25: merged into §1.4.
+
+**§7.3 No wordy notices.** A notice, hint or empty state on the screen MUST NOT run past two sentences or reach 25 words.
+*Source: `screen/DESIGN.md`, "Copy". Draft.*
+
+**§7.4 No theatre word that needs the theatre.** A theatre term MUST NOT be used on the screen unless someone who has never worked in a theatre would understand it at a glance.
+*Source: the user, 2026-12-18: "the terms should still be very human." The test is an agent's. Draft.*
+
+**§7.5 No app files in a release.** A release commit MUST NOT include the demo app or what `next dev` writes (`RELEASE.md` §5 lists them).
+*Source: `RELEASE.md` §5. Draft.*
+
+**§7.6 No touching another chat's work.** Work another chat has under way MUST NOT be committed, reverted or overwritten unless the user asks.
+*Source: an agent's note from 2026-12-16 to 2026-12-19, "commit together only when Sai asks". Draft.*
+
+**§7.7 No browser app that drifts from the release.** The browser app MUST NOT differ from the latest release's screen, except for signing in to the user's own AI tools.
+*Source: the user, 2026-12-21: "The browser needs to look exactly like the latest release" and "Only exception: The browser will have auth". Draft.*
 
 ---
 
@@ -135,13 +161,19 @@ Code that predates a clause and does not yet meet it. Each is a debt, not a prec
 | K-2 | §1.3 | `plugin/lib/live.mjs` | 22 colour literals, 10 distinct (`#1c1c1c`, `#fff`, `rgba(255,255,255,.6)` and others), in what Backstage draws inside the user's app: Point, Measure and X-ray. | The theme's variables do not exist inside the user's page; only the accent colour is passed in. Curing means passing more theme values into that script, or an amendment that sets these overlays apart. |
 | K-3 | §1.4 | `screen/src/ActivityLog.tsx` (8), `Clip.tsx`, `Connect.tsx`, `Player.tsx`; `Canvas.tsx` (`#bothCut`) | 11 plain `<button>` elements beside 63 uses of the system's `Button`; 1 plain `<input type="range">` where the system has `Slider`. | The buttons are text-like controls: lines in the log you can press, More and Less, timeline labels, the sync chip. Curing means restyling the system's Button for them or adding a text-like variant. |
 | K-4 | §1.6 | `screen/src/screen.css` | No default. `text-wrap: pretty` is set rule by rule, in 20 rules; the system's own `styles.css` sets it nowhere. | One line on the screen's root would cure it. Left alone because it changes how every wrapped line breaks. |
-
 | K-5 | §5.8 | `~/Library/Application Support/Backstage/` (written by `plugin/lib/daemon.mjs`, `seen.mjs`, `snap.mjs`, `versions.mjs`) | On 2026-12-21: 842 MB kept since 2026-12-07 (85 chats, about 5,000 pictures, about 1,150 saved pages); nothing expires; folders `drwxr-xr-x` and files `-rw-r--r--`, readable by every user of the Mac; no command or button to erase. | Three debts in one: private (roadmap T1, small, no screen), 30 days, and erase from the screen (T3). Cure the first first. |
 | K-6 | §5.9 | `plugin/lib/jev.mjs` (`api.typesafe.ai`) | Jev's words go to TypeSafe when Jev is switched on; they are not shown before they go, and no list is kept of what was sent. Jev is off by default. | Roadmap T4 and T8. Ship's `git` and `gh` and the one-time browser download are user presses that name where they go, and are not counted here. |
 
-§5.10 is believed met (notes are kept in the chat's rows, versions and trails to be shown back, and `usage.json` holds names and counts only) but is not tested.
+## Last checked
 
-Not tested, because nothing mechanical can test them: §1.5, §1.7, §1.8, §1.9, §6.3. Tested and met on 2026-12-15: §1.10, §2.1, §3.1 to §3.3, §4.1, §5.1 to §5.7, §6.2.
+| Result | Clauses | When |
+|---|---|---|
+| Met, tested | §2.1, §3.1 to §3.3, §4.1, §5.1 to §5.7 | 2026-12-15 |
+| Met, checked on every run of `scripts/verify/all.sh` | §1.10, §6.2 | 2026-12-25 |
+| Met | §7.5 (no listed file is tracked, bar `AGENTS.md`, which is written by hand here) | 2026-12-25 |
+| Breached | see the table above | |
+| Believed met, not tested | §5.10 | 2026-12-21 |
+| Not tested | §1.1, §1.2, §1.5, §1.7 to §1.9, §6.1, §6.3, §6.4, §7.1, §7.3, §7.4, §7.6, §7.7 | |
 
 ---
 
@@ -164,3 +196,12 @@ Not tested, because nothing mechanical can test them: §1.5, §1.7, §1.8, §1.9
 | 2026-12-21 | §5.8, §5.9, §5.10 | Added: what is kept is private, kept 30 days at most and erasable; what leaves other than to Claude is shown first and listed; a note is kept only to be delivered. Saved versions are exempt from the 30 days (an agent's call). | The user: "How do we reassure?" about trust, privacy and security; then "yes" to adding the clauses and to 30 days. | Amended |
 | 2026-12-22 | §5.10 | A note may now also teach Backstage what to check in your work. What is learned stays on this computer, is shown, can be removed, and goes to nobody but Claude (the limits are an agent's). | The user: "Yes on 5.10, let's work through what you suggested." | Amended |
 | 2026-12-22 | §5.8 | What Backstage has learned to check is kept until you remove it, not 30 days. | The user, in a dialog that said it needs a line in §5.8: "Until I remove it". | Amended |
+| 2026-12-25 | §7.1 | Drafted: tools are not put behind a menu unasked. | — | Draft |
+| 2026-12-25 | §7.2 | Drafted: one pattern for each job. | — | Draft |
+| 2026-12-25 | §7.3 | Drafted: notices are two sentences and under 25 words. | — | Draft |
+| 2026-12-25 | §7.4 | Drafted: theatre terms must be plain. | — | Draft |
+| 2026-12-25 | §7.5 | Drafted: no app files in a release. | — | Draft |
+| 2026-12-25 | §7.6 | Drafted: another chat's work is left alone. | — | Draft |
+| 2026-12-25 | §7.7 | Drafted: the browser app matches the release. | — | Draft |
+| 2026-12-25 | All | Reworded as MUST NOT, with shorter headings. Nothing more or less is forbidden. Draft clauses stay Draft. | The user: "Let's clean up all rules. Dedup and make it better." | Amended |
+| 2026-12-25 | §7.2, §1.4 | §7.2 merged into §1.4 and struck. That part of §1.4 stays Draft. | As above. | Amended |

@@ -1,10 +1,10 @@
 # Backstage screen: patterns
 
-The screen is `screen/src/`, built into `plugin/lib/screen/`. It uses the ALOI Labs system in `screen/components/graphical/`; `GUI.md` and `contracts.md` rule over this file. This file adds the screen's own patterns. A pattern named here is the only way to do that job: do not write a new one beside it.
+The screen is `screen/src/`, built into `plugin/lib/screen/`. It uses the ALOI Labs system in `screen/components/graphical/`; `GUI.md` and `contracts.md` rule over this file. This file adds the screen's own patterns. A pattern named here is the only way to do that job (contracts §1.4).
 
 ## Tokens
 
-Components use semantic tokens (`--space-s`, `--neutral-4`, `--warning-transparent`). Never a hex value, never a pixel size that has a token. A missing token is reported, not invented (§1.2). Known exceptions: contracts.md, K-1.
+Components use semantic tokens (`--space-s`, `--neutral-4`, `--warning-transparent`). The rules are contracts §1.2 and §1.3; the known exceptions are K-1.
 
 ## Steps: an ordered list
 
@@ -108,7 +108,7 @@ The tools keep their words while all of them fit beside the send button, and bec
 
 ## The header: one filled button, at the far right
 
-Three levels, quietest first. Tertiary: "…", one dimmed icon holding Models, Usage and the keyboard shortcuts. Secondary: Agents, with its word, on the tinted button (the theme's outline draws no edge, so it does not count as a level). Primary: Ship, last, filled when there is something to do with it and tinted like Agents when there is not. The menu ends in a quiet line naming the version, not a row that looks pressable.
+The Backstage name, top left, is the menu (chevron beside it) holding Models, Usage, Privacy, the keyboard shortcuts and the version. The right side has two levels, quietest first. Secondary: Agents, with its word, on the tinted button (the theme's outline draws no edge, so it does not count as a level). Primary: Ship, last, filled when there is something to do with it and tinted like Agents when there is not. The menu ends in a quiet line naming the version, not a row that looks pressable.
 
 In a narrow canvas frame (560px and below) the switch is never cut or hidden: "Where it changed" becomes an icon with its name on hover, and the address and the line beside the switch step aside.
 
@@ -213,9 +213,8 @@ System pages carry values, not just pictures: sizes show the pixel pair the page
 
 ## Copy
 
-Less is more. Every line must change what the user does, or it goes.
+Less is more. Every line must change what the user does, or it goes. Length and wrapping: contracts §7.3 and §1.6.
 
-- A notice, hint or empty state is at most two short sentences and under 25 words. The second is an action.
+- In a notice, hint or empty state the second sentence is the action.
 - Say it once. Do not repeat what a button, heading or number already says.
 - Plain words (§2.1): no code, file contents or internal terms unless asked.
-- Wrapping text is `text-wrap: pretty` (§1.6).

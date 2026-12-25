@@ -16,7 +16,7 @@ const home = path.join(root, 'home'), ws = path.join(root, 'ws'), pairFile = pat
 fs.mkdirSync(home); fs.mkdirSync(path.join(ws, 'components'), { recursive: true });
 // The stand-in agent here writes its files whatever a hook answers, so being sent to read first is off
 // except where it is the thing being looked at. Its rules are covered in steer.mjs.
-fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ workspaces: { [ws]: { state: 'on', hold: false, checks: false } } }));
+fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ workspaces: { [ws]: { state: 'on', hold: false, checks: false, trails: true } } }));
 fs.writeFileSync(path.join(home, 'optin.list'), ws + '\n');
 const file = path.join(ws, 'index.html');
 fs.writeFileSync(file, '<body style="font-family:sans-serif;padding:90px"><h1>Pricing</h1></body>');
@@ -187,7 +187,7 @@ try {
   await edit('second', 'e3', 'Pricing', 'Plans and pricing'); await sleep(5500);
 
   console.log('\n== approve and undo, on the same screen');
-  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ workspaces: { [ws]: { state: 'on', hold: true, checks: false } } }));
+  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ workspaces: { [ws]: { state: 'on', hold: true, checks: false, trails: true } } }));
   const before = fs.readFileSync(file, 'utf8');
   const p = { tool_name: 'Edit', tool_use_id: 'h1', tool_input: { file_path: file, old_string: 'Start free', new_string: 'Buy now' } };
   await hook('second', 'pre', p); fs.writeFileSync(file, before.replace('Start free', 'Buy now'));
@@ -196,11 +196,17 @@ try {
   await v.click('#bar [data-d="reject"]');
   check((await held).includes('"decision":"block"') && fs.readFileSync(file, 'utf8') === before, 'Undo it puts the file back and tells the agent');
   console.log('\n== a contract changes');
-  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ workspaces: { [ws]: { state: 'on', checks: false } } }));
+  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ workspaces: { [ws]: { state: 'on', checks: false, trails: true } } }));
   await hook('second', 'prompt', { prompt: 'Add the rule about buttons' });
   const c = { tool_name: 'Edit', tool_use_id: 'c1', tool_input: { file_path: path.join(ws, 'contracts.md'), old_string: 'black and white.', new_string: 'black and white.\n- C2 MUST use one button style.' } };
   await hook('second', 'pre', c); fs.appendFileSync(path.join(ws, 'contracts.md'), '- C2 MUST use one button style.\n'); await hook('second', 'post', c); await sleep(1500);
   await hook('second', 'stop', { hook_event_name: 'Stop' });
+  // The edit is photographed after its hook has returned: wait until it is known whether the picture changed.
+  for (let i = 0; i < 100; i++) {
+    const { rows } = await (await fetch(`http://127.0.0.1:${PORT}/api/feed?s=second&pin=1&full=1`)).json();
+    if (rows.findLast(r => r.type === 'edit')?.region) break;
+    await sleep(200);
+  }
   await v.goto(`http://127.0.0.1:${PORT}/s/second`); await sleep(1800);
   const changed = await v.textContent('#contracts');
   check(changed.includes('C2 MUST use one button style') && changed.includes('contracts.md') && await v.locator('#contracts .doc').count() === 1, 'the new clause is shown under Contracts', changed);
@@ -265,7 +271,7 @@ try {
   check(await v.isVisible('#past') && await v.isHidden('#shot'), 'Picture at this step shows your own view, not the hidden browser');
   await past.locator('#two').waitFor({ timeout: 10000 });
   const kept = { shown: await past.locator('#two').isVisible(), typed: await past.locator('#n').inputValue(), ticked: await past.locator('#c').isChecked(), scrolled: await past.locator('#box').evaluate(el => el.scrollTop) };
-  check(kept.shown && kept.typed === 'Bird survey' && kept.ticked, 'the step you clicked to, with what you typed and ticked', JSON.stringify(kept));
+  check(kept.shown && kept.typed === '' && kept.ticked, 'the step you clicked to, as you had it ticked, without what you typed (it is not saved)', JSON.stringify(kept));
   check(kept.scrolled > 30, 'and where you had scrolled', String(kept.scrolled));
   const html = await (await fetch(new URL(await v.getAttribute('#past', 'src'), `http://127.0.0.1:${PORT}`))).text();
   const policy = (await fetch(new URL(await v.getAttribute('#past', 'src'), `http://127.0.0.1:${PORT}`))).headers.get('content-security-policy') || '';
@@ -479,7 +485,8 @@ try {
   check(trail.includes('one plain button') && trail.includes('Did not check') && !trail.includes('—'), 'the trail is written when the request finishes', trail.slice(0, 200));
   const sent = fs.readFileSync(sentFile, 'utf8');
   check(sent.includes('Add a buy button') && sent.includes('I will reuse the plain button') && sent.includes('contracts-core.md'), 'it is given the request, the record and what was loaded', sent.slice(0, 200));
-  const patternsMd = fs.readFileSync(path.join(ws, 'context', 'agent-patterns.md'), 'utf8');
+  const patternsAt = fs.readdirSync(path.join(home, 'projects')).map(d => path.join(home, 'projects', d, 'agent-patterns.md')).find(f => fs.existsSync(f));
+  const patternsMd = fs.readFileSync(patternsAt, 'utf8');
   check(patternsMd.includes('It reads the rules before it builds.') && patternsMd.includes('Add a button') && patternsMd.includes('Chose: one plain button') && !patternsMd.includes('—'), 'the project keeps the patterns file', patternsMd.slice(0, 300));
   await v.click('#patternsBtn'); await sleep(600);
   check((await v.textContent('#patterns')).includes('It reads the rules before it builds.'), 'patterns open from the screen');
@@ -491,14 +498,14 @@ try {
   check((await (await fetch(`http://127.0.0.1:${PORT}/trail`, { method: 'POST', headers: { 'x-backstage': '1' }, body: '{"sid":"knew","id":1}' })).status) === 403, 'no program can make it call Claude');
 
   console.log('\n== read first');
-  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ workspaces: { [ws]: { state: 'on', design: 'https://www.figma.com/design/AbCdEf123456/Shop-system' } } }));
+  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ workspaces: { [ws]: { state: 'on', trails: true, design: 'https://www.figma.com/design/AbCdEf123456/Shop-system' } } }));
   await hook('gated', 'session', { hook_event_name: 'SessionStart' });
   await hook('gated', 'prompt', { prompt: 'Make the heading bolder' });
   await read('gated', 'DESIGN.md');
   const sentBack = await hook('gated', 'pre', { tool_name: 'Edit', tool_use_id: 'g1', tool_input: { file_path: file, old_string: 'Plans', new_string: 'Our plans' } });
   await hook('gated', 'tool', { hook_event_name: 'PostToolUse', tool_name: 'mcp__figma__get_design_context', tool_use_id: 'g2', tool_input: { fileKey: 'AbCdEf123456', nodeId: '1:2' } });
   await hook('gated', 'tool', { hook_event_name: 'PostToolUse', tool_name: 'mcp__figma__get_variable_defs', tool_use_id: 'g3', tool_input: { fileKey: 'AbCdEf123456', nodeId: '1:2' } });
-  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ workspaces: { [ws]: { state: 'on', checks: false } } }));
+  fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ workspaces: { [ws]: { state: 'on', checks: false, trails: true } } }));
   await v.goto(`http://127.0.0.1:${PORT}/s/gated`); await sleep(2500); await v.click('#tabActivity'); await sleep(400);
   const gatedLog = await v.$$eval('#activity li', l => l.map(x => x.querySelector('.what').textContent));
   check(sentBack.includes('"deny"') && gatedLog.some(x => x.startsWith('Backstage sent Claude to read first') && x.includes('contracts.md') && x.includes('context.md') && !x.includes('DESIGN.md')), 'an edit sent back to read first is one plain line in the log, naming only what was unread', gatedLog.join(' / ') || sentBack.slice(0, 160));

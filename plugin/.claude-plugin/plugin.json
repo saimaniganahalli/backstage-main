@@ -11,6 +11,8 @@
     "hosts": [
       "127.0.0.1",
       "localhost",
+      "api.typesafe.ai",
+      "github.com",
       "cdn.playwright.dev",
       "playwright.download.prss.microsoft.com"
     ]

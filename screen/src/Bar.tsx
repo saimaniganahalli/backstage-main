@@ -1,6 +1,7 @@
 // One bar for anything that needs you.
 import { Button } from '../components/graphical';
 import type { Viewing } from './Canvas';
+import { Clash, clashIn } from './Clash';
 import { DOWN } from './failure';
 import { when } from './History';
 import { pairKey, post } from './useFeed';
@@ -10,6 +11,7 @@ export function Bar({ D, held, until, offline, viewing, recording, onStop, unpai
   D: Feed | null; held: boolean; /** When a held edit is undone if nobody answers. */ until?: number; /** Backstage cannot be reached. */ offline?: boolean; viewing: Viewing | null; recording: number | null; onStop: () => void; unpaired: boolean; asked: boolean; onPair: () => void; onDecide: (d: 'approve' | 'reject') => void; onBack: () => void;
 }) {
   const kept = (D?.notes || []).filter(n => n.state === 'queued').length;
+  const clash = clashIn(D?.rows);
   const link = (sid: string) => <a className="link" href={`/s/${encodeURIComponent(sid)}`}>Show it</a>;
   // While you are recording, the way to stop comes first, and stays off your app so nothing on it is covered.
   const content = offline ? (
@@ -33,12 +35,20 @@ export function Bar({ D, held, until, offline, viewing, recording, onStop, unpai
       </span>
       <Button id="stopRun" variant="secondary" onClick={() => post('/note/stop', { sid: D.sid }, { 'x-backstage-key': pairKey() })}>Stop it</Button>
     </>
+  ) : held && unpaired ? (
+    // Only a paired screen can answer, so offer that in place of two buttons that would be refused.
+    <>
+      <span id="heldUnpaired">The agent is waiting for your OK on this change. {asked ? 'Pairing opened in your browser.' : 'Pair this screen to answer.'}</span>
+      <Button id="pairBtn" variant={asked ? 'secondary' : undefined} onClick={onPair}>{asked ? 'Try again' : 'Pair this screen'}</Button>
+    </>
   ) : held ? (
     <>
       <span>The agent is waiting for your OK on this change.{until ? ` If you say nothing, it is undone at ${new Date(until).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.` : ''}</span>
       <Button data-d="approve" onClick={() => onDecide('approve')}>Keep it (A)</Button>
       <Button data-d="reject" variant="secondary" onClick={() => onDecide('reject')}>Undo it (R)</Button>
     </>
+  ) : clash ? (
+    <Clash row={clash} />
   ) : D?.heldIn && D.heldIn !== D.sid ? (
     <><span>Another chat is waiting for your OK.</span>{link(D.heldIn)}</>
   ) : viewing ? (

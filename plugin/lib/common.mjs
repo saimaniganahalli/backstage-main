@@ -6,6 +6,12 @@ import path from 'node:path';
 export const HOST = '127.0.0.1';            // FR-49: loopback only, never 0.0.0.0 or ::
 export const DEFAULT_PORT = Number(process.env.BACKSTAGE_PORT || 47820);
 export const VERSION = '0.0.69-m0.65';
+// 0.0.N-m0.M: N first, then M. Anything else ('old', nothing) is older than any version that can be read.
+export function compareVersions(a, b) {
+  const read = v => /^0\.0\.(\d+)-m0\.(\d+)$/.exec(String(v))?.slice(1).map(Number) || [-1, -1];
+  const [x, y] = [read(a), read(b)];
+  return Math.sign(x[0] - y[0] || x[1] - y[1]);
+}
 // Every write request carries this header. A web page cannot add it without a CORS preflight,
 // which the daemon never answers, so another site in the browser cannot approve or reject an edit.
 export const HEADER = 'x-backstage';
@@ -49,6 +55,11 @@ export function lockdown(root = home()) {
   return changed;
 }
 
+// A chat's id names one folder under sessions/, so it is one name and never a way up or down.
+export function safeSid(s) { const v = String(s ?? ''); return !v || v === '.' || v === '..' || /[/\\\0]/.test(v) ? '-' : v; }
+// Whether a path built from a request really ended up inside the sessions folder.
+export const inSessions = f => path.resolve(f).startsWith(path.resolve(p('sessions')) + path.sep);
+
 export function readJSON(f, dflt) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return dflt; } }
 export function writeJSON(f, v) { fs.mkdirSync(path.dirname(f), { recursive: true, mode: PRIVATE_DIR }); const t = f + '.tmp'; fs.writeFileSync(t, JSON.stringify(v, null, 2), { mode: PRIVATE_FILE }); fs.renameSync(t, f); }
 
@@ -61,14 +72,31 @@ export function saveConfig(c) {
   fs.writeFileSync(p('optin.list'), on.join('\n') + (on.length ? '\n' : ''), { mode: PRIVATE_FILE });
 }
 
+// A log turns over at 5 MB and keeps so many old ones: name.jsonl, then name.1.jsonl, name.2.jsonl.
+export const LOG_MAX = 5 * 1024 * 1024;
+export function rotate(file, keep, max = LOG_MAX) {
+  try {
+    if (fs.statSync(file).size <= max) return;
+    const ext = path.extname(file), stem = file.slice(0, -ext.length), old = i => `${stem}.${i}${ext}`;
+    for (let i = keep - 1; i >= 1; i--) if (fs.existsSync(old(i))) fs.renameSync(old(i), old(i + 1));
+    fs.renameSync(file, old(1));
+  } catch { /* not there yet */ }
+}
+
 export function diag(kind, obj) {
-  try { ensureHome(); fs.appendFileSync(p('diag', 'm0.jsonl'), JSON.stringify({ t: new Date().toISOString(), kind, ...obj }) + '\n', { mode: PRIVATE_FILE }); } catch {}
+  try { ensureHome(); rotate(p('diag', 'm0.jsonl'), 2); fs.appendFileSync(p('diag', 'm0.jsonl'), JSON.stringify({ t: new Date().toISOString(), kind, ...obj }) + '\n', { mode: PRIVATE_FILE }); } catch {}
+}
+
+// §5.9: what leaves this computer for anyone but Claude is listed: when, where, what for and how it went.
+// Never what was sent.
+export function outbound(destination, kind, outcome) {
+  try { ensureHome(); fs.appendFileSync(p('outbound.jsonl'), JSON.stringify({ t: new Date().toISOString(), destination, kind, outcome }) + '\n', { mode: PRIVATE_FILE }); } catch {}
 }
 
 export function daemonInfo() { return readJSON(p('daemon.json'), null); }
 export function alive(pid) { try { process.kill(pid, 0); return true; } catch { return false; } }
 export function viewerUrl(port, sessionId) { return `http://${HOST}:${port}/` + (sessionId ? `s/${encodeURIComponent(sessionId)}` : ''); }
-export function wsConfig(ws) { const w = loadConfig().workspaces[ws] || {}; return { state: w.state || 'off', url: w.url || null, hold: w.hold === true, jev: w.jev === true, wake: w.wake !== false, checks: w.checks !== false, design: w.design || null, designAuto: w.designAuto === true, trails: w.trails !== false, allow: w.allow || [], holdTimeoutMin: Math.min(HOLD_MAX_MIN, Number(w.holdTimeoutMin || HOLD_DEFAULT_MIN)) }; }
+export function wsConfig(ws) { const w = loadConfig().workspaces[ws] || {}; return { state: w.state || 'off', url: w.url || null, hold: w.hold === true, jev: w.jev === true, wake: w.wake !== false, checks: w.checks !== false, design: w.design || null, designAuto: w.designAuto === true, trails: w.trails === true, allow: w.allow || [], holdTimeoutMin: Math.min(HOLD_MAX_MIN, Number(w.holdTimeoutMin || HOLD_DEFAULT_MIN)) }; }
 export function normWs(w) { return path.resolve(String(w || '.')).replace(/\/+$/, '') || '/'; }
 
 // A workspace is a folder on a branch: the same folder on another branch is another piece of work, with its

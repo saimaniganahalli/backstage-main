@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { shotsDir } from './snap.mjs';
 
 // What the chat is told. The comment itself arrives beside it through the note hook, carrying its code.
 export const WOKEN = 'Backstage: a comment from the user is waiting for you. It arrives with this message, as a Backstage note. Do what it asks, then say in one line what changed.';
@@ -68,7 +69,11 @@ export function createResume({ diag, changed, enabled, ended }) {
     if (!how.ok) return how;
     // The run must not think it is inside whichever chat happened to start Backstage.
     const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|CONDUCTOR_)/.test(k)));
-    const args = ['--resume', s.sid, '-p', WOKEN, '--permission-mode', how.mode, ...(how.model ? ['--model', how.model] : []), '--output-format', 'json'];
+    // The pictures on your notes are kept outside the project, and Claude Code will not read there unasked. This
+    // run is given this chat's picture folder and nothing else; its permission mode stays the chat's (§5.5).
+    const shots = shotsDir(s.sid);
+    try { fs.mkdirSync(shots, { recursive: true, mode: 0o700 }); } catch { /* without it, pictures cannot be opened */ }
+    const args = ['--resume', s.sid, '-p', WOKEN, '--permission-mode', how.mode, ...(how.model ? ['--model', how.model] : []), '--add-dir', shots, '--output-format', 'json'];
     let c;
     try { c = spawn(how.bin, args, { cwd: s.ws, env, stdio: ['ignore', 'pipe', 'pipe'] }); }
     catch (e) { failed.set(s.sid, String(e.message || e).slice(0, 160)); return { ok: false, why: failed.get(s.sid) }; }

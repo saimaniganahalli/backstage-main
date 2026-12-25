@@ -1,19 +1,35 @@
 # Context
 
-The decision log. What we decided, when, and why — so the next session, workspace or agent doesn't have to rediscover it or quietly reverse it.
+The context for what we are working on, kept as a daily decision log — so the next session, workspace or agent doesn't start from scratch or quietly reverse a decision.
 
 **How this file works**
 
-- Entries are dated `YYYY-MM-DD` and sorted **newest first**, including within a day.
+- **Now** says what we are working on. It is the only part rewritten in place.
+- Each day with work has one `## YYYY-MM-DD` section, **newest first**, starting with `**Working on:**` (days before 2026-12-25 have entries only). Entries inside a day are newest first too.
+- Too long to read whole: read down to the end of the newest day, list headings with `grep -n '^## \|^### ' context.md`, then read the entries that touch your change.
 - One decision per entry. State what was decided, why, and what it touches. If it changes a clause in `contracts.md`, say which.
 - Every entry carries a status:
   - **Decided** — the user made or confirmed the call.
   - **Agent call** — an agent made it in the user's absence; it stands until the user says otherwise.
   - **Open** — needs the user; nothing should be built on it as if it were settled.
 - Never edit history. To change a decision, add a new entry that supersedes it and say which one.
-- This file records *decisions*. What changed in the code lives in git; the rules that cannot be broken live in `contracts.md`.
+- What changed in the code lives in git; what must not be done lives in `contracts.md`.
 
 ---
+
+## Now
+
+Backstage is a Claude Code plugin that shows what the agent is doing on screen, so you can steer while it works. It is for people who design and build.
+
+| | |
+|---|---|
+| Working on | The 0.0.70 patch (privacy, safety, reliability; `.context/patch-0.0.70/prd.txt`). Built on `sai-wips`, **not committed, released or installed**: waiting for Sai to see it (§6.1). The harness setup is uncommitted with it. |
+| Last release | 0.0.69-m0.65 (2026-12-22). |
+| Built, not released | "Try it" (2026-12-22). Its code is **not in this repository**: it is uncommitted in `~/conductor/workspaces/backstage-m0/conakry` (O-30). |
+| Blocking a release from here | The installed plugin still pulls from the old repository (O-29). |
+| Where else to look | `roadmap.md` (order of work), `backlog.md` (gaps), `RELEASE.md` (releasing), `screen/DESIGN.md` (screen patterns). |
+
+Direction to build on, each with its entry or clause: steer while it works, do not gate each edit (§3.1); plain and human (§2.1); works in any project (§4.1); seen before released (§6.1); wording draws on the theatre but stays plain (2026-12-18); becoming a browser app (2026-12-21); trust and privacy run through the roadmap (2026-12-21).
 
 ## Open
 
@@ -21,6 +37,12 @@ Undecided, and waiting on the user. Move an item into the log below once it's se
 
 | # | Question | Raised | Notes |
 |---|---|---|---|
+| O-34 | Is one permission prompt per chat for note pictures acceptable? | 2026-12-25 | Pictures on a note are now kept in Backstage's own folder, outside the project. Claude Code asks before reading a file there (checked with a real model in manual and accept-edits modes); quiet chats Backstage runs are given the folder, so they do not ask. Options: (a) keep it, one prompt per chat (my pick); (b) keep pictures in the project under `.backstage/`, private (the PRD's fallback); (c) Backstage's hook allows reading its own pictures folder, which widens a permission and needs your word. |
+| O-33 | Go with the patch PRD's recommended defaults for its six open calls? | 2026-12-25 | Built that way. Trails off everywhere until turned on; pictures and the patterns file in Backstage's folder; reads stay open to unpaired screens; checkbox, radio and select state kept in page copies; age by file time; old project files left until you erase them. |
+| O-31 | Ratify or strike the Draft clauses in `contracts.md`, Article 7 (§7.1, §7.3 to §7.7) and the `screen/DESIGN.md` half of §1.4? | 2026-12-25 | §7.2 was merged into §1.4 in the clean-up. Each stays Draft until you say. |
+| O-30 | Move the unreleased "Try it" work into this repository? | 2026-12-25 | 30 files uncommitted or untracked in `backstage-m0/conakry` on 2026-12-25, some of them the demo app. Only on this Mac. Options: (a) bring the Backstage files over on a branch here (my pick); (b) finish and release it from there first. |
+| O-29 | Which repository does the installed Backstage update from? | 2026-12-25 | `RELEASE.md` §7 pulls `~/backstage-m0`, whose origin is `saimaniganahalli1/backstage`. A release merged into `saimaniganahalli/backstage-main` would not reach it. Options: (a) point `~/backstage-m0` at the new repository (my pick); (b) keep releasing from the old one. |
+| O-28 | Should the walk-through act out a change in behaviour, such as typing into a field, then say what happened? And should a "yes" after trying it be kept as a check? | 2026-12-22 | Sai: "the walkthrough could include simulation of typing then say this is how it behaves… showing the actual change in its truest sense." Still pictures cannot show it, so today a behaviour-only fix reads "This spot looks the same". Proposed: act it out on the new version only, in Backstage's own copy of the page, never pressing submit; then keep a "yes" as a check tried again after later changes (§5.10). Not built (§6.3). The first piece, "Try it", is built (below). |
 | O-27 | What does Backstage sell, to whom, and under what name? | 2026-12-22 | Sai asked to brainstorm "teach Backstage how you work", a business model canvas and competitors. Draft in `.context/positioning/canvas.md`: sell "what changed that you did not ask for, and was your way followed", not point-and-steer. "Agentic agency" and "Backstage" both collide with existing names. Nothing built (§6.3). |
 | O-26 | What should the Summary tab be? | 2026-12-22 | REQ-13: "how can we improve the way we show a summary in its truest sense? Let's brainstorm." Nothing built (§6.3). Options: (a) the answer first: what changed with a before-and-after picture, what to check as presses, one line on rules not read, the working folded under "How it got there" (my pick); (b) one row per change, with a picture; (c) no tab: a summary card at the end of the log. Follows on from O-25. |
 | O-25 | Keep the Activity and Summary tabs, or fold Summary into the log? | 2026-12-21 | Sense check asked for in REQ-60; nothing changed. Nothing counts how often Summary is opened (it is not in `FEATURES`, `plugin/lib/usage.mjs`), so there is no use to go on. What the two hold: the log now already shows the plan, what Claude read (with the rules as chips) and what it did not check. Summary adds three things the log does not: a plan with progress ("1 of 1 done"), **"What it knew" with the rules it did *not* look at** (Decision log, Contracts: "Not looked at"), and a "How it decided" block (looked for, found, chose, because), set out by Claude after the fact and marked as its own account. Options: (a) keep both; (b) one view, the log, with a short "What it knew" line at its end (the not-looked-at rules stay, the rest goes); (c) keep Summary but count its use for two weeks first, as O-20 proposes for the tools. My pick: (c), then (b) if it is hardly opened. |
@@ -41,7 +63,83 @@ Undecided, and waiting on the user. Move an item into the log below once it's se
 
 ---
 
+## 2026-12-25
+
+**Working on:** moving Backstage to its new GitHub repository and setting up the harness so sessions here start with what was built up before.
+
+### The header's "…" menu moves onto the Backstage name (REQ-2)
+**Decided** (the ask). Sai, 2026-12-25, a note marking the "…" in the header: "three dot menu looks weird here, find a better spot."
+- **Agent call: the spot.** "Backstage ⌄", top left, opens the same menu; the three dots are gone. Everything in it is about Backstage itself, and the right side keeps only Agents and Ship. Models opens under the name too. Reversible: the `<More>` line in the header in `screen/src/App.tsx` (the icon and alignment are in `More.tsx`).
+- **Supersedes** where "…" sits in REQ-12, REQ-11 and REQ-16; what is in the menu is unchanged.
+- **Proof:** `test/keys.mjs` all pass, typecheck, built screen rebuilt. Picture: `.context/backstage-menu.png`.
+- **Touches:** §1.4 (the kit's Button and Menu), §1.7, §1.10. Not released (§6.1).
+
+### The 0.0.70 patch is built, not committed
+**Decided** (the ask). Sai, 2026-12-25, with the patch PRD attached: "we need to address this first before we do anything else."
+- **Built:** pairing for every action, safe file names and size limits; the live proxy refuses other sites; trails off unless on; records private, swept after 30 days and erasable from a new Privacy box, with what left this computer listed; held edits survive a restart and Undo never writes over your own change; an older copy no longer replaces a newer one.
+- **Touches:** §5.3, §5.8, §5.9. Known breaches K-5 and K-6 stay listed: K-5 is cured only once this is installed, and K-6 only partly (below).
+- **Still short of the clauses:** Jev's words are not shown before they go (one line in the design panel says they do); Backstage's background reads of GitHub are not in the list; rows older than 30 days inside a chat still in use are kept; "Erase everything" leaves the diagnostic logs, the list of what left, usage counts and saved versions.
+- **Open:** O-33, O-34.
+
+### Agent calls made while building the patch
+**Agent call.**
+- **Typed text leaves page copies and recordings.** "Where it changed" and a recording now show fields empty. Snap and Screenshot still show what you typed, drawn from memory and never saved. This takes away part of one reason given on 2026-12-21 for keeping both canvas buttons ("your own view (scroll and form state)"); that decision stands. **Reversible:** `copy()` in `plugin/lib/live.mjs`.
+- **A field's first value is noted when you click into it**, because a React app writes what you type into the field's own `value`.
+- **The Privacy box** is under "…", with no key of its own. Each erase asks once; unpair does not ask. It says "Nothing listed", not "Nothing left", because not everything is listed.
+- **After an erase the screen empties itself**, and a box opened from a box now dims the one behind (`screen/src/kit/`).
+- **"Show the file"** opens what Claude changed. The screen had no file viewer, and this is the only code it shows, on your press (§2.1).
+- **A held edit that cannot be written down** (over 20 MB, or an odd id) behaves as before. While Backstage is stopped, the agent waits out the hold's own time limit.
+- **The bundle is 11.3% smaller** (1,325 kB to 1,175 kB) by letting the build drop components the screen never uses. The library's files are unchanged. **Reversible:** `dropUnused` in `screen/build.mjs`.
+- **The empty "Up next:" (O-3) could not be reproduced**: every waiting note has a number, also in a chat long enough to drop rows. Now kept by `test/patch-feed.mjs`.
+
+### `/sai-workflow` is the one command for the whole harness
+**Decided** (the ask). Sai, 2026-12-25: "I need one command - skill command to trigger it all."
+- **Agent call: which command.** `/sai-workflow`, not a new one. Alone it catches up, or sets a project up if `contracts.md` or `context.md` is missing; with words after it, it runs them (`setup`, `approve`, `clean up`, `wrap up`, or any request). It loads `/contracts`, `/context-log` and `/unsettled-direction` itself.
+- **Reversible:** the route table in `~/.claude/skills/sai-workflow/SKILL.md`.
+
+### The rules are cleaned up: every clause is a MUST NOT, and the duplicate is merged
+**Decided** (the ask). Sai, 2026-12-25: "Let's clean up all rules. Dedup and make it better. Also, re: skills lets apply /emil-writing-skills".
+- **Agent call: what merged.** Only §7.2 into §1.4. The other 35 clauses each forbid something no other does. Numbers are unchanged.
+- **Agent call: rewording.** Every clause now says MUST NOT, meant to forbid exactly what it did before. Resolves O-32.
+- **Agent call: other files.** `AGENTS.md` and `screen/DESIGN.md` cite clause numbers where they restated a rule. `GUI.md` is left as downloaded.
+- **Agent call: skills.** `/context-log`, `/contracts` and `/sai-workflow` rewritten to `/emil-writing-skills`; the prototyping section is now `/unsettled-direction`.
+- **Not decided:** O-9 and O-31. Draft clauses stay Draft.
+- **Reversible:** `git diff contracts.md` shows every change while it is uncommitted; the skills as they were are in `.context/skills-backup/`.
+
+### `context.md` is the daily decision log, `contracts.md` is what not to do
+**Decided.** Sai, 2026-12-25: "I need to document context in a daily decision log. Context is context for what we're working on. Contracts is everything you shouldn't do."
+- **Agent call: one file.** A day is a section of `context.md`, not its own file, because Backstage's read-first check finds the log by that name (`plugin/lib/gate.mjs`). Today's addition of **Now** and `Working on:` lines is in the `/context-log` and `/contracts` skills.
+- **Agent call: read by section.** The file was 284 KB, so it is no longer read whole.
+- **Reversible:** the skills as they were are in `.context/skills-backup/` of the workspace that made the change; in this file, delete **Now**.
+
+### The harness is set up, and what was built up before is brought over
+**Decided** (the ask). Sai, 2026-12-25: "setup /sai-workflow on this repo", "extract all the context and contracts built up so far so you don't start from scratch".
+- **Brought over:** the two 2026-12-22 entries and O-28 that were uncommitted in `backstage-m0/conakry`, word for word; 13 memory notes filed under the old `~/backstage-m0` path; Article 7 of `contracts.md`.
+- **Agent call:** `scripts/verify/all.sh` is the one list of checks, and `RELEASE.md` §2 runs it. It adds suites the last releases ran that the old list did not name, and leaves out the three that call a real model.
+- **First full run:** 29 of 30 suites passed. `spread` failed because a sandbox daemon left running since 2026-12-22 held its port; on a free port it passed. The script now names a held port.
+- **Not brought over:** code from the old workspaces (O-30), and old chat transcripts.
+- **Reversible:** delete `scripts/verify/` and restore the loop in `RELEASE.md` §2.
+
+### The repository is `saimaniganahalli/backstage-main`
+**Decided.** Sai, 2026-12-25: "Let's create a branch called sai-wips, then push all commits there. Once done, let's PR and merge." Done as PR #1. The repository is public.
+- **Touches:** O-29.
+
 ## 2026-12-22
+
+### Whatever the summary becomes, it says how this one change affects the other screens
+**Decided** (the content). Sai, 2026-12-22, after the Activity/Summary sense check: "Something to add as well is: how this one change affects the other screens." Nothing new built.
+- **What is there already.** "Backstage names the other pages a change reached" (released in 0.0.69-m0.65) puts this above both Activity and Summary: how many other pages changed, a button each for their before and after, how many look the same, and which were not looked at.
+- **For O-25 and O-26:** any new summary keeps it. Under O-26 option (a) it belongs with the answer at the top, not under "How it got there".
+- **Open within it:** whether what is there now is enough (it names pages and shows pictures; it does not say in words how each one differs, and looks at five other pages at most).
+
+### Try it: after a change you use it and say whether it behaves how you wanted
+**Decided** (the direction and the first piece). Sai, 2026-12-22: "why don't you try it - does it behave like you wanted? Yes? great. No? What would you fix? And that entire interaction goes into the chat as context - like a recording", then "Heck yeah! Let's do it!". **Built, not released** (§6.1).
+- **What it does.** Under Done, and on the walk-through's last card, **Try it** records you using your app and then asks. **No** puts the recording in the note box ("What would you fix?"), and Claude is told it does not behave as you wanted. Leaving it alone changes nothing (§3.1).
+- **Agent call: "yes" does not wake Claude.** It goes with your next message as one line with what you did, not the whole recording: there is nothing to fix, and it costs next to nothing.
+- **Agent call: you are asked again** when a file changes after your answer. It is offered for the newest request only, when it changed a file.
+- **Agent call: a field is named by its label** in recordings ("typed in “Email”", not "typed something").
+- **Not built:** acting the change out for you, and keeping a "yes" as a check (O-28). The recording starts on the page the canvas is on.
+- **Where:** `screen/src/TryIt.tsx`, `/tried` and the `tried` field of `/note` in `daemon.mjs`, `approvals` in `steer.mjs`. Proof: `test/tryit.mjs`.
 
 ### Released as 0.0.69-m0.65: proof for every note, other pages a change reached, and the screen changes of the day
 **Decided.** Sai, 2026-12-22: "push all updates made and update backstage as well", then "This is taking too long to run, please release right away".
