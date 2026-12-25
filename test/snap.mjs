@@ -88,7 +88,7 @@ try {
   const told = await hook('steer', { hook_event_name: 'PostToolUse', tool_name: 'Read' });
   const text = JSON.parse(told || '{}').hookSpecificOutput?.additionalContext || '';
   const saved = (text.match(/picture of what they mean: (.+)/) || [])[1];
-  check(text.includes('this block is too loud') && !!saved && saved.startsWith(path.join(ws, '.backstage')) && fs.existsSync(saved), 'the agent is told where the picture is, inside the project', text.slice(0, 400));
+  check(text.includes('this block is too loud') && !!saved && saved.startsWith(path.join(home, 'sessions', 'one', 'shots') + path.sep) && fs.existsSync(saved) && !(fs.statSync(saved).mode & 0o077) && !fs.existsSync(path.join(ws, '.backstage')), 'the agent is told where the picture is, inside the project', text.slice(0, 400));
   check(text.includes('Read tool') && text.includes('marked the area at') && !text.includes('whole'), 'and to open it, and where on the screen it was', text.slice(0, 400));
   check(!execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: ws }).toString().includes('.backstage'), 'git ignores the saved picture');
 

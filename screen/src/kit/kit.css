@@ -42,6 +42,8 @@
 
 /* Confirm dialog. */
 .k-confirm { display: flex; flex-direction: column; gap: var(--space-s); max-width: 26rem; }
+/* The same layer as a dialog and later in the page, so a box that opened this one dims with everything else. */
+.k-confirm-backdrop.ui-backdrop { z-index: 51; }
 .k-confirm-actions { display: flex; justify-content: flex-end; gap: var(--space-xs); margin-top: var(--space-xs); }
 
 /* Tones for Badge and Status. The solid colour is the dot; the tint is the badge. Words stay in the neutral text colour. */

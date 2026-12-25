@@ -178,6 +178,13 @@ try {
     ok((await judge()).status === 409, 'with Jev off, there is nothing to ask');
     ok((await design('http://localhost:3000/foundations', true)).j.design.auto !== true, 'and a link cannot be marked as connected for you');
 
+    // What left this computer is listed: where, what for and how it went, never the words.
+    const list = path.join(home, 'outbound.jsonl'), text = fs.existsSync(list) ? fs.readFileSync(list, 'utf8') : '';
+    const sentOut = text.split('\n').filter(Boolean).map(l => JSON.parse(l));
+    ok(sentOut.some(l => l.destination === 'jev' && l.kind === 'jev hard check' && l.outcome === 'sent') && sentOut.some(l => l.kind === 'jev design check'), 'each question to Jev is listed as something that left', JSON.stringify(sentOut.slice(0, 3)));
+    ok(sentOut.every(l => Object.keys(l).join() === 't,destination,kind,outcome') && !/Publish|heading|foundations/.test(text), 'and the words are not in the list');
+    ok(fs.existsSync(list) && (fs.statSync(list).mode & 0o077) === 0, 'and only you can read it');
+
     // Nothing is written down that should not be.
     const wrote = fs.readdirSync(home, { recursive: true }).filter(f => { try { return fs.statSync(path.join(home, f)).isFile() && fs.readFileSync(path.join(home, f), 'utf8').includes(KEY); } catch { return false; } });
     ok(wrote.length === 0, 'the key is not written anywhere in the data folder', wrote.join(', '));

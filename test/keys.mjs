@@ -132,13 +132,13 @@ try {
   check(cols.player - cols.frame[1] < 40, 'and little is left empty between them and the timeline', String(cols.player - cols.frame[1]));
 
   console.log('\n== the header and the canvas bar');
-  const header = await v.evaluate(() => [...document.querySelectorAll('header .right button, header .right a')].map(b => b.id || b.textContent));
-  check(!header.includes('histBtn') && header.includes('shipBtn') && header.includes('agentsBtn') && header.includes('moreBtn') && !header.includes('modelsBtn') && !header.includes('usageBtn'), 'the header keeps Ship and Agents, has no Draft, and Models and Usage are behind one …', header.join(' '));
+  const header = await v.evaluate(() => [...document.querySelectorAll('header .brand, header .right button, header .right a')].map(b => b.id || b.textContent));
+  check(!header.includes('histBtn') && header.includes('shipBtn') && header.includes('agentsBtn') && header.includes('moreBtn') && !header.includes('modelsBtn') && !header.includes('usageBtn'), 'the header keeps Ship and Agents, has no Draft, and Models and Usage are behind the Backstage name', header.join(' '));
   await shot('header');
   await v.click('#moreBtn'); await v.waitForSelector('#moreMenu', { timeout: 5000 }); await sleep(500);
   await shot('menu');
   const rows = await v.evaluate(() => [...document.querySelectorAll('#moreMenu [role=menuitem]')].map(r => ({ text: r.textContent, keys: r.querySelector('[role=img]')?.getAttribute('aria-label') || '', icon: !!r.querySelector('.keycap svg'), pill: r.querySelector('.version')?.textContent || '' })));
-  check(rows.length === 3 && /Models/.test(rows[0].text) && rows[0].keys === 'Shift plus M' && rows[0].icon && /Usage/.test(rows[1].text) && rows[1].keys === 'Shift plus U' && /Keyboard shortcuts/.test(rows[2].text), 'the menu lists Models, Usage and the keyboard shortcuts, each with its key as keycaps (Shift is an icon)', JSON.stringify(rows));
+  check(rows.length === 4 && /Privacy/.test(rows[3].text) && !rows[3].keys && /Models/.test(rows[0].text) && rows[0].keys === 'Shift plus M' && rows[0].icon && /Usage/.test(rows[1].text) && rows[1].keys === 'Shift plus U' && /Keyboard shortcuts/.test(rows[2].text), 'the menu lists Models, Usage and the keyboard shortcuts with their keys as keycaps (Shift is an icon), then Privacy', JSON.stringify(rows));
   const foot = await v.textContent('#versionNow');
   check(/Backstage v\d+\.\d+\.\d+.*up to date/.test(foot), 'and a quiet last line says which Backstage this is', foot);
   const mono = await v.evaluate(() => getComputedStyle(document.querySelector('#moreMenu .keycap')).fontFamily + ' | ' + getComputedStyle(document.querySelector('#versionPill')).fontFamily);
@@ -147,8 +147,8 @@ try {
   check(true, 'its Keyboard shortcuts row opens the list');
   await v.keyboard.press('Escape'); await sleep(400);
   await v.keyboard.press('Shift+M'); await v.waitForSelector('#models', { timeout: 5000 });
-  const under = await v.evaluate(() => { const a = document.getElementById('moreBtn').getBoundingClientRect(), b = document.getElementById('models').getBoundingClientRect(); return b.top >= a.bottom - 1 && Math.abs(b.right - a.right) < 40; });
-  check(under, 'Shift M opens Models under the …, with the menu closed');
+  const under = await v.evaluate(() => { const a = document.getElementById('moreBtn').getBoundingClientRect(), b = document.getElementById('models').getBoundingClientRect(); return b.top >= a.bottom - 1 && Math.abs(b.left - a.left) < 40; });
+  check(under, 'Shift M opens Models under the Backstage name, with the menu closed');
   await v.keyboard.press('Shift+M'); await sleep(500);
   await v.keyboard.press('Shift+D'); await sleep(400);
   check(await v.locator('#history').count() === 0, 'Shift D, the old Draft key, opens nothing');
@@ -224,8 +224,8 @@ try {
   const before = await wide();
   await v.mouse.move(m2.x, m2.y); await v.mouse.down(); await v.mouse.move(m2.x + (before - 485), m2.y, { steps: 6 }); await v.mouse.up(); await sleep(300);
   check(await wide() === 480, 'a drag that ends near a set width (here 485) settles on it (480)', String(await wide()));
-  const roomy = await v.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(), a = r('.record'), f = r('.frame'), st = r('.stage'); return { panel: [a.top, a.bottom], stage: [st.top, st.bottom], card: [f.top, f.bottom], roomy: document.querySelector('.stage').hasAttribute('data-roomy') }; });
-  check(roomy.roomy ? Math.abs(roomy.panel[1] - roomy.stage[1]) <= 2 && Math.abs(roomy.card[0] - roomy.stage[0]) <= 2 : Math.abs(roomy.card[1] - roomy.panel[1]) <= 2, 'with a wide panel the canvas card stays at the top of its column, level with the panel, and the panel takes the full height, so nothing stops short of the other', JSON.stringify(roomy));
+  const level = await v.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(), a = r('.record'), f = r('.frame'); return { panel: [a.top, a.bottom], card: [f.top, f.bottom] }; });
+  check(Math.abs(level.card[0] - level.panel[0]) <= 2 && Math.abs(level.card[1] - level.panel[1]) <= 2, 'with a wide panel the card and the panel still start and end on the same lines', JSON.stringify(level));
   await v.focus('#splitter'); await v.keyboard.press('Home');
   await v.evaluate(() => document.activeElement?.blur()); await v.keyboard.press('e'); await sleep(400);
   check(await v.locator('.record').isHidden() && await v.locator('#expand').count() === 0, 'the key E hides the activity panel, and there is no Expand button any more');

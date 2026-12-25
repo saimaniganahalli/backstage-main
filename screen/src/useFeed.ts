@@ -31,13 +31,19 @@ export function useFeed() {
   const steps = useMemo(() => (D && q ? stepsOf(q, latest, D) : []), [D, q, latest]);
   const at = follow ? Math.max(0, steps.length - 1) : Math.max(0, Math.min(steps.length - 1, position));
 
-  const rev = useRef(-1), newest = useRef<number | undefined>(undefined), retake = useRef(false), now = useRef(chosen);
+  const rev = useRef<string | number>(-1), newest = useRef<number | undefined>(undefined), retake = useRef(false), now = useRef(chosen);
   now.current = chosen;
+  // One poll at a time, and none for a tab you cannot see. `asked` counts refreshes, so an answer to an older question is dropped.
+  const busy = useRef(false), asked = useRef(0);
 
   const tick = useCallback(async () => {
+    if (document.hidden || busy.current) return;
+    busy.current = true;
+    const mine = asked.current;
     try {
       const j: Feed = await (await fetch(`/api/feed?s=${encodeURIComponent(wanted)}&pin=1&full=1&rev=${rev.current}`)).json();
       setOffline(false);
+      if (mine !== asked.current) return;
       if (j.same || !j.sid || (wanted && j.sid !== wanted)) return;
       rev.current = j.rev;
       setD(j);
@@ -52,15 +58,20 @@ export function useFeed() {
       retake.current = false;
       newest.current = last;
     } catch { setOffline(true); }
+    finally { busy.current = false; }
   }, []);
 
   useEffect(() => {
     tick();
     const timer = setInterval(tick, 800);
-    return () => clearInterval(timer);
+    // Back on the tab: ask at once, not at the next beat.
+    document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', tick); };
   }, [tick]);
 
-  const refresh = useCallback(() => { rev.current = -1; tick(); }, [tick]);
+  const refresh = useCallback(() => { rev.current = -1; asked.current++; tick(); }, [tick]);
+  // What was on screen has been erased. The feed stays on this chat, so it is dropped here rather than waited for.
+  const forget = useCallback(() => { setD(null); setChosen(null); setFollow(true); newest.current = undefined; refresh(); }, [refresh]);
   // Look at one step and stay there.
   const goTo = useCallback((i: number) => { setFollow(false); setPosition(i); }, []);
   const jumpToNow = useCallback(() => setFollow(true), []);
@@ -74,5 +85,5 @@ export function useFeed() {
   // After you send a comment, go to wherever the work happens next.
   const takeNext = () => { retake.current = true; setFollow(true); refresh(); };
 
-  return { D, offline, requests, chosen, choose, latest, steps, at, follow, goTo, jumpToNow, refresh, takeNext };
+  return { D, offline, requests, chosen, choose, latest, steps, at, follow, goTo, jumpToNow, refresh, forget, takeNext };
 }

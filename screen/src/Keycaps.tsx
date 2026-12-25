@@ -1,5 +1,5 @@
 // Keys as keycaps, with an icon where the key has one (Shift, Command, the arrows). Used wherever a shortcut is shown,
-// so a key looks the same in the "…" menu and in the list of keys.
+// so a key looks the same in the Backstage menu and in the list of keys.
 import { Fragment } from 'react';
 import { ArrowBigUp, ArrowLeft, ArrowRight, Command } from 'lucide-react';
 

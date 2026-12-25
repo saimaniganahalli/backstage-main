@@ -17,8 +17,8 @@ export const SHORTCUTS: Shortcut[] = [
   { key: '3', id: 'modeShot', name: 'Where it changed, inside Before and after', group: 'Look back' },
   { key: 'e', id: 'expand', name: 'Hide or show the activity panel', group: 'Look back' },
   { key: 's', shift: true, id: 'shipBtn', name: 'Ship', group: 'Open' },
-  { key: 'm', shift: true, id: 'modelsBtn', name: 'Models (under …)', group: 'Open' },
-  { key: 'u', shift: true, id: 'usageBtn', name: 'Usage (under …)', group: 'Open' },
+  { key: 'm', shift: true, id: 'modelsBtn', name: 'Models (in the Backstage menu)', group: 'Open' },
+  { key: 'u', shift: true, id: 'usageBtn', name: 'Usage (in the Backstage menu)', group: 'Open' },
   { key: 'a', shift: true, id: 'agentsBtn', name: 'Agents', group: 'Open' },
   { key: 'q', shift: true, id: 'queueBtn', name: 'Waiting requests', group: 'Open' },
 ];

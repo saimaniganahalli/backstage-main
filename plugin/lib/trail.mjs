@@ -9,6 +9,7 @@ import { knew, AREA_NAMES, AREAS } from './knew.mjs';
 import { isChore } from './chores.mjs';
 import { turns } from './turns.mjs';
 import { screensOf } from './route.mjs';
+import { branchOf, wsKey } from './common.mjs';
 
 const tidy = t => String(t || '').replace(/<(system_instruction|system-reminder|command-[a-z]+)>[\s\S]*?<\/\1>/g, '').replace(/\S*\.context\/attachments\/[^\n]*?\.(png|jpe?g|gif|webp|pdf|mp4|txt|md|json|csv)\b/gi, '(attachment)').replace(/\s+/g, ' ').trim();
 const PRODUCT = /\.(tsx|jsx|ts|js|mjs|vue|svelte|astro|html|css|scss)$/i;
@@ -83,15 +84,16 @@ const shown = r => { try { return r.region?.changed && r.after ? new URL(r.after
 const screensIn = rows => { const mapped = rows.some(r => r.screens?.length); return [...new Set(rows.flatMap(r => mapped ? r.screens || [] : changedProduct([r]) ? [shown(r)] : []).filter(Boolean))]; };
 const noDash = t => String(t || '').replace(/\s*[—–]\s*/g, ', ').replace(/\s+/g, ' ').trim();
 
-export function createTrails({ p, readJSON, writeJSON, diag, markOwn }) {
+export function createTrails({ p, readJSON, writeJSON, diag }) {
   const withScreens = (ws, rows) => rows.map(r => ((r.type === 'edit' || r.type === 'change') && !r.screens ? Object.assign(r, screensOf(ws, (r.files || []).map(f => f.file).filter(Boolean))) : r));
   const store = () => readJSON(p('trails.json'), {});
   const busy = new Map(); // workspace -> promise chain, so the patterns are updated one request at a time
 
   const of = ws => store()[ws] || { patterns: [], requests: {} };
 
+  // In Backstage's own folder, one for each project and branch, never in the project: it says what you asked for.
   function patternsFile(ws) {
-    return fs.existsSync(path.join(ws, 'context')) ? path.join(ws, 'context', 'agent-patterns.md') : path.join(ws, 'agent-patterns.md');
+    return p('projects', crypto.createHash('sha1').update(wsKey(ws, branchOf(ws))).digest('hex').slice(0, 12), 'agent-patterns.md');
   }
   function writeFile(ws, data) {
     const entries = Object.values(data.requests).sort((a, b) => b.t - a.t);
@@ -112,9 +114,8 @@ ${entries.map(e => `
 
 ${line('Asked', e.asked)}${line('Screens', e.screens.join(', '))}${line('Looked up before changing', e.before)}${line('Loaded automatically', e.loaded)}${line('Looked for', e.looked_for)}${line('Found', e.found)}${line('Chose', e.chose)}${line('Why', e.why)}${line('Did not check', e.not_checked)}${line('Corrected afterwards', e.corrected)}`).join('')}`;
     const file = patternsFile(ws);
-    markOwn(file);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, text);
+    fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(file, text, { mode: 0o600 });
   }
 
   // Summarise one request. Does nothing if its record has not changed since it was last read.
@@ -165,8 +166,14 @@ ${line('Asked', e.asked)}${line('Screens', e.screens.join(', '))}${line('Looked 
   // What the screen needs for one chat.
   function forChat(ws, sid) {
     const data = of(ws);
-    return { patterns: data.patterns, file: path.relative(ws, patternsFile(ws)), byRequest: Object.fromEntries(Object.values(data.requests).filter(e => e.sid === sid).map(e => [e.id, e])) };
+    return { patterns: data.patterns, file: path.relative(p(), patternsFile(ws)), byRequest: Object.fromEntries(Object.values(data.requests).filter(e => e.sid === sid).map(e => [e.id, e])) };
   }
 
-  return { write, forChat };
+  // After summaries are taken out, the readable file says the same, or is gone with them.
+  function rewrite(ws, data) {
+    if (data && Object.keys(data.requests).length) writeFile(ws, data);
+    else fs.rmSync(path.dirname(patternsFile(ws)), { recursive: true, force: true });
+  }
+
+  return { write, forChat, rewrite };
 }

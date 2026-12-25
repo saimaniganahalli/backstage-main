@@ -322,6 +322,10 @@ export function createSteer({ p, S, session, addRow, save, readJSON, writeJSON, 
   const hashes = () => readJSON(p('pair.json'), { keys: [] }).keys;
   const paired = key => typeof key === 'string' && key.length >= 32 && hashes().includes(sha(key));
   // The daemon opens the browser itself, so whoever asked never learns the one-time code.
+  // This browser's key stops working. Other paired browsers keep theirs.
+  const unpair = key => { if (typeof key === 'string') writeJSON(p('pair.json'), { keys: hashes().filter(h => h !== sha(key)) }); };
+  // A chat that was erased: nothing about it is kept in memory either.
+  const forget = sid => { live.delete(sid); mark(); };
   function pairStart(sid, port) {
     const c = crypto.randomBytes(24).toString('hex');
     codes.set(c, { sid, until: Date.now() + PAIR_MS });
@@ -341,5 +345,5 @@ export function createSteer({ p, S, session, addRow, save, readJSON, writeJSON, 
   mark();
   // The comments waiting their turn become the ones to hand over, with or without anything listening.
   const next = sid => { const s = S.get(sid); if (!s || !releaseNext(s)) return false; save(s); s.rev++; mark(); return true; };
-  return { next, hook, brief, addNote, release, move, combine, split, waiting, numbered, onEdit, wait, wake, listening, wasDenied: id => denied.has(id), paired, pairStart, pairFinish };
+  return { next, hook, brief, addNote, release, move, combine, split, waiting, numbered, onEdit, wait, wake, listening, wasDenied: id => denied.has(id), paired, pairStart, pairFinish, unpair, forget };
 }

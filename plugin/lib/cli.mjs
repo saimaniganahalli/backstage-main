@@ -6,7 +6,8 @@ import net from 'node:net';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { createUsage, usageLines } from './usage.mjs';
-import { p, readJSON, writeJSON, ensureHome, loadConfig, saveConfig, daemonInfo, alive, viewerUrl, DEFAULT_PORT, diag, VERSION, HOLD_DEFAULT_MIN, HOLD_MAX_MIN, normWs, wsConfig } from './common.mjs';
+import { p, readJSON, writeJSON, ensureHome, loadConfig, saveConfig, daemonInfo, alive, viewerUrl, DEFAULT_PORT, diag, VERSION, compareVersions, HOLD_DEFAULT_MIN, HOLD_MAX_MIN, normWs, wsConfig, rotate } from './common.mjs';
+import { leftInProject } from './retain.mjs';
 import { launchBrowser, installBrowser } from './browser.mjs';
 import { docsOf, designLink, designAddress } from './gate.mjs';
 import { jevKey } from './jev.mjs';
@@ -23,13 +24,16 @@ export async function ensureDaemon() {
   if (d && alive(d.pid)) {
     const v = await ping(d.port);
     if (v === VERSION) return d;
+    // An older cached copy of the plugin leaves a newer daemon alone, or the two would replace each other for ever.
+    if (v && compareVersions(v, VERSION) > 0) { diag('daemon_newer', { running: v, mine: VERSION }); return d; }
     if (v) { // an older daemon from the previous plugin version is still running: replace it
       try { process.kill(d.pid, 'SIGTERM'); } catch {}
       for (let i = 0; i < 30 && alive(d.pid); i++) await new Promise(r => setTimeout(r, 100));
       diag('daemon_replaced', { oldVersion: v, newVersion: VERSION });
     }
   }
-  const out = fs.openSync(p('diag', 'daemon.log'), 'a');
+  rotate(p('diag', 'daemon.log'), 1);
+  const out = fs.openSync(p('diag', 'daemon.log'), 'a', 0o600);
   const child = spawn(process.execPath, [path.join(here, 'daemon.mjs')], { detached: true, stdio: ['ignore', out, out], env: process.env, cwd: p() });
   child.unref();
   for (let i = 0; i < 50; i++) {
@@ -143,9 +147,9 @@ async function main() {
   }
   if (cmd === 'trails') {
     const v = (args[1] || '').toLowerCase();
-    if (v !== 'on' && v !== 'off') { console.log(`Decision trails are ${w.trails === false ? 'off' : 'on'} for ${ws}. Use /backstage trails on or /backstage trails off.`); return; }
+    if (v !== 'on' && v !== 'off') { console.log(`Decision trails are ${w.trails === true ? 'on' : 'off'} for ${ws}. Use /backstage trails on or /backstage trails off.`); return; }
     w.trails = v === 'on'; saveConfig(c); diag('command', { cmd, ws, trails: w.trails });
-    console.log(w.trails ? 'Decision trails are on: after each request that changes a screen, Claude summarises how the agent reached it (a few cents) and updates the agent patterns file.' : 'Decision trails are off: nothing is sent to Claude for them, and the patterns file is left as it is.');
+    console.log(w.trails ? 'Decision trails are on: after each request that changes a screen, Claude summarises how the agent reached it (a few cents) and updates the agent patterns file in Backstage\'s folder.' : 'Decision trails are off: nothing is sent to Claude for them, and the patterns file is left as it is.');
     return;
   }
   if (cmd === 'design') {
@@ -184,6 +188,8 @@ async function main() {
     console.log(`Workspace ${ws}: ${w.state}. Hold: ${wc.hold ? 'on, reverts after ' + wc.holdTimeoutMin + ' min' : 'off'}. Daemon: ${up ? 'running at ' + viewerUrl(d.port) : 'not running'}.`);
     if (w.state !== 'on') { console.log(`Backstage is ${w.state} for this project. Type /backstage to turn it on.`); return; }
     if (!up) { console.log('The viewer is not running. Type /backstage to start it.'); return; }
+    const left = leftInProject(ws);
+    if (left.length) console.log(`An earlier version left ${left.join(' and ')} in this project. Backstage no longer writes there; erasing this project in the viewer removes the .backstage folder.`);
     const r = await setupLines(ws, session, d.port, await browserLine());
     console.log(r.lines.join('\n') + '\n' + HOOKS_MARK);
     return;
@@ -302,7 +308,8 @@ function tryConnect(host, port) {
 // One-screen answer sheet for the M0 questions, from diag/m0.jsonl.
 export async function diagReport() {
   let lines = [];
-  try { lines = fs.readFileSync(p('diag', 'm0.jsonl'), 'utf8').trim().split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch {}
+  const logs = ['m0.2.jsonl', 'm0.1.jsonl', 'm0.jsonl'].map(n => { try { return fs.readFileSync(p('diag', n), 'utf8'); } catch { return ''; } }).join('\n');
+  lines = logs.split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
   const k = kind => lines.filter(l => l.kind === kind);
   const fired = k('hook_fired');
   const post = fired.filter(l => l.event === 'PostToolUse' && /^(Edit|Write|MultiEdit)$/.test(l.tool || '')), ss = fired.filter(l => l.event === 'SessionStart');

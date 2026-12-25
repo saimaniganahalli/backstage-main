@@ -34,5 +34,5 @@ export function usePaired(sid?: string) {
     setAsked(true);
     try { await post('/pair', { sid }); } catch { setAsked(false); }
   }, [sid]);
-  return { paired, asked, pair };
+  return { paired, asked, pair, check };
 }

@@ -3,7 +3,7 @@
 import { areaOf } from '../../plugin/lib/knew.mjs';
 import { errorLine, fileLabel, gist, helperName, humane, usedFor, VERB, OUTSIDE } from './copy';
 import { tagsFor } from './tags';
-import { split, type Feed, type Helper, type Request, type Row } from './story';
+import { split, YOUR_SHOT, type Feed, type Helper, type Request, type Row } from './story';
 
 export type ChipKind = 'design' | 'contracts' | 'log' | 'file' | 'search' | 'screen' | 'check' | 'failed' | 'figma' | 'tag' | 'helper';
 /** `path` is where a file chip's file is in the project, so the chip can say what was read. */
@@ -197,7 +197,7 @@ export function activity(D: Feed, q: Request, until: number): Event[] {
         return;
       }
       if (!failed && r.tool === 'Read' && /\.(png|jpe?g|webp)$/i.test(r.label || '')) {
-        const verb = /\.backstage\/shots\/|\.context\/attachments\//.test(r.label || '') ? VERB.pictureYours : VERB.pictureOwn;
+        const verb = YOUR_SHOT.test(r.label || '') || /\.context\/attachments\//.test(r.label || '') ? VERB.pictureYours : VERB.pictureOwn;
         if (previous.verb !== verb || previous.actor !== me.actor) push({ t: r.t, ...me, verb });
         return;
       }

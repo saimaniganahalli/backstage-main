@@ -103,6 +103,7 @@ export function Design({ D, open, paired, onToggle, onChanged, found = [], all =
                   : 'Paste a link to your Figma file or a web page. Claude reads it before it changes the screen.'}
               </p>
               {kept?.auto && <p className="muted" id="designAuto">Connected for you because Jev was sure this is your design system. Remove the link if it is not.</p>}
+              {jev && <p className="muted" id="designJev">Jev checks send short words to TypeSafe.</p>}
               {offered.length > 0 && (
                 <ul className="found" id="designFound">
                   {offered.map(f => (

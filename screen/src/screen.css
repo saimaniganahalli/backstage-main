@@ -31,6 +31,7 @@ body { overflow: hidden; }
 
 .top { display: flex; align-items: center; gap: var(--space-m); min-width: 0; }
 .brand { font-family: var(--font-display); font-weight: var(--weight-display-heavy); white-space: nowrap; }
+.top #moreBtn { flex: none; gap: var(--space-xxs); margin-inline-start: calc(-1 * var(--space-xs)); }
 /* Connecting Backstage to your app. */
 .connect { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-s); }
 .connect p { margin: 0; text-wrap: pretty; }
@@ -89,8 +90,8 @@ body { overflow: hidden; }
 .stage { flex: 1; min-height: 0; display: flex; gap: 0; }
 div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .stage.expanded .record { display: none; }
-/* A card much shorter than its room (a wide panel makes the canvas small) stays under the header, on the line the panel starts on, and the panel takes the full height. It used to float in the middle of its column. */
-.stage[data-roomy] .view { align-content: start; }
+/* Both columns are always the full height, so dragging the bar between them moves nothing up or down. The canvas keeps the shape of a screen and sits in the middle of whatever its card has spare. */
+@media (min-width: 1101px) { .frame { height: 100cqh; } .frame > .canvas { flex: none; margin-block: auto; } }
 /* Screens a request changed, one chip each: a joined pill that scrolls sideways before it crowds the bar. */
 .frame-bar .screens { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .frame-bar .screens > * { flex: none; white-space: nowrap; }
@@ -243,7 +244,7 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .empty #emptyConnect { justify-self: center; margin-top: var(--space-s); }
 .hov, .picked { position: absolute; pointer-events: none; border-radius: var(--radius-xs); outline: 2px solid var(--color-1); }
 .picked { outline-width: 3px; background: var(--color-1-transparent); }
-.record { flex: 1 0 var(--record-w, clamp(360px, 25vw, 400px)); min-width: min(320px, 100%); min-height: 0; display: flex; flex-direction: column; align-self: flex-start; height: min(100%, var(--frame-h, 100%)); }
+.record { flex: 1 0 var(--record-w, clamp(360px, 25vw, 400px)); min-width: min(320px, 100%); min-height: 0; display: flex; flex-direction: column; align-self: stretch; }
 .record > .record-tabs { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-s); width: 100%; }
 /* The switch sits at the left edge of its own side, clear of the buttons above it. */
 /* The request you are looking at on the left, and the two ways to read it on the right. */
@@ -571,6 +572,10 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .doc-body p.item { padding-left: var(--space-m); text-indent: calc(-1 * var(--space-s)); margin-bottom: var(--space-xs); }
 .doc-body p.item::before { content: '\2022  '; color: light-dark(var(--neutral-8), var(--neutral-7)); }
 .doc-foot { display: flex; flex: none; justify-content: flex-end; }
+.privacy .doc-foot { flex-wrap: wrap; gap: var(--space-xs); }
+.privacy .rows p { margin: 0; }
+.privacy .muted, .privacy .warn { margin: 0; font-size: var(--size-s); line-height: var(--line-s); }
+.privacy .muted { color: light-dark(var(--neutral-8), var(--neutral-7)); }
 
 /* Chapter tags under the timeline */
 /* The canvas's two views sit in one track, like the sizes and the tools beside them. */
@@ -722,6 +727,7 @@ button.chip:hover { background: var(--neutral-4); }
 .note .clamp2 { -webkit-line-clamp: 2; }
 /* Under Done: what to do next, one line each, set as the log's own quiet links. */
 .trace .done-next { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); margin-top: var(--space-s); font-size: var(--size-s); line-height: var(--line-s); }
+.trace .done-next .next-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
 .note .more { display: block; min-height: 24px; border: 0; background: none; padding: 0; color: var(--neutral-8); font: inherit; text-decoration: underline; cursor: pointer; }
 .trace .jump:focus-visible, button.chip:focus-visible, .note .more:focus-visible { outline: 2px solid var(--color-1); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .blocks i { animation: none; } }
@@ -870,7 +876,7 @@ ol.steps > li:not(:last-child)::after { content: ''; position: absolute; left: c
 /* In a narrow panel the keys go first, so the tools keep their names. */
 @container (max-width: 440px) { .composer #send .keys { display: none; } }
 
-/* The "…" menu's last row: which Backstage this is, or the one waiting to be loaded. */
+/* The Backstage menu's last row: which Backstage this is, or the one waiting to be loaded. */
 .more-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-m); width: 100%; }
 /* The label's own box is as wide as its words, so the pill or the keys beside it never sit on top of it. */
 .more-row .ui-menu-item-content { width: auto; flex: 1 1 auto; grid-template-columns: 1em max-content; }
@@ -912,3 +918,6 @@ code, kbd, samp, pre { font-family: var(--font-data); }
 .proof-say { font-weight: var(--weight-body-heavy); }
 .proof-acts { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .proof-said { color: light-dark(var(--neutral-8), var(--neutral-7)); }
+
+/* What Claude changed, shown when an Undo was not applied. */
+#clash pre { margin: 0; white-space: pre-wrap; font-size: var(--size-s); line-height: var(--line-s); }

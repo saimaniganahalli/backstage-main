@@ -1,4 +1,5 @@
 // The elements in a screenshot, so a person can point at one in the picture.
+import { safeSid } from './common.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pageOf } from './page.mjs';
@@ -56,7 +57,7 @@ export function describeLive(pick, screenName) {
 export function describePick(sessionsDir, pick, screenName) {
   const file = String(pick?.file || '');
   if (!/^[\w.-]+\.webp$/.test(file)) return null;
-  let saved; try { saved = JSON.parse(fs.readFileSync(path.join(sessionsDir, path.basename(String(pick.sid || '-')), 'frames', file + '.json'), 'utf8')); } catch { return null; }
+  let saved; try { saved = JSON.parse(fs.readFileSync(path.join(sessionsDir, safeSid(pick.sid), 'frames', file + '.json'), 'utf8')); } catch { return null; }
   const route = pageOf(saved.url);
   const screen = clean(screenName(route), 60);
   const l = Number.isInteger(pick.layer) ? saved.layers[pick.layer] : null;

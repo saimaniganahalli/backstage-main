@@ -4,7 +4,7 @@
 //   tool     async PostToolUse / PostToolUseFailure on any tool: timeline row
 //   bashstart async PreToolUse on Bash: marks "Claude via command" for the file watcher
 //   pre      sync PreToolUse on Edit|Write|MultiEdit: snapshot the file, take the before frame
-//   post     sync PostToolUse on Edit|Write|MultiEdit: after frame, then hold until Sai decides
+//   post     sync PostToolUse on Edit|Write|MultiEdit: after frame, then hold until the user decides
 //   steer    sync Pre/PostToolUse and Stop: deliver a waiting note (hook.sh skips Node when none waits)
 //   brief    sync UserPromptSubmit and SubagentStart: how to recognise notes, and any waiting one
 //   stop     async Stop: the agent is idle
@@ -107,11 +107,14 @@ try {
       }
       diag('hold_result', { tool_use_id: payload.tool_use_id, state: st.state, waitedMs: Date.now() - msg.receivedAt });
       if (st.state === 'approved') {
-        process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: 'Sai approved this edit in Backstage after checking the before and after.' + (st.note ? ` Note from Sai: ${st.note}` : '') } }));
+        process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: 'The user approved this edit in Backstage after checking the before and after.' + (st.note ? ` Note from the user: ${st.note}` : '') } }));
+      } else if (st.state === 'conflict') {
+        const why = st.why === 'timeout' ? `Nobody approved this edit in Backstage within ${st.timeoutMin} minutes, but` : 'This edit was rejected in Backstage, but';
+        process.stdout.write(JSON.stringify({ decision: 'block', reason: `${why} the file changed while it was held, so it was not reverted. Read the file and ask before changing it.${st.note ? ` The user's note: ${st.note}` : ''}` }));
       } else if (st.state === 'rejected' || st.state === 'timeout') {
-        const why = st.state === 'rejected' ? 'Sai rejected this edit in Backstage after looking at the before and after.' : `Nobody approved this edit in Backstage within ${st.timeoutMin} minutes.`;
+        const why = st.state === 'rejected' ? 'The user rejected this edit in Backstage after looking at the before and after.' : `Nobody approved this edit in Backstage within ${st.timeoutMin} minutes.`;
         const how = st.revert === 'deleted' ? 'The file did not exist before, so Backstage deleted it.' : 'Backstage restored the file to its exact contents from before the edit.';
-        process.stdout.write(JSON.stringify({ decision: 'block', reason: `${why} ${how} The change is NOT in the file now.${st.note ? ` Sai's note: ${st.note}` : ''} Do not reapply the same change. Read the file again before editing it, and ask Sai if you are unsure what he wants.` }));
+        process.stdout.write(JSON.stringify({ decision: 'block', reason: `${why} ${how} The change is NOT in the file now.${st.note ? ` The user's note: ${st.note}` : ''} Do not reapply the same change. Read the file again before editing it, and ask the user if you are unsure what they want.` }));
       }
     }
   }

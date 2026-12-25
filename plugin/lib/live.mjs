@@ -82,7 +82,7 @@ const SCRIPT = origins => `(() => {
   const stop = () => { picking = false; box?.remove(); box = null; document.documentElement.style.cursor = ''; };
   addEventListener('message', e => {
     if (!parents.includes(e.origin)) return;
-    if (e.data?.bs === 'copy') { const c = e.data.held ? heldCopy() : copy(); say({ bs: 'copy', path: page(), html: c?.html || '', scroll: c?.scroll || [0, 0] }); return; }
+    if (e.data?.bs === 'copy') { const c = e.data.held ? heldCopy() : copy(false, true); say({ bs: 'copy', path: page(), html: c?.html || '', scroll: c?.scroll || [0, 0] }); return; }
     if (e.data?.bs === 'devtools') { devtools(!!e.data.hide); return; }
     if (e.data?.bs === 'xray') { e.data.on ? xray(e.data) : unxray(); return; }
     if (e.data?.bs === 'tokens') { say({ bs: 'tokens', path: location.pathname + location.search, list: tokensIn(), tried: triedNow() }); return; }
@@ -663,7 +663,13 @@ const SCRIPT = origins => `(() => {
     if (f && f !== document.body && f !== document.documentElement) up(f, foc);
     return { hov, foc, f: f && foc.has(f) ? f : null };
   };
-  const copy = keep => {
+  // What each field held before anyone typed in it. Some apps write your typing into the field's own markup, so
+  // the markup alone is no record of what the page put there.
+  const before = new WeakMap();
+  addEventListener('focusin', e => { const t = e.target; if (/^(INPUT|TEXTAREA)$/.test(t?.tagName) && !before.has(t)) before.set(t, t.tagName === 'INPUT' ? t.getAttribute('value') : t.defaultValue); }, true);
+  // A copy that is saved holds what the page put in each field, never what you typed. A picture you asked for
+  // (typed) shows the fields as they are; the copy it is drawn from is not saved.
+  const copy = (keep, typed) => {
     if (!document.body) return null;
     const clone = document.documentElement.cloneNode(true), real = document.documentElement.getElementsByTagName('*'), twin = clone.getElementsByTagName('*');
     const scrolled = [], hold = keep ? holding() : null;
@@ -678,9 +684,11 @@ const SCRIPT = origins => `(() => {
       if (el.scrollTop || el.scrollLeft) { c.setAttribute('data-bs-scroll', el.scrollTop + ',' + el.scrollLeft); scrolled.push(1); }
       if (el.tagName === 'INPUT') {
         if (el.type === 'checkbox' || el.type === 'radio') { el.checked ? c.setAttribute('checked', '') : c.removeAttribute('checked'); }
-        else if (el.type !== 'password' && el.type !== 'file' && el.type !== 'hidden') c.setAttribute('value', el.value);
-        else c.removeAttribute('value');
-      } else if (el.tagName === 'TEXTAREA') c.textContent = el.value;
+        else {
+          const v = /^(password|file|hidden)$/.test(el.type) ? null : typed ? el.value : before.has(el) ? before.get(el) : el.getAttribute('value');
+          v === null ? c.removeAttribute('value') : c.setAttribute('value', v);
+        }
+      } else if (el.tagName === 'TEXTAREA') c.textContent = typed ? el.value : before.has(el) ? before.get(el) : el.defaultValue;
       else if (el.tagName === 'OPTION') { el.selected ? c.setAttribute('selected', '') : c.removeAttribute('selected'); }
       for (const a of [...c.attributes]) if (/^on/i.test(a.name)) c.removeAttribute(a.name);
     }
@@ -707,9 +715,9 @@ const SCRIPT = origins => `(() => {
   addEventListener('mouseout', e => {
     if (e.relatedTarget) return;
     clearTimeout(restTimer); inside = false;
-    if (rested?.isConnected) { const c = copy(true); left = c ? { c, at: Date.now() } : null; }
+    if (rested?.isConnected) { const c = copy(true, true); left = c ? { c, at: Date.now() } : null; }
   }, true);
-  const heldCopy = () => (!inside && left && Date.now() - left.at < 30000 ? left.c : copy(true));
+  const heldCopy = () => (!inside && left && Date.now() - left.at < 30000 ? left.c : copy(true, true));
   const sign = c => c.html.length + ':' + c.scroll + ':' + [...c.html].reduce((h, ch, i) => i % 97 ? h : (h * 31 + ch.charCodeAt(0)) | 0, 0);
   // Recording: while it is on, each time something happens and the page has settled, Backstage gets a copy
   // of how it looks and what you did to cause it. A handful of moments, not a film: that is what an agent can read.
@@ -725,7 +733,8 @@ const SCRIPT = origins => `(() => {
       const why = rec.why; rec.why = null;
       const c = copy();
       if (!c || c.html.length > 4000000) return;
-      const sig = sign(c);
+      // What you typed is left out of the copy, so it is compared here and never sent: typing is still a moment.
+      const sig = sign(c) + JSON.stringify(Array.from(document.querySelectorAll('input,textarea'), i => i.value));
       if (sig === rec.last) return;
       rec.last = sig;
       say({ bs: 'moment', n: ++rec.n, at: Date.now() - rec.t0, why, path: page(), html: c.html, scroll: c.scroll });
@@ -767,9 +776,24 @@ export function createLive({ diag, viewerPort }) {
     const target = new URL(origin);
     const host = target.hostname === '[::1]' ? '::1' : target.hostname, port = Number(target.port || 80);
     let own = 0;
+    // Who may reach your app through here. What is passed on carries the dev server's own address, so a page on
+    // another site must be stopped first, or your app's check against forged requests is undone.
+    const mine = () => new Set([`http://127.0.0.1:${own}`, `http://localhost:${own}`, `http://127.0.0.1:${viewerPort()}`, `http://localhost:${viewerPort()}`, target.origin]);
+    const originOf = a => { try { return new URL(a).origin; } catch { return 'null'; } };
+    // A saved copy of a page is sealed, so it asks for its pictures, fonts and styles from no address at all.
+    // Those only read. They pass, and no address is claimed for them.
+    const reading = req => /^(GET|HEAD)$/.test(req.method) && /^(image|font|style|audio|video)$/.test(req.headers['sec-fetch-dest'] || '');
+    const may = req => {
+      const { origin: from, referer } = req.headers;
+      if (from !== undefined) return mine().has(from) || (from === 'null' && reading(req));
+      if (referer !== undefined) return mine().has(originOf(referer));
+      // Nothing says where it is from: an address you typed, or a program. From another site, only the canvas
+      // frame opening a page, or a copy reading.
+      return req.headers['sec-fetch-site'] !== 'cross-site' || (req.method === 'GET' && req.headers['sec-fetch-dest'] === 'iframe') || reading(req);
+    };
     const upstream = req => {
       const h = { ...req.headers, host: target.host };
-      if (h.origin) h.origin = target.origin;
+      if (h.origin === 'null') delete h.origin; else if (h.origin) h.origin = target.origin;
       if (h.referer) { try { const r = new URL(h.referer); h.referer = target.origin + r.pathname + r.search; } catch { delete h.referer; } }
       delete h['accept-encoding'];
       return h;
@@ -779,6 +803,7 @@ export function createLive({ diag, viewerPort }) {
     const server = http.createServer((req, res) => {
       if (!local(req)) { res.writeHead(403); return res.end(); }
       if (req.url === '/__backstage.js') { res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' }); return res.end(SCRIPT([`http://127.0.0.1:${viewerPort()}`, `http://localhost:${viewerPort()}`])); }
+      if (!may(req)) { res.writeHead(403, { 'content-type': 'text/plain' }); return res.end('Backstage does not pass on requests from other sites.'); }
       // The cookies your browser sent when it last opened a page of the app: the sign-in, when the app keeps it
       // there. Held in memory only, for the camera (see cookiesOf).
       if (String(req.headers.accept || '').includes('text/html')) cookies.set(origin, String(req.headers.cookie || ''));
@@ -803,7 +828,7 @@ export function createLive({ diag, viewerPort }) {
     });
     // Hot reload runs over a websocket: pass the bytes both ways.
     server.on('upgrade', (req, socket, head) => {
-      if (!local(req)) return socket.destroy();
+      if (!local(req) || !may(req)) return socket.destroy();
       const up = net.connect(port, host, () => {
         const lines = Object.entries(upstream(req)).flatMap(([k, v]) => [].concat(v).map(x => `${k}: ${x}`));
         up.write(`${req.method} ${req.url} HTTP/1.1\r\n${lines.join('\r\n')}\r\n\r\n`);

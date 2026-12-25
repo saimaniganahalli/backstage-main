@@ -4,7 +4,7 @@
 // address (40 characters each). No files, pictures, chat history, paths on disk or page text.
 // When Jev is not reachable, plain local rules answer instead, so nothing waits long.
 import fs from 'node:fs';
-import { p } from './common.mjs';
+import { p, outbound } from './common.mjs';
 
 export const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
 /** Jev's answer is a chance from 0 to 1. At this much or more, a request waits for the user's go. */
@@ -33,6 +33,7 @@ export function jevKey() {
 /** One question to Jev about a short state, answered as a chance. Returns { chance } or { why }. */
 async function chanceOf(name, instructions, state, { fetchFn = globalThis.fetch, url = process.env.BACKSTAGE_JEV_URL || JEV_URL, ms = WAIT_MS, key = jevKey() } = {}) {
   if (!key) return { why: 'no key' };
+  const gone = outcome => outbound('jev', name === 'irreversible' ? 'jev hard check' : 'jev design check', outcome);
   try {
     const r = await fetchFn(url, {
       method: 'POST',
@@ -40,10 +41,13 @@ async function chanceOf(name, instructions, state, { fetchFn = globalThis.fetch,
       body: JSON.stringify({ model: 'jev-latest', state, questions: { [name]: { type: 'noul', instructions } } }),
       signal: AbortSignal.timeout(ms),
     });
+    gone(r.ok ? 'sent' : `status ${r.status}`);
     if (!r.ok) return { why: `status ${r.status}` };
     const chance = Number((await r.json())?.answers?.[name]?.noul);
     return Number.isFinite(chance) ? { chance } : { why: 'unreadable answer' };
   } catch (e) {
+    // It may have gone even though no answer came back, so it is listed.
+    gone('no answer');
     return { why: e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 'slow' : 'error' };
   }
 }

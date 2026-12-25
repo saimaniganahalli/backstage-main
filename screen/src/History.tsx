@@ -4,7 +4,7 @@ import { Button, Popover } from '../components/graphical';
 import { frameUrl, seenUrl, type Viewing } from './Canvas';
 import { rowStyle } from './Record';
 import { askedWords, type Feed } from './story';
-import { post } from './useFeed';
+import { pairKey, post } from './useFeed';
 
 type From = { kind: string; text: string };
 type Version = Viewing & { changes: number; from: From[] };
@@ -33,7 +33,7 @@ function Row({ id, title, sub, version, from, onClick }: { id: string | number; 
   );
 }
 
-export function History({ D, open, onToggle, onView }: { D: Feed | null; open: boolean; onToggle: (open: boolean) => void; onView: (v: Viewing | null) => void }) {
+export function History({ D, open, paired, onToggle, onView }: { D: Feed | null; open: boolean; /** Only a paired screen can save a version. */ paired: boolean; onToggle: (open: boolean) => void; onView: (v: Viewing | null) => void }) {
   const button = useRef<HTMLButtonElement>(null);
   const [V, setV] = useState<Versions>({ screens: {}, latest: null });
   const [saving, setSaving] = useState(false);
@@ -53,7 +53,7 @@ export function History({ D, open, onToggle, onView }: { D: Feed | null; open: b
 
   const save = async () => {
     setSaving(true);
-    await post('/version', { sid, route });
+    await post('/version', { sid, route }, { 'x-backstage-key': pairKey() });
     await load();
     setSaving(false);
     onToggle(true);
@@ -70,7 +70,8 @@ export function History({ D, open, onToggle, onView }: { D: Feed | null; open: b
             <Popover.Popup className="panel" id="history" aria-label="History">
               <Popover.Title>History of {name}</Popover.Title>
               {/* Only when there is something to save: the button already names the version you are on. */}
-              {(n > 0 || !last) && <Button id="saveBtn" disabled={!n || saving} onClick={save}>{`Save as v${next}`}</Button>}
+              {(n > 0 || !last) && <Button id="saveBtn" disabled={!paired || !n || saving} onClick={save}>{`Save as v${next}`}</Button>}
+              {!paired && (n > 0 || !last) && <p className="muted">Pair this screen to change this.</p>}
               <ol>
                 {n > 0 && <Row id="now" title="Now, not saved" sub={changes(n) + (last ? ` since v${last.n}` : '')} version={{ frame: screen.draft.frame }} from={screen.draft.from} onClick={() => onView(null)} />}
                 {screen.versions.slice().reverse().map(v => (

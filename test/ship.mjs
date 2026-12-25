@@ -316,6 +316,9 @@ try {
   const why = await askJson('THE WHOLE PROMPT', 'changed lines\n'.repeat(200000)).then(() => '', e => e.message);
   delete process.env.BACKSTAGE_CLAUDE;
   check(!!why && !why.includes('THE WHOLE PROMPT'), 'when Claude cannot run, Backstage says so plainly and keeps going', why);
+  const gone = fs.readFileSync(path.join(home, 'outbound.jsonl'), 'utf8'), lines = gone.split('\n').filter(Boolean).map(l => JSON.parse(l));
+  check(['ship pr', 'ship merge', 'ship refresh'].every(k => lines.some(l => l.kind === k && l.destination === 'github' && l.outcome === 'done')), 'each thing Ship sends to GitHub is listed as having left', [...new Set(lines.map(l => l.kind + ' ' + l.outcome))].join(', '));
+  check(!/Shout|Save my work/.test(gone), 'without the title or the words');
   check(errors.length === 0, 'no errors on the page', errors.join(' | '));
 } catch (e) {
   check(false, 'run', e.stack);

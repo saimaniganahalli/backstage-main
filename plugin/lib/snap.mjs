@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { p, safeSid } from './common.mjs';
 
 const KEEP = 60, MAX = 8 * 1024 * 1024;
 const KINDS = { png: [0x89, 0x50, 0x4e, 0x47], jpeg: [0xff, 0xd8, 0xff], webp: [0x52, 0x49, 0x46, 0x46] };
@@ -81,18 +82,18 @@ export function caption({ kind, name, at }) {
   return kind === 'start' ? what : `${(at / 1000).toFixed(1)}s in, ${what}`;
 }
 
-// Returns the saved file's full path, or null if what arrived is not a picture.
-export function saveShot(wsPath, data) {
+// Returns the saved file's full path, or null if what arrived is not a picture. A picture is kept with its chat
+// in Backstage's own folder, readable by you alone, never in your project (§5.8).
+export const shotsDir = sid => p('sessions', safeSid(sid), 'shots');
+export function saveShot(sid, data) {
   const m = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(data || ''));
   if (!m) return null;
   const bytes = Buffer.from(m[2], 'base64');
   if (bytes.length > MAX || !KINDS[m[1]].every((b, i) => bytes[i] === b)) return null;
-  const root = path.join(wsPath, '.backstage'), dir = path.join(root, 'shots');
-  fs.mkdirSync(dir, { recursive: true });
-  const ignore = path.join(root, '.gitignore');
-  if (!fs.existsSync(ignore)) fs.writeFileSync(ignore, '*\n');
+  const dir = shotsDir(sid);
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const file = path.join(dir, `${Date.now()}-${crypto.randomBytes(3).toString('hex')}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`);
-  fs.writeFileSync(file, bytes);
+  fs.writeFileSync(file, bytes, { mode: 0o600 });
   for (const old of fs.readdirSync(dir).sort().slice(0, -KEEP)) fs.rmSync(path.join(dir, old), { force: true });
   return file;
 }

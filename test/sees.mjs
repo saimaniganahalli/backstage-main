@@ -32,6 +32,7 @@ fs.writeFileSync(file, `<body style="font-family:sans-serif;margin:0;padding:60p
 <div id="page"></div>
 <p><button id="signin">Sign in</button> <button id="signout">Sign out</button> <a id="list" href="/?as=admin&view=list">As a list</a></p>
 <p id="seat">seat SEAT</p>
+<p><input id="email" aria-label="Email"> <input id="search" aria-label="Search" value="Search"> <textarea id="memo" aria-label="Memo">Dear team</textarea> <input id="pw" type="password" aria-label="Password"> <input id="mirrored" aria-label="Name" value="Guest" oninput="this.setAttribute('value', this.value)"></p>
 <div id="tool"></div><div id="busy"></div>
 <script>
 const as = new URLSearchParams(location.search).get('as') || 'nobody', member = /(^|; )member=yes-M/.test(document.cookie) ? 'yes' : 'no';
@@ -135,12 +136,27 @@ try {
   check(has(inPicture(seen.before), 'The report', 'seat taken'), 'the picture from before the change is signed in too', inPicture(seen.before).join(' | ').slice(0, 200));
   check(seen.region?.changed === true && seen.region.y < 200 && seen.region.y + seen.region.h < 400, 'so only the heading is marked as changed', JSON.stringify(seen.region));
 
+  // --- What you type is not written down ---
+  for (const [field, words] of [['#email', 'typed-Q1'], ['#search', 'typed-Q2'], ['#memo', 'typed-Q3'], ['#pw', 'typed-Q4'], ['#mirrored', 'typed-Q5']]) await app.locator(field).fill(words);
+  await sleep(4000);
+  const seenDir = path.join(home, 'sessions', 'one', 'seen');
+  const copies = () => fs.readdirSync(seenDir).filter(f => f.endsWith('.html')).sort().map(f => fs.readFileSync(path.join(seenDir, f), 'utf8'));
+  check(copies().length > 0 && !copies().some(c => /typed-Q/.test(c)), 'a saved copy of the page holds nothing you typed into a field', String(copies().filter(c => /typed-Q/.test(c)).length));
+  const latest = copies().at(-1) || '';
+  check(/value="Search"/.test(latest) && />Dear team<\/textarea>/.test(latest) && /value="Guest"/.test(latest), 'and still shows what the page itself put there, also where the app copies typing into the page');
+  // A Screenshot is of what you see, so it is drawn with your words in it, and the copy it is drawn from is not kept.
+  let drawnFrom = '';
+  v.on('request', r => { if (r.url().endsWith('/snap')) drawnFrom = r.postData() || ''; });
+  const [download] = await Promise.all([v.waitForEvent('download', { timeout: 30000 }), v.click('#page')]);
+  check(!!download && /typed-Q1/.test(drawnFrom) && /typed-Q5/.test(drawnFrom) && !/typed-Q4/.test(drawnFrom), 'a Screenshot has what is in the fields, but never the password');
+  check(!copies().some(c => /typed-Q/.test(c)), 'and nothing typed is left on disk after it');
+
   // --- What was passed on is not written down ---
   const texts = [];
   const walk = dir => { for (const f of fs.readdirSync(dir, { withFileTypes: true })) { const at = path.join(dir, f.name); if (f.isDirectory()) walk(at); else if (!/\.(webp|png|sock)$/.test(f.name)) texts.push([path.relative(home, at), fs.readFileSync(at, 'utf8')]); } };
   walk(home);
-  const leaked = texts.filter(([, t]) => /Robin-K7|one-T5|row-Q9|yes-M3/.test(t)).map(([f]) => f);
-  check(texts.length > 3 && leaked.length === 0, 'none of what the app keeps (names, cookies) is in anything Backstage wrote', leaked.join(', '));
+  const leaked = texts.filter(([, t]) => /Robin-K7|one-T5|row-Q9|yes-M3|typed-Q/.test(t)).map(([f]) => f);
+  check(texts.length > 3 && leaked.length === 0, 'none of what the app keeps (names, cookies) or what you typed is in anything Backstage wrote', leaked.join(', '));
 
   // --- And it follows you when you sign out ---
   await app.locator('#signout').click();

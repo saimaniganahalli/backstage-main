@@ -23,7 +23,7 @@ export function Cost({ cost, state, tally, priced, label, id = 'costBtn' }: {
   const when = priced ? new Date(priced + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
   return (
     <>
-      <Button variant="ghost" id={id} ref={button} style={link} aria-expanded={open} title="What this request cost, and what each part means" onClick={() => setOpen(!open)}>
+      <Button variant="ghost" id={id} ref={button} style={label ? { height: 28, minHeight: 0, padding: '0 var(--space-s)', fontSize: 'var(--size-s)' } : link} aria-expanded={open} title="What this request cost, and what each part means" onClick={() => setOpen(!open)}>
         {label || <>{figure}{state === 'working' ? ' so far' : ''}</>}
       </Button>
       <Popover.Root open={open} onOpenChange={next => setOpen(next)}>

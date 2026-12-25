@@ -2,6 +2,7 @@ import { Agents } from './Agents';
 import { Cost } from './Cost';
 import { Models } from './Models';
 import { More } from './More';
+import { Privacy } from './Privacy';
 import { costOf, showed, today } from './spend';
 import { pairAt, standOf } from './story';
 import { SpreadNote, spreadOf } from './Spread';
@@ -35,12 +36,9 @@ import { Splitter } from './Splitter';
 import { stopsOf } from './Walk';
 import { COPY_PAGE_EVENT, SHORTCUTS, isCopyPage, shortcutFor, spoken, written } from './shortcuts';
 
-// A line of words you can press, where a pill would be too loud: the theme's ghost button laid out as a link.
-const textLink = { height: 'auto', minHeight: 0, padding: 0, background: 'transparent', textDecoration: 'underline', justifyContent: 'flex-start', textAlign: 'left', whiteSpace: 'normal', fontSize: 'inherit' } as const;
 /** The narrowest the activity panel can be dragged: below this the note box loses the words on its tools. */
 const PANEL_MIN = 320;
 /** How much shorter than its room the canvas card may be before the layout stops matching the two columns' heights. */
-const ROOMY = 80;
 
 export function App() {
   const feed = useFeed();
@@ -58,6 +56,7 @@ export function App() {
   const [expanded, setExpanded] = useState(false);
   // The list of keys, opened with "?".
   const [help, setHelp] = useState(false);
+  const [privacy, setPrivacy] = useState(false);
   const whenFull = useRef(() => {});
   // Words from a token (or all you tried) waiting to go into the comment box.
   const [draft, setDraft] = useState<string | null>(null);
@@ -199,6 +198,7 @@ export function App() {
     if (!r.ok) say(r.say);
     else if (got.state === 'approved') say('Kept. The agent carries on.');
     else if (got.state === 'rejected') say(got.revert === 'restored' ? 'Undone. The file is back as it was.' : got.revert === 'deleted' ? 'Undone. The new file is gone.' : 'Backstage could not undo that cleanly. Check the file.');
+    else if (got.state === 'conflict') say('Not undone. The file had changed since.');
     else if (got.state === 'timeout') say('Too late. Nobody answered in time, so Backstage had already undone it.');
     else say('The agent had already stopped waiting, so the edit stayed in the file.');
     feed.refresh();
@@ -211,24 +211,16 @@ export function App() {
   const stage = useRef<HTMLDivElement>(null);
   // How wide you made the activity panel with the bar between the two columns. Null is the default width.
   const [panelW, setPanelW] = useState<number | null>(() => { try { const n = Number(localStorage.getItem('backstage.panel')); return n >= PANEL_MIN ? n : null; } catch { return null; } });
-  const widen = (n: number) => { setPanelW(n); try { localStorage.setItem('backstage.panel', String(n)); } catch { /* a private window keeps nothing */ } };
+  // The panel's and the stage's widths as drawn, for the splitter.
+  const [drawn, setDrawn] = useState({ record: 360, stage: 1200 });
   useEffect(() => {
-    const frame = stage.current?.querySelector('.frame');
-    if (!frame) return;
-    // When the card is much shorter than the room (a wide panel makes the canvas small), the panel takes the whole
-    // height and the card sits in the middle of its column, instead of both stopping short with a void under them.
-    const set = () => {
-      const at = stage.current; if (!at) return;
-      const card = frame.getBoundingClientRect().height, room = at.getBoundingClientRect().height;
-      if (room - card > ROOMY) { at.style.removeProperty('--frame-h'); at.setAttribute('data-roomy', ''); }
-      else { at.style.setProperty('--frame-h', card + 'px'); at.removeAttribute('data-roomy'); }
-    };
-    set();
-    const watch = new ResizeObserver(set);
-    watch.observe(frame);
-    if (stage.current) watch.observe(stage.current);
+    const around = stage.current, record = around?.querySelector('.record');
+    if (!around || !record) return;
+    const watch = new ResizeObserver(() => setDrawn({ record: Math.round(record.getBoundingClientRect().width) || 360, stage: around.clientWidth || 1200 }));
+    watch.observe(around); watch.observe(record);
     return () => watch.disconnect();
   }, []);
+  const widen = (n: number) => { setPanelW(n); try { localStorage.setItem('backstage.panel', String(n)); } catch { /* a private window keeps nothing */ } };
   const openModels = () => { setPick(null); setPanel('models'); };
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   keys.current = e => {
@@ -244,8 +236,8 @@ export function App() {
     }
     const on = e.target as HTMLElement;
     // Cmd or Ctrl, Shift, C: a picture of the page onto the clipboard. The browser would open its inspector, so it is taken first.
-    if (!e.defaultPrevented && !e.repeat && isCopyPage(e) && !on.closest('.doc-dialog')) { e.preventDefault(); dispatchEvent(new Event(COPY_PAGE_EVENT)); track('shortcut'); return; }
-    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || /^(TEXTAREA|SELECT|INPUT)$/.test(on.tagName) || on.closest('[role=listbox], .doc-dialog')) return;
+    if (!e.defaultPrevented && !e.repeat && isCopyPage(e) && !on.closest('.doc-dialog, [role=alertdialog]')) { e.preventDefault(); dispatchEvent(new Event(COPY_PAGE_EVENT)); track('shortcut'); return; }
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || /^(TEXTAREA|SELECT|INPUT)$/.test(on.tagName) || on.closest('[role=listbox], [role=alertdialog], .doc-dialog')) return;
     if (held && !e.shiftKey && /^[ar]$/i.test(e.key)) { e.preventDefault(); decide(e.key.toLowerCase() === 'a' ? 'approve' : 'reject'); return; }
     // A guide line where the pointer is, when the keys are pressed outside your app.
     if (app.measuring && /^[hv]$/i.test(e.key)) { e.preventDefault(); return app.measureSay({ key: e.key.toLowerCase() as 'h' | 'v' }); }
@@ -254,7 +246,7 @@ export function App() {
     // is open, since the tools are behind it; Shift and a letter opens or closes a panel from anywhere.
     const hit = e.repeat ? null : shortcutFor(e);
     if (hit && (hit.shift || !panel || panel === 'comment')) {
-      // Models and Usage sit in the "…" menu, closed most of the time, so their keys do the same as their rows.
+      // Models and Usage sit in the Backstage menu, closed most of the time, so their keys do the same as their rows.
       if (hit.id === 'expand') { e.preventDefault(); setExpanded(!expanded); track('shortcut'); return; }
       if (hit.id === 'modelsBtn') { e.preventDefault(); setPick(null); setPanel(panel === 'models' ? null : 'models'); track('shortcut'); return; }
       if (hit.id === 'usageBtn') { e.preventDefault(); window.open('/usage', '_blank', 'noopener'); track('usage'); track('shortcut'); return; }
@@ -340,10 +332,10 @@ export function App() {
   } : null;
   // Under Done in the log: the changes one at a time, then what it cost.
   const doneNext = (stops.length > 0 || !!cost?.cost.replies) && (
-    <>
-      {stops.length > 0 && <Button variant="ghost" id="logWalk" style={textLink} onClick={() => { track('timeline'); if (!walking) playWalk(); }}>View a walk-through of the changes</Button>}
+    <div className="next-row">
+      {stops.length > 0 && <Button variant="secondary" id="logWalk" style={{ height: 28, minHeight: 0, padding: '0 var(--space-s)', fontSize: 'var(--size-s)' }} onClick={() => { track('timeline'); if (!walking) playWalk(); }}>View a walk-through of the changes</Button>}
       {cost && <Cost {...cost} id="logCost" label="Track usage" />}
-    </>
+    </div>
   );
   // Which request you are looking at. It heads the activity panel, which is about that request; with the
   // panel hidden it goes back to the top bar, so it is never out of reach.
@@ -361,10 +353,11 @@ export function App() {
   return (
     <div className="screen">
       <header className="top">
-        <b className="brand">Backstage{D?.preview ? ' rehearsal' : ''}</b>
+        {/* The name is the menu for what is about Backstage itself; the right side is for the work. */}
+        <More name={D?.preview ? 'Backstage rehearsal' : 'Backstage'} anchor={more} onModels={openModels} onUsage={() => track('usage')} onKeys={() => setHelp(true)} onPrivacy={() => { setPick(null); setPanel(null); setPrivacy(true); }} />
         {/* Where you are, read left to right as a path: Backstage / the project, then its branch. */}
         <span className="proj" id="proj">
-          <span className="sep" aria-hidden="true">/</span>
+          {D?.ws && <span className="sep" aria-hidden="true">/</span>}
           <span className="name">{(D?.ws || '').split('/').pop()}</span>
           {/* The workspace is this folder on this branch: say which, so two of them are never mistaken. */}
           {D?.branch && <span className="branch" id="branch" title={`Branch ${D.branch}. Each branch has its own history.`}><GitBranch size={14} aria-hidden="true" />{D.branch.split('/').pop()}</span>}
@@ -376,8 +369,7 @@ export function App() {
         </span>
         {expanded && request}
         <span className="right">
-          {/* Quietest to loudest: "…" for the rest, then who is working, then Ship. */}
-          <More anchor={more} onModels={openModels} onUsage={() => track('usage')} onKeys={() => setHelp(true)} />
+          {/* Quietest to loudest: who is working, then Ship. */}
           <Models open={panel === 'models'} anchor={more} onToggle={open => { setPick(null); setPanel(open ? 'models' : null); }} />
           {/* What every agent is doing. The comment box has its own place, at the foot of the activity panel. */}
           <Agents sid={D?.sid} busy={D?.idle === false} open={panel === 'agents'} onToggle={open => { setPick(null); setPanel(open ? 'agents' : null); }} />
@@ -400,7 +392,7 @@ export function App() {
           <Status step={step} offline={offline} working={working && at === steps.length - 1} stand={stand} quietFor={D && lastAt ? D.now - lastAt : 0} />
           {cost && <Cost {...cost} />}
         </Canvas>
-        <Splitter width={panelW ?? Math.round(document.querySelector('.record')?.getBoundingClientRect().width || 360)} min={PANEL_MIN} max={Math.max(PANEL_MIN, Math.min(720, Math.round((stage.current?.clientWidth || 1200) * 0.6)))}
+        <Splitter width={panelW ?? drawn.record} min={PANEL_MIN} max={Math.max(PANEL_MIN, Math.min(720, Math.round(drawn.stage * 0.6)))}
           hidden={expanded} measure={() => Math.round(document.querySelector('.record')?.getBoundingClientRect().width || 360)} onWidth={widen} onToggle={() => setExpanded(!expanded)} />
         <Record head={!expanded && request} note={spread && <SpreadNote spread={spread} open={elsewhere} onOpen={openElsewhere} />} foot={foot} next={walking ? undefined : <>{shown && D && <Proofs rows={D.rows || []} q={shown} sid={D.sid} />}{doneNext}</>} D={D} q={requests.find(x => x.id === feed.chosen)} steps={steps} at={at} follow={feed.follow} onStep={toStep}
           working={working}
@@ -410,6 +402,8 @@ export function App() {
         moments={moments} onMoments={() => { track('timeline'); flipMoments(); }}
         onPlay={() => { track('timeline'); playWalk(); }} onStep={n => { track('timeline'); toStep(n); }} onWalk={n => { if (!walking) track('timeline'); startWalk(n); }} onNow={toNow} />
       <Keys open={help} onOpenChange={setHelp} />
+      <Privacy open={privacy} onOpenChange={setPrivacy} sid={D?.sid} paired={!!pairing.paired} onPair={pairing.pair} back={more}
+        onErased={feed.forget} onUnpaired={pairing.check} />
     </div>
   );
 }
