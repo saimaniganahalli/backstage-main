@@ -23,10 +23,9 @@ Backstage is a Claude Code plugin that shows what the agent is doing on screen, 
 
 | | |
 |---|---|
-| Working on | The 0.0.70 patch (privacy, safety, reliability; `.context/patch-0.0.70/prd.txt`). Built on `sai-wips`, **not committed, released or installed**: waiting for Sai to see it (§6.1). The harness setup is uncommitted with it. |
-| Last release | 0.0.69-m0.65 (2026-12-22). |
+| Working on | 0.0.70-m0.66 is being released from this repository. |
+| Last release | 0.0.70-m0.66 (2026-12-25). |
 | Built, not released | "Try it" (2026-12-22). Its code is **not in this repository**: it is uncommitted in `~/conductor/workspaces/backstage-m0/conakry` (O-30). |
-| Blocking a release from here | The installed plugin still pulls from the old repository (O-29). |
 | Where else to look | `roadmap.md` (order of work), `backlog.md` (gaps), `RELEASE.md` (releasing), `screen/DESIGN.md` (screen patterns). |
 
 Direction to build on, each with its entry or clause: steer while it works, do not gate each edit (§3.1); plain and human (§2.1); works in any project (§4.1); seen before released (§6.1); wording draws on the theatre but stays plain (2026-12-18); becoming a browser app (2026-12-21); trust and privacy run through the roadmap (2026-12-21).
@@ -41,7 +40,6 @@ Undecided, and waiting on the user. Move an item into the log below once it's se
 | O-33 | Go with the patch PRD's recommended defaults for its six open calls? | 2026-12-25 | Built that way. Trails off everywhere until turned on; pictures and the patterns file in Backstage's folder; reads stay open to unpaired screens; checkbox, radio and select state kept in page copies; age by file time; old project files left until you erase them. |
 | O-31 | Ratify or strike the Draft clauses in `contracts.md`, Article 7 (§7.1, §7.3 to §7.7) and the `screen/DESIGN.md` half of §1.4? | 2026-12-25 | §7.2 was merged into §1.4 in the clean-up. Each stays Draft until you say. |
 | O-30 | Move the unreleased "Try it" work into this repository? | 2026-12-25 | 30 files uncommitted or untracked in `backstage-m0/conakry` on 2026-12-25, some of them the demo app. Only on this Mac. Options: (a) bring the Backstage files over on a branch here (my pick); (b) finish and release it from there first. |
-| O-29 | Which repository does the installed Backstage update from? | 2026-12-25 | `RELEASE.md` §7 pulls `~/backstage-m0`, whose origin is `saimaniganahalli1/backstage`. A release merged into `saimaniganahalli/backstage-main` would not reach it. Options: (a) point `~/backstage-m0` at the new repository (my pick); (b) keep releasing from the old one. |
 | O-28 | Should the walk-through act out a change in behaviour, such as typing into a field, then say what happened? And should a "yes" after trying it be kept as a check? | 2026-12-22 | Sai: "the walkthrough could include simulation of typing then say this is how it behaves… showing the actual change in its truest sense." Still pictures cannot show it, so today a behaviour-only fix reads "This spot looks the same". Proposed: act it out on the new version only, in Backstage's own copy of the page, never pressing submit; then keep a "yes" as a check tried again after later changes (§5.10). Not built (§6.3). The first piece, "Try it", is built (below). |
 | O-27 | What does Backstage sell, to whom, and under what name? | 2026-12-22 | Sai asked to brainstorm "teach Backstage how you work", a business model canvas and competitors. Draft in `.context/positioning/canvas.md`: sell "what changed that you did not ask for, and was your way followed", not point-and-steer. "Agentic agency" and "Backstage" both collide with existing names. Nothing built (§6.3). |
 | O-26 | What should the Summary tab be? | 2026-12-22 | REQ-13: "how can we improve the way we show a summary in its truest sense? Let's brainstorm." Nothing built (§6.3). Options: (a) the answer first: what changed with a before-and-after picture, what to check as presses, one line on rules not read, the working folded under "How it got there" (my pick); (b) one row per change, with a picture; (c) no tab: a summary card at the end of the log. Follows on from O-25. |
@@ -66,6 +64,24 @@ Undecided, and waiting on the user. Move an item into the log below once it's se
 ## 2026-12-25
 
 **Working on:** moving Backstage to its new GitHub repository and setting up the harness so sessions here start with what was built up before.
+
+### Released as 0.0.70-m0.66: the privacy patch, the menu on the name, full-height columns
+**Decided.** Sai, 2026-12-25: "update the tool", then in a dialog, "Yes, update it", "0.0.70-m0.66" and "New repository".
+- **In it:** the 0.0.70 patch, REQ-2 and REQ-3. This supersedes their "not committed" and "Not released" notes above and below.
+- **The installed copy now updates from `saimaniganahalli/backstage-main`** (closes O-29). Its old history stays on a backup branch; the "Try it" work is not touched (O-30 stays open).
+- **Not the number on the merged commit.** PR #2 says "Release 0.1.0"; Backstage reads only `0.0.N-m0.M` and would take 0.1.0 as older.
+- **Tests:** every suite in `scripts/verify/all.sh` passes on the merged code, and `test/quiet.mjs` with a real model. `spread` ran on another port (another workspace held its own). After the version change: the quick check, `patch-daemon` and `patch-retain`.
+- **A test was passing falsely.** `test/any-project.mjs` never paired, so its Approve was refused and the hold timed out; "Nobody approved this edit" still matched. It now pairs, fails on a refused press and matches the whole sentence.
+- **Still open:** O-33, O-34.
+
+### Both columns stay full height while you drag, and the walk-through is a button (REQ-3)
+**Decided** (the asks). Sai, 2026-12-25: a recording, "Dancing layouts /refine-prompt", and a mark on the two links under Done, "Improve this as well."
+- **Cause:** the panel's height followed the canvas card until the card was 80px short (`ROOMY`), then jumped to full height, so the note box leapt up and down as you dragged.
+- **Agent call: full height always.** The card and the panel fill the room at every width; the canvas keeps 16:10 and centres in the card. Measured at seven widths, 1440×900: card, panel and note box do not move vertically. Reversible: the `@media (min-width: 1101px) { .frame … }` line in `screen/src/screen.css` (the removed height effect is in git).
+- **Supersedes** "the two columns end on the same line as before" below 80px, and "the card now stays at the top of its column" (REQ-58). Narrow (stacked) windows are unchanged.
+- **Agent call: the links.** The walk-through is a small tinted button with "Track usage" plain beside it. Reversible: `doneNext` in `screen/src/App.tsx`.
+- **Proof:** `test/keys.mjs`, `walk`, `resize-working`, `timeline` all pass; typecheck; built screen rebuilt. Pictures: `.context/backstage-columns.png`, `.context/backstage-done.png`.
+- **Touches:** §1.3, §1.4, §1.7, §1.10. Not released (§6.1).
 
 ### The header's "…" menu moves onto the Backstage name (REQ-2)
 **Decided** (the ask). Sai, 2026-12-25, a note marking the "…" in the header: "three dot menu looks weird here, find a better spot."
