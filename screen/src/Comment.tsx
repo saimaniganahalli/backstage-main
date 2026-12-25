@@ -2,11 +2,12 @@
 // conversation keeps its reply box, so it is always there and never covers the work.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Command, CornerDownLeft, Crop, MousePointerClick, Plus, Video } from 'lucide-react';
+import { Command, CornerDownLeft, Crop, MousePointerClick, Plus, Video, CircleAlert } from 'lucide-react';
 import { Autocomplete, Button, Input } from '../components/graphical';
 import { viewNow } from './device';
 import { called, type Pick } from './pick';
 import { Clip } from './Clip';
+import { Delete } from './Delete';
 import { any, guideWords, inWords } from './measure';
 import { tryPost } from './failure';
 import { fromFile, MOST, type Frame, type Shot } from './Snap';
@@ -23,6 +24,9 @@ const NOTE_CHARS = 5000;
 // Inside the box the corners follow it: its radius less its padding.
 const inner = 'calc(var(--radius-m) - var(--space-xs))';
 const tool = { height: 28, minHeight: 0, padding: '0 var(--space-xs)', fontSize: 'var(--size-s)', borderRadius: inner, gap: 'var(--space-xxs)' } as const;
+
+/** Said when Send is pressed with nothing typed. */
+const EMPTY = 'Say what to change, then send.';
 
 export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickChange, onPoint, onSent, shots, onShots, onSnap, snapFailed, clip, onClip, onRecord, filming, measured, onUnmeasure, draft, onDraftUsed, said, hintSlot }: {
   D: Feed | null; open: boolean; paired: boolean; onPair: () => void; pick: Pick | null; live: boolean; appPath: string | null;
@@ -141,12 +145,15 @@ export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickCh
   // The one hint that says what the footer is about to say again: the agent is busy and this will wait.
   const waits = !failure && !deaf && paired && !snapFailed && shots.length < MOST && busy && typed;
   const target = pick?.said || pick?.l;
+  // The line about what is being talked about is only for what the pictures and the box do not already show.
+  const aboutSomething = !!pick || !live || clip.length > 0 || any(measured) || shots.some(s => s.region);
 
   const send = async (e: FormEvent, now = false) => {
     e.preventDefault();
     // With no main note, the notes on the pictures say it, in the order they are numbered.
     const words = text.trim() || shots.map((s, i) => (s.note?.trim() ? `${i + 1}. ${s.note.trim()}` : '')).filter(Boolean).join(' ');
-    if (!words || blocked || going.current) return;
+    if (blocked || going.current) return;
+    if (!words) { setFailure(EMPTY); field.current?.focus(); return; }
     going.current = true; setSending(true);
     const sized = any(measured) ? { measure: { path: measured.path, view: measured.view, items: measured.items, guides: measured.guides } } : {};
     const spot = pick?.live ? { live: pick.live } : any(measured) ? { live: { path: measured.path } } : pick ? { pick: { sid: pick.sid, file: pick.file, layer: pick.layer } } : shots[0]?.path ? { live: { path: shots[0].path } } : live ? { live: { path: appPath || '/' } } : {};
@@ -174,7 +181,7 @@ export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickCh
                 onPaste={e => { if (attach(e.clipboardData.files)) e.preventDefault(); }}
                 onDragOver={e => e.preventDefault()}
                 onDrop={e => { e.preventDefault(); attach(e.dataTransfer.files); }}>
-                {(pick || !live || shots.length > 0 || clip.length > 0 || any(measured)) && (
+                {aboutSomething && (
                 <div className="about" id="about">
                     <span>About</span>
                     <b>{pick ? called(target) : any(measured) ? 'what you measured' : clip.length ? 'what you recorded' : shots.filter(s => s.region).length > 1 ? `the ${shots.filter(s => s.region).length} parts you snapped` : shots.some(s => s.region) ? 'the part you snapped' : 'the screen'}</b>
@@ -192,7 +199,7 @@ export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickCh
                     finished (answered, stopped or changed the screen) it goes: the log and the timeline already say how it ended. */}
                 <ul id="sent">
                   {(said ? [] : D?.notes || []).slice(-1).filter(n => n.state === 'held' || n.state === 'queued' || n.state === 'delivered').map((n, i) => (
-                    <li key={i}><span className="said">{n.req ? <b>REQ-{n.req} </b> : null}{n.text}</span><small>{[n.measured?.length && 'With what you measured', n.clip?.length && 'With a recording', n.images && n.images.length > 1 ? `With ${n.images.length} pictures` : n.image && 'With a picture', n.state === 'held' ? 'Waiting in the wings' : n.state === 'queued' ? (D!.idle && !D!.listening ? 'Kept until you next message the chat' : 'Sending') : n.state === 'delivered' ? i === 0 && 'The agent has it' : n.state === 'answered' ? 'The agent finished. Nothing on the screen changed' : n.state === 'stopped' ? 'Stopped before it finished' : 'The screen changed. Have a look'].filter(Boolean).join(' · ')}</small></li>
+                    <li key={i}><span className="said">{n.req ? <b>REQ-{n.req} </b> : null}{n.text}</span><small>{[n.measured?.length && 'With what you measured', n.clip?.length && 'With a recording', n.images && n.images.length > 1 ? `With ${n.images.length} pictures` : n.image && 'With a picture', n.state === 'held' ? 'Waiting in the wings' : n.state === 'queued' ? (D!.idle && !D!.listening ? 'Kept until you next message the chat' : 'Sending') : n.state === 'delivered' ? i === 0 && 'The agent has it' : n.state === 'answered' ? 'The agent finished. Nothing on the screen changed' : n.state === 'stopped' ? 'Stopped before it finished' : 'The screen changed. Have a look'].filter(Boolean).join(' · ')}</small>{(n.state === 'held' || n.state === 'queued') && <Delete what="this note" disabled={!paired} onDelete={async () => { const r = await tryPost('/note/delete', { sid: D!.sid, id: n.id }, { 'x-backstage-key': pairKey() }); if (!r.ok) setFailure(r.say); }} />}</li>
                   ))}
                 </ul>
                 <div className="field">
@@ -201,11 +208,12 @@ export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickCh
                   onValueChange={(next: string, details: { reason: string }) => { if (details.reason === 'item-press') choose(next); else { setText(next); setCaret(field.current?.selectionStart ?? next.length); } }}>
                 <div className="note-box">
                 <div className="note-mirror" ref={mirror} aria-hidden="true">{pieces.map((w, i) => (w.startsWith('/') && about.has(w.slice(1)) ? <mark key={i}>{w}</mark> : w))}{'\u200b'}</div>
-                <Autocomplete.Input id="text" ref={field as never} render={<textarea />} style={{ background: 'transparent', boxShadow: 'none', outline: 'none', resize: 'none', padding: 'var(--space-xxs) var(--space-xs)', minHeight: 0 }} maxLength={NOTE_CHARS} aria-label="Your note" placeholder="What needs fixing? Type / to pick a skill."
+                <Autocomplete.Input id="text" aria-invalid={failure === EMPTY || undefined} aria-describedby={failure === EMPTY ? 'empty' : 'hint'} ref={field as never} render={<textarea />} style={{ background: 'transparent', boxShadow: 'none', outline: 'none', resize: 'none', padding: 'var(--space-xxs) var(--space-xs)', minHeight: 0 }} maxLength={NOTE_CHARS} aria-label="Your note" placeholder={shots.length ? `What should change in ${shots.length > 1 ? 'these pictures' : 'this picture'}?` : 'What needs fixing? Type / to pick a skill.'}
                   onScroll={e => { if (mirror.current) mirror.current.scrollTop = e.currentTarget.scrollTop; }}
                   onSelect={e => setCaret((e.currentTarget as unknown as HTMLTextAreaElement).selectionStart ?? 0)}
                   onKeyDown={(e: React.KeyboardEvent<HTMLElement>) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); (e.currentTarget as HTMLElement & { form?: HTMLFormElement }).form?.requestSubmit(); } }} />
                 </div>
+                {failure === EMPTY && <p id="empty" role="alert"><CircleAlert size={14} aria-hidden="true" />{EMPTY}</p>}
                 <Autocomplete.Portal>
                   <Autocomplete.Positioner anchor={field} side="top" align="start" sideOffset={8} collisionPadding={12}>
                     <Autocomplete.Popup className="skill-pages" aria-label="Skills on this computer" ref={fit}>
@@ -245,7 +253,7 @@ export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickCh
                 </div>
                 </div>
                 {/* While the agent is busy the footer already says so, so the hint joins it there. */}
-                <span id="hint">{!(waits && hintSlot) && hint}</span>
+                <span id="hint">{!(waits && hintSlot) && failure !== EMPTY && hint}</span>
                 {waits && hintSlot && createPortal(hint, hintSlot)}
               </form>
     </div>

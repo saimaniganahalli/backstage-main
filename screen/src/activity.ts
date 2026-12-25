@@ -15,10 +15,26 @@ export type Event = {
   forks?: number[]; joins?: number[];
   /** Set on a line that stands for several folded away: how many. */
   fold?: number;
+  /** Your comment as it was sent: each note in it, with what it was about and its pictures. */
+  sent?: Sent[];
   /** Your comment, still waiting its turn. */
   waiting?: boolean;
 };
 const LANES = 4;
+
+/** One comment as you sent it: its words, what it was about and the pictures that went with it. */
+export type Sent = { text: string; where: string; pictures: string[] };
+type Part = NonNullable<Row['parts']>[number] | Row;
+const sentAs = (n: Part): Sent => {
+  const files = n.images?.length ? n.images.map(i => i.file) : n.image ? [n.image] : [];
+  const spot = n.spot && n.spot !== 'Whole screen' ? n.spot : n.images?.some(i => i.area) ? 'the part you marked' : n.spot ? 'whole screen' : '';
+  return { text: n.text, where: [(n as { screen?: string | null }).screen, spot].filter(Boolean).join(' · '), pictures: files.map(f => f.split('/').pop()!) };
+};
+/** A comment's row as the notes you sent: one, or each of those combined into it. */
+const sentIn = (r: Row): Sent[] => (r.type === 'note' ? (r.parts || [r]).map(sentAs) : []);
+/** The notes a request is made of. Found by number too: a comment that woke the chat is filed under the message that woke it. */
+export const notesOf = (rows: Row[] | undefined, q: Request): Sent[] =>
+  (rows || []).filter(r => r.id === q.id || (!!r.req && (r.req === q.n || !!q.ns?.includes(r.req)))).flatMap(sentIn);
 
 const CODE = /\.(tsx|jsx|ts|js|mjs|vue|svelte|astro|html|css|scss)$/i;
 const LOOKING = /(^|[;&|(]\s*|\bthen\s+|\bdo\s+)(cat|sed -n|head|tail|grep|rg|ls|find|awk|less|wc)\b/;
@@ -84,7 +100,7 @@ export function activity(D: Feed, q: Request, until: number): Event[] {
   const lastEdit = q.rows.reduce((last, r, i) => (r.type === 'edit' || r.type === 'change') && (r.files || []).some(f => CODE.test(f.rel) && !relTo(ws, f.rel).startsWith('.context/')) ? i : last, -1);
   const push = (e: Omit<Event, 'group' | 'lane' | 'actor' | 'chips'> & Partial<Pick<Event, 'lane' | 'actor' | 'chips' | 'group'>>) => out.push({ group, lane: 0, actor: 'Claude', chips: [], ...e });
 
-  push({ t: q.t, actor: 'You', verb: q.comment ? VERB.commented : VERB.asked, note: q.text, tone: 'you' });
+  push({ t: q.t, actor: 'You', verb: q.comment ? VERB.commented : VERB.asked, note: q.text, tone: 'you', sent: notesOf(D.rows, q) });
   // Rules that came with the chat, before anything was looked up.
   const loaded = (D.loaded || []).filter(x => x.t <= Math.max(q.t, rows[0]?.t || q.t));
   if (loaded.length) {
@@ -142,7 +158,7 @@ export function activity(D: Feed, q: Request, until: number): Event[] {
     if (index > lastEdit && lastEdit >= 0 && r.type === 'tool' && CHECKING.test(`${r.detail} ${r.label}`)) group = 'Check';
     const previous = out.at(-1)!;
     // A comment still waiting its turn has not reached the agent, so it is not yet something that was said to it.
-    if (r.type === 'note') { const tag = r.req ? ` REQ-${r.req}` : ''; push({ t: r.t, actor: 'You', verb: r.state === 'held' ? VERB.queued + (tag || ' a note') : (r.spot ? `gave a note on ${r.spot}` : VERB.commented) + (tag ? ` ·${tag}` : ''), note: r.text, tone: 'you', waiting: r.state === 'held' }); return; }
+    if (r.type === 'note') { const tag = r.req ? ` REQ-${r.req}` : ''; push({ t: r.t, actor: 'You', verb: r.state === 'held' ? VERB.queued + (tag || ' a note') : (r.spot ? `gave a note on ${r.spot}` : VERB.commented) + (tag ? ` ·${tag}` : ''), note: r.text, tone: 'you', waiting: r.state === 'held', sent: sentIn(r) }); return; }
     // Backstage's own doing: an edit sent back until the project's rules had been read.
     if (r.type === 'gate') {
       const chips: Chip[] = (r.docs || []).map(d => ({ kind: d.area, label: nameOf(d.name) }));

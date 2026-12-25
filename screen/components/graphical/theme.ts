@@ -913,6 +913,26 @@ export const theme: ThemeDocument = {
     ]
   },
   "componentTokens": {
+    "button:secondary:hover": {
+      "background": "neutral-4",
+      "borderColor": "neutral-4"
+    },
+    "button:ghost:hover": {
+      "background": "neutral-3",
+      "borderColor": "neutral-3"
+    },
+    "button:outline:hover": {
+      "background": "neutral-3",
+      "borderColor": "neutral-3"
+    },
+    "button:primary:hover": {
+      "background": "neutral-9",
+      "borderColor": "neutral-9"
+    },
+    "select:default:hover": {
+      "background": "neutral-4",
+      "borderColor": "neutral-4"
+    },
     "button:ghost:rest": {
       "paddingX": "l",
       "paddingTop": "s",

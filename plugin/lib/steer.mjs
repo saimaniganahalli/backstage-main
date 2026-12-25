@@ -263,6 +263,15 @@ export function createSteer({ p, S, session, addRow, save, readJSON, writeJSON, 
     diag('note_released', {});
     return true;
   }
+  // Delete: one the agent has not heard yet, whether it is waiting its turn or waiting for a quiet chat.
+  function remove(sid, id) {
+    const s = S.get(sid), n = s?.rows.find(r => r.type === 'note' && r.id === Number(id) && (r.state === 'held' || r.state === 'queued') && !r.deliveredAt);
+    if (!n) return false;
+    s.rows.splice(s.rows.indexOf(n), 1);
+    save(s); s.rev++; mark();
+    diag('note_deleted', {});
+    return true;
+  }
   // Reordering swaps places with the neighbour, or goes to the front.
   function move(sid, id, to) {
     const s = S.get(sid), list = s ? held(s) : [], i = list.findIndex(r => r.id === Number(id));
@@ -307,7 +316,7 @@ export function createSteer({ p, S, session, addRow, save, readJSON, writeJSON, 
     diag('notes_split', { n: rest.length + 1 });
     return true;
   }
-  const waiting = sid => { const s = S.get(sid); if (!s) return []; numbered(s); return held(s).map(n => ({ id: n.id, req: n.req, text: n.text, ...(n.hard ? { hard: true } : {}), picture: !!(n.parts || [n]).some(p => p.image), ...(n.parts ? { parts: n.parts.map(p => p.text) } : {}) })); };
+  const waiting = sid => { const s = S.get(sid); if (!s) return []; numbered(s); return held(s).map(n => ({ id: n.id, req: n.req, text: n.text, t: n.t, ...(n.hard ? { hard: true } : {}), picture: !!(n.parts || [n]).some(p => p.image), pictures: (n.parts || [n]).flatMap(q => (q.images?.length ? q.images.map(i => i.file) : q.image ? [q.image] : [])).map(f => path.basename(f)), ...(n.parts ? { parts: n.parts.map(p => p.text) } : {}) })); };
 
   // "Delivered" is the agent hearing it. "changed" means only that the picture differed afterwards, not
   // that the note was carried out: that is for the person to judge.
@@ -345,5 +354,5 @@ export function createSteer({ p, S, session, addRow, save, readJSON, writeJSON, 
   mark();
   // The comments waiting their turn become the ones to hand over, with or without anything listening.
   const next = sid => { const s = S.get(sid); if (!s || !releaseNext(s)) return false; save(s); s.rev++; mark(); return true; };
-  return { next, hook, brief, addNote, release, move, combine, split, waiting, numbered, onEdit, wait, wake, listening, wasDenied: id => denied.has(id), paired, pairStart, pairFinish, unpair, forget };
+  return { next, hook, brief, addNote, release, remove, move, combine, split, waiting, numbered, onEdit, wait, wake, listening, wasDenied: id => denied.has(id), paired, pairStart, pairFinish, unpair, forget };
 }

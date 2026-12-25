@@ -16,10 +16,12 @@ export type Row = {
   proof?: { box: { x: number; y: number; w: number; h: number }; before: Frame; after?: Frame; changed?: boolean; missed?: boolean; said?: 'fine' | 'again' };
   state?: string; stopped?: boolean; /** What Backstage or you said about a held edit. */ note?: string; deadline?: number; revert?: string | null; toolUseId?: string; agent?: string | null; agentType?: string | null; source?: string; spot?: string | null;
   /** On a line of Backstage's own: what it sent the agent to read before an edit, or let through unread. */
+  /** On a comment: the pictures sent with it, and the comments combined into it. */
+  image?: string | null; images?: { file: string; area?: string | null }[]; parts?: { text: string; screen?: string | null; spot?: string | null; image?: string | null; images?: { file: string; area?: string | null }[] }[];
   docs?: { area: 'contracts' | 'log' | 'design'; name: string }[]; through?: boolean;
 };
 export type Note = { id: number; req?: number; text: string; state: string; image?: string | null; images?: { file: string }[]; clip?: { file: string }[]; measured?: string[] };
-export type Waiting = { id: number; req?: number; text: string; picture: boolean; /** Read as hard to undo: it waits for the user's own Release now. */ hard?: boolean; /** The notes that were combined into this one, when any were. */ parts?: string[] };
+export type Waiting = { id: number; req?: number; text: string; picture: boolean; pictures?: string[]; /** When it was written. */ t?: number; /** Read as hard to undo: it waits for the user's own Release now. */ hard?: boolean; /** The notes that were combined into this one, when any were. */ parts?: string[] };
 export type Seen = { t: number; id: string };
 export type Helper = { id: string; type: string; task: string; call: string | null; start: number; end: number | null; report: string };
 export type Feed = {

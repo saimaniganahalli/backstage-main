@@ -1491,7 +1491,7 @@ const PREVIEW = process.env.BACKSTAGE_PREVIEW === '1', DEMO = process.env.BACKST
 // before any route sees it, so a new route cannot forget to ask. The hook's own calls and /pair are not
 // presses, and are not here. A name ending in "/" covers what follows it.
 const NEEDS_PAIR = new Set([
-  '/note', '/note/fine', '/note/again', '/note/stop', '/note/wake', '/note/release', '/note/move', '/note/combine', '/note/split',
+  '/note', '/note/fine', '/note/again', '/note/stop', '/note/wake', '/note/release', '/note/delete', '/note/move', '/note/combine', '/note/split',
   '/snap', '/record', '/hold/', '/app', '/app/start', '/design', '/design/judge', '/seen', '/kept', '/view', '/trail', '/version', '/usage',
   '/ship/target', '/ship/opinion', '/ship/refresh', '/ship/pr', '/ship/merge', '/erase', '/unpair',
 ]);
@@ -1692,6 +1692,12 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
       const done = u.pathname === '/note/release' ? steer.release(sid, b.id) : steer.move(sid, b.id, b.to);
       if (done) usage.hit(u.pathname === '/note/release' ? 'release' : 'move');
       return done ? json({ ok: true }) : json({ error: 'That request is no longer waiting.' }, 409);
+    }
+    // A comment the agent has not heard yet, thrown away on a press from a paired screen.
+    if (u.pathname === '/note/delete' && req.method === 'POST') {
+      if (!paired) return json({ error: 'not paired' }, 403);
+      const b = await body();
+      return steer.remove(String(b.sid || ''), b.id) ? json({ ok: true }) : json({ error: 'That one has already gone to the agent.' }, 409);
     }
     // Several waiting requests become one, on a press from a paired screen.
     if (u.pathname === '/note/combine' && req.method === 'POST') {
@@ -1944,6 +1950,12 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
     }
     if ((m = u.pathname.match(/^\/fonts\/((?:Geist|GeistMono)-Variable\.woff2)$/))) {
       res.writeHead(200, { 'content-type': 'font/woff2', 'cache-control': 'max-age=31536000, immutable' }); return res.end(fs.readFileSync(path.join(here, 'fonts', m[1])));
+    }
+    // A picture you sent with a comment, so the log can show it arrived.
+    if ((m = u.pathname.match(/^\/shots\/([^/]+)\/([\w.-]+\.(png|jpg|webp))$/))) {
+      const f = p('sessions', safeSid(decodeURIComponent(m[1])), 'shots', m[2]);
+      if (m[2].startsWith('..') || !inSessions(f) || !fs.existsSync(f)) return send(404, 'text/plain', 'no picture');
+      res.writeHead(200, { 'content-type': m[3] === 'jpg' ? 'image/jpeg' : `image/${m[3]}`, 'cache-control': 'max-age=86400, immutable' }); return res.end(fs.readFileSync(f));
     }
     if ((m = u.pathname.match(/^\/frames\/([^/]+)\/([\w.-]+\.webp\.json)$/))) {
       const f = p('sessions', safeSid(decodeURIComponent(m[1])), 'frames', m[2]);

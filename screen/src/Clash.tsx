@@ -2,6 +2,7 @@
 // had changed in it. Nothing here writes to it.
 import { useState } from 'react';
 import { Button, Dialog } from '../components/graphical';
+import { small } from './Bar';
 import { DialogHead } from './DialogHead';
 import type { Row } from './story';
 
@@ -11,7 +12,7 @@ export function Clash({ row }: { row: Row }) {
   return (
     <>
       <span id="conflict">{row.note}</span>
-      <Button id="showFile" onClick={() => setOpen(true)}>Show the file</Button>
+      <Button style={small} id="showFile" onClick={() => setOpen(true)}>Show the file</Button>
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Portal>
           <Dialog.Backdrop />

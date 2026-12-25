@@ -4,6 +4,9 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button, Checkbox, Popover } from '../components/graphical';
 import { dismissing } from './panel';
 import { Alert } from './Alert';
+import { Delete } from './Delete';
+import { Pictures } from './Pictures';
+import { worked } from '../../plugin/lib/turns.mjs';
 import { Step, Steps } from './Steps';
 import { standOf, type Feed, type Request } from './story';
 import { tryPost } from './failure';
@@ -14,9 +17,13 @@ export const tag = (n?: number) => (n ? `REQ-${n}` : '');
 export const tags = (q: { n?: number | null; ns?: number[] }) => {
   const ns = q.ns?.length ? q.ns : q.n ? [q.n] : [];
   if (ns.length < 3) return ns.map(tag).join(' and ');
+  // Four or more that do not run on from each other are counted, or the line is nothing but numbers.
+  if (ns.length > 3 && !ns.every((n, i) => !i || n === ns[i - 1] + 1)) return `${tag(ns[0])} and ${ns.length - 1} more`;
   return ns.every((n, i) => !i || n === ns[i - 1] + 1) ? `${tag(ns[0])} to ${tag(ns.at(-1))}` : `${ns.slice(0, -1).map(tag).join(', ')} and ${tag(ns.at(-1))}`;
 };
 const link = { height: 'auto', minHeight: 0, padding: 0, background: 'transparent', textDecoration: 'underline', fontSize: 'inherit' } as const;
+/** A wait or a duration in the words you would use. */
+const span = (ms: number) => (ms < 60000 ? 'under a minute' : ms < 3600000 ? `${Math.round(ms / 60000)} min` : `${Math.round(ms / 360000) / 10} h`);
 const square = { width: 28, height: 28, minHeight: 0, padding: 0 } as const;
 
 /** Whether this line is on screen. While it is, it says where every request and comment stands, so the box
@@ -48,6 +55,11 @@ export function Queue({ D, requests, open, paired, onToggle, onChoose, onChanged
   // Comments released into the work in progress, and ones still on their way there.
   const into = (current?.rows ?? []).filter(r => r.type === 'note' && r.req && r.deliveredAt).map(r => tag(r.req));
   const coming = (D.notes || []).filter(n => n.state === 'queued' && n.req).map(n => tag(n.req));
+
+  // The one thing that can be known about the wait is what has happened before: the middle one of the finished requests.
+  // It is an estimate and says so, and with fewer than three to go on it says nothing.
+  const took = requests.slice(0, -1).map(worked).filter(ms => ms > 0).slice(-20).sort((a, b) => a - b);
+  const usual = took.length >= 3 ? took[Math.floor(took.length / 2)] : null;
 
   const change = async (path: string, body: object) => {
     setProblem(null);
@@ -89,9 +101,11 @@ export function Queue({ D, requests, open, paired, onToggle, onChoose, onChanged
                 <Popover.Title>Queue <span className="count">({waiting.length})</span></Popover.Title>
                 {waiting.length > 1 && <Button variant="secondary" id="combine" style={{ height: 28, minHeight: 0, padding: '0 var(--space-s)', fontSize: 'var(--size-s)' }} disabled={!paired || chosen.length < 2} title={chosen.length < 2 ? 'Tick two or more to combine them' : undefined} onClick={async () => { await change('/note/combine', { ids: chosen }); setTicked([]); }}>{chosen.length > 1 ? `Combine ${chosen.length}` : 'Combine'}</Button>}
               </div>
+              {usual !== null && <p className="muted" id="usual">A request here usually takes about {span(usual)}.</p>}
               <Steps>
                 {waiting.map((w, i) => (
-                  <Step key={w.id} n={i + 1} data-req={w.req} title={<span className="ask"><b>{tag(w.req)}</b>{w.parts ? `\n${w.parts.map((words, k) => `${k + 1}. ${words}`).join('\n')}` : ` ${w.text}`}</span>} note={[w.parts ? `${w.parts.length} notes combined` : '', w.picture ? 'With a picture' : '', w.hard ? 'May be hard to undo, so it waits for you' : ''].filter(Boolean).join(' · ') || undefined}>
+                  <Step key={w.id} n={i + 1} data-req={w.req} title={<span className="ask"><b>{tag(w.req)}</b>{w.parts ? <span className="combined">{w.parts.map((words, k) => <span key={k}>{k + 1}. {words} </span>)}</span> : ` ${w.text}`}</span>} note={[w.parts ? `${w.parts.length} notes combined` : '', w.t ? `Waiting ${span(D.now - w.t)}` : '', w.hard ? 'May be hard to undo, so it waits for you' : ''].filter(Boolean).join(' · ') || undefined}>
+                    {!!w.pictures?.length && <Pictures sid={D.sid} names={w.pictures} />}
                     <span className="moves">
                       {waiting.length > 1 && (
                         <Checkbox.Row className="pick">
@@ -103,12 +117,13 @@ export function Queue({ D, requests, open, paired, onToggle, onChoose, onChanged
                       <Button variant="secondary" style={square} disabled={!paired || i === 0} aria-label={`Move ${tag(w.req)} up`} onClick={() => change('/note/move', { id: w.id, to: 'up' })}><ArrowUp size={14} aria-hidden="true" /></Button>
                       <Button variant="secondary" style={square} disabled={!paired || i === waiting.length - 1} aria-label={`Move ${tag(w.req)} down`} onClick={() => change('/note/move', { id: w.id, to: 'down' })}><ArrowDown size={14} aria-hidden="true" /></Button>
                       <Button variant="secondary" className="release" disabled={!paired} onClick={() => change('/note/release', { id: w.id })}>Release now</Button>
+                      <Delete what={tag(w.req)} disabled={!paired} onDelete={() => change('/note/delete', { id: w.id })} />
                     </span>
                   </Step>
                 ))}
               </Steps>
               {problem && <Alert tone="error" live>{problem}</Alert>}
-              <p className="muted">{waiting.length > 1 ? 'These go together, in this order, when the work in progress is finished.' : 'This goes when the work in progress is finished.'} Release now sends one in straight away.{waiting.length > 1 ? ' Tick two or more to combine them into one request.' : ''}{waiting.some(w => w.parts) ? ' A combined one can be taken apart again.' : ''}{waiting.some(w => w.hard) ? ' One that may be hard to undo goes only when you press Release now.' : ''}</p>
+              <p className="muted">{waiting.length > 1 ? 'These go together, in this order, when this work finishes.' : 'Goes when this work finishes.'}{waiting.some(w => w.hard) ? ' Hard-to-undo ones wait for Release now.' : ''}</p>
             </Popover.Popup>
           </Popover.Positioner>
         </Popover.Portal>

@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.2.0 (2026-12-25)
+
+### What changes
+
+- A paired screen can now delete a waiting comment before it reaches the agent.
+- If the agent has already received the comment, people see a message saying it has already gone.
+- A picture sent with a comment can now be shown in the log, so people can see it arrived.
+
+### Decided
+
+- Combined requests, long lists, popups, copy, the empty Send and waiting time (REQ-11, REQ-17 to REQ-19)
+- Combined. Agent calls: a numbered list in the log and the queue, each note with what it was about (On Home · …) and its pictures; a row for several numbers reads REQ-10 +5; a list of four or more that
+- List. Agent call: ten a page with Newer and older rows, two lines each, opening on the page with the one you are on. Reversible: PAGE in RequestSelect.tsx.
+- Popups: one rule gives every popup an edge and a shadow. Reversible: the last popup rule in screen.css.
+- Copy: the queue's four-sentence footnote is one; About the screen shows only when it says something; Note (optional). Supersedes the footnote's Release now and tick to combine sentences; the Combine b
+- Empty Send. Agent call: the reason sits directly under the box, and with a picture attached the box asks What should change in this picture?.
+- Waiting. Agent call: how long a comment has waited is known and shown; when it will start is not, so the queue says what a request here usually takes (the middle of the last finished ones, shown from 
+- Proof: keys, snap, timeline, walk pass with old checks moved to the new wording; typecheck; built screen. The usual-time line was not seen: the rehearsal has too few finished requests. Pictures: .cont
+- Touches: §1.4, §1.5, §1.7, §1.10. Not released (§6.1).
+- Dark hover states get lighter, a queued comment can be deleted, and sent pictures show (REQ-6, REQ-8, REQ-10)
+- Hover, measured in dark mode. Tinted buttons went from mid-brown to near black, plain ones changed by a few shades. Agent call: one step towards the text colour in both modes (secondary neutral-4, gho
+- Delete. A trash button in the queue and on the line under the note box, pressed twice; /note/delete needs a paired screen and refuses a comment the agent already has. Agent call: two presses, not a di
+
+### Asked for
+
+- If an image has been attached a small preview to reassure the user that the snapshot/screenshot they've attached has been successfully ingested for considerati…
+- <system_instruction> You are working inside Conductor, a Mac app that lets the user run many coding agents in parallel. Your work should take place in the /Use…
+- REQ-n when combined needs to be treated a certain way, can we look into this? Also, on the screenshot attached, I said "fix this" - fix what? I also attached a…
+- This is good, but let's make this even better. /emil-ui-research
+- Visual bug that needs fixing.
+- Another visual bug that needs fixing! let's /emil-ui-research
+
 ## 0.1.0 (2026-12-25)
 
 ### What changes

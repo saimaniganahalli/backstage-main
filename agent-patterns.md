@@ -9,8 +9,21 @@ The reasons are the agent's own account, summarised. Backstage rewrites this fil
 - Gives a plain progress report with time estimates and admits its own mistakes when asked. (seen 1 time)
 - Builds throwaway copies on separate ports to reproduce a flaky failure faster. (seen 1 time)
 - Records an unproven cause as likely rather than proven instead of spending more time on it. (seen 1 time)
+- Checks a layout fix by measuring a real drag at several widths and taking screenshots, not just running tests. (seen 1 time)
+- Reuses an existing component size from elsewhere in the product when changing a control. (seen 1 time)
 
 ## By request
+
+### 2026-12-25, Fix jumping layout while resizing panel
+
+- Asked: Dancing layouts /refine-prompt · Improve this as well.
+- Screens: /
+- Looked up before changing: design system, decision log
+- Looked for: It looked at saved screenshots of the jumping layout. It then searched the code for the panel width and the walk-through link, using terms like "Track usage", "panelW", "record-w", "aspect-ratio" and "doneNext".
+- Found: The card, panel and note box shifted up and down as the activity panel was dragged. Under Done there were two plain links that looked alike and were hard to tell apart.
+- Chose: It kept both columns at full height and kept the canvas at 16:10, centred in the card. It turned the walk-through link into a small tinted button, with "Track usage" as a plain button beside it.
+- Why: Fixed height and a centred canvas mean note positions are not affected and nothing moves up or down. The buttons use the same small size as "Show this moment" elsewhere in the log.
+- Did not check: It did not run the full test suite. It ran the four panel suites and a quick check. It also did not release the change.
 
 ### 2026-12-25, Explain progress and chase a flaky check
 
