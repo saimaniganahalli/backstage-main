@@ -1,7 +1,7 @@
 {
   "name": "aloi-backstage",
   "displayName": "Backstage",
-  "version": "0.0.72-m0.68",
+  "version": "0.0.73-m0.69",
   "description": "Watch a coding agent build UI. Captures a frame after each edit, joins it to the agent's narration, and serves a viewer on 127.0.0.1 only. M0 spike, log-only diagnostics.",
   "author": {
     "name": "Sai Maniganahalli"
