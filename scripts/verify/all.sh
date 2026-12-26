@@ -28,12 +28,13 @@ else echo "FAIL  built-screen-current  (rebuilt just now: commit plugin/lib/scre
 
 if [ "$1" != "quick" ]; then
   held() { # a suite whose port is taken would talk to someone else's daemon
-    port=$(grep -oE 'PORT = [0-9]+' "test/$1.mjs" | head -n 1 | grep -oE '[0-9]+')
+    port=$(grep -oE '(PORT = |sandbox\()[0-9]+' "test/$1.mjs" | head -n 1 | grep -oE '[0-9]+')
     [ -n "$port" ] && lsof -nP -t -iTCP:"$port" -sTCP:LISTEN 2>/dev/null | head -n 1
   }
   for t in any-project design-find hash-pages snap steer timeline jev jev-design models usage fab ui-sdk keys \
            resize-working walk trace sees private stand pictures proof ship devtools spread words error-line tokens start \
-           patch-auth patch-proxy patch-privacy patch-retain patch-feed patch-daemon patch-dialog terminal; do
+           patch-auth patch-proxy patch-privacy patch-retain patch-feed patch-daemon patch-dialog patch-states terminal \
+           guard-security-headers guard-local-only guard-labels guard-smoke; do
     pid=$(held "$t")
     # any-project runs from outside the repository, or a running preview makes it fail.
     # It clears its own ports before it starts.

@@ -632,7 +632,41 @@ export type ComponentTokens = {
   shadows?: Partial<Record<ColorMode, ComponentShadow[]>>;
   controlSize: SizeKey;
 };
+/** The theme's own name for a resolved value, and the value it gave. A later override no longer matches, so
+ *  it is written as it is. */
+export type NamedValues = Partial<
+  Record<NamedProperty, [token: string, value: string | number]>
+>;
+export type NamedProperty =
+  | 'background'
+  | 'foreground'
+  | 'borderColor'
+  | 'radius'
+  | 'paddingTop'
+  | 'paddingBottom'
+  | 'paddingX'
+  | 'paddingLeft'
+  | 'paddingRight'
+  | 'gap'
+  | 'fontFamily'
+  | 'fontSize'
+  | 'lineHeight'
+  | 'fontWeight';
+
+/** The same value, written so that its name can still be read off the page. */
+export function namedValue(
+  style: ComponentStyle,
+  property: NamedProperty,
+  css: string,
+): string {
+  const named = style.named?.[property];
+  return named && named[1] === style[property]
+    ? `var(${named[0]}, ${css})`
+    : css;
+}
+
 export type ComponentStyle = {
+  named?: NamedValues;
   background: string;
   backgroundImage?: string;
   /** Inset button lighting, painted separately so it cannot wash out the stroke. */
@@ -1445,7 +1479,7 @@ export function resolveTokenStyle(
       .map((layer) => layer.value)
       .join(', ') || 'none';
   const focus = `0 0 0 ${theme.border.l}px color-mix(in srgb, ${resolveColor(theme, mode, 'color-1-transparent')} 24%, transparent)`;
-  return {
+  const resolved: ComponentStyle = {
     background:
       backgroundOpacity === 100 || background === 'transparent'
         ? background
@@ -1520,6 +1554,32 @@ export function resolveTokenStyle(
         .filter((layer) => layer !== 'none')
         .join(', ') || 'none',
   };
+  const names: Record<NamedProperty, string | undefined> = {
+    // Thinned with opacity, it is no longer the colour the name stands for.
+    background: backgroundOpacity === 100 ? tokens.background : undefined,
+    foreground: tokens.foreground,
+    borderColor: tokens.borderColor,
+    radius: tokens.radius && `radius-${tokens.radius}`,
+    paddingTop: `space-${tokens.paddingTop}`,
+    paddingBottom: `space-${tokens.paddingBottom}`,
+    paddingX: `space-${tokens.paddingX}`,
+    paddingLeft: `space-${tokens.paddingLeft ?? tokens.paddingX}`,
+    paddingRight: `space-${tokens.paddingRight ?? tokens.paddingX}`,
+    gap: `space-${tokens.gap}`,
+    fontFamily: `font-${tokens.font}`,
+    fontSize: `size-${tokens.textSize}`,
+    lineHeight: `line-${tokens.lineHeight ?? tokens.textSize}`,
+    fontWeight: `weight-${tokens.font}-${tokens.weight}`,
+  };
+  resolved.named = Object.fromEntries(
+    Object.entries(names)
+      .filter(([, token]) => token && token !== 'none' && token !== 'inherit')
+      .map(([property, token]) => [
+        property,
+        [`--${token}`, resolved[property as NamedProperty]],
+      ]),
+  ) as NamedValues;
+  return resolved;
 }
 /** Omitted effects stay neutral; blur(0) would unnecessarily create a containing block. */
 export function componentEffectStyle(style: ComponentStyle): CSSProperties {
@@ -1547,22 +1607,31 @@ export function componentCssStyle(style: ComponentStyle): CSSProperties {
       '--button-bevel-inset': `${style.borderWidth}px`,
       '--button-bevel-radius': componentRadius(style, style.borderWidth),
     } as CSSProperties),
-    backgroundColor: style.background,
+    backgroundColor: namedValue(style, 'background', style.background),
     backgroundImage: style.backgroundImage,
-    color: style.foreground,
+    color: namedValue(style, 'foreground', style.foreground),
     borderWidth: 0,
     borderStyle: 'none',
-    borderRadius: componentRadius(style),
-    paddingTop: style.paddingTop,
-    paddingBottom: style.paddingBottom,
-    paddingLeft: style.paddingLeft ?? style.paddingX,
-    paddingRight: style.paddingRight ?? style.paddingX,
-    gap: style.gap,
+    borderRadius:
+      componentRadius(style) === `${style.radius}px`
+        ? namedValue(style, 'radius', `${style.radius}px`)
+        : componentRadius(style),
+    paddingTop: namedValue(style, 'paddingTop', `${style.paddingTop}px`),
+    paddingBottom: namedValue(style, 'paddingBottom', `${style.paddingBottom}px`),
+    paddingLeft:
+      style.paddingLeft === undefined
+        ? namedValue(style, 'paddingX', `${style.paddingX}px`)
+        : namedValue(style, 'paddingLeft', `${style.paddingLeft}px`),
+    paddingRight:
+      style.paddingRight === undefined
+        ? namedValue(style, 'paddingX', `${style.paddingX}px`)
+        : namedValue(style, 'paddingRight', `${style.paddingRight}px`),
+    gap: namedValue(style, 'gap', `${style.gap}px`),
     boxShadow: componentBoxShadow(style),
-    fontFamily: style.fontFamily,
-    fontSize: style.fontSize,
-    fontWeight: style.fontWeight,
-    lineHeight: `${style.lineHeight}px`,
+    fontFamily: namedValue(style, 'fontFamily', style.fontFamily),
+    fontSize: namedValue(style, 'fontSize', `${style.fontSize}px`),
+    fontWeight: namedValue(style, 'fontWeight', String(style.fontWeight)),
+    lineHeight: namedValue(style, 'lineHeight', `${style.lineHeight}px`),
     letterSpacing: `${style.letterSpacing ?? 0}em`,
     height: 'auto',
     minHeight: 0,

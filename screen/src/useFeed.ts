@@ -74,12 +74,16 @@ export function useFeed() {
   const forget = useCallback(() => { setD(null); setChosen(null); setFollow(true); newest.current = undefined; refresh(); }, [refresh]);
   // Look at one step and stay there.
   const goTo = useCallback((i: number) => { setFollow(false); setPosition(i); }, []);
-  const jumpToNow = useCallback(() => setFollow(true), []);
-
   const choose = (id: number) => {
     setChosen(id);
     setPosition(0);
     setFollow(requests.at(-1)?.id === id);
+  };
+  // "Now" is the newest request, wherever you were looking from, and then its latest step.
+  const jumpToNow = () => {
+    const last = requests.at(-1)?.id;
+    if (last !== undefined && last !== chosen) choose(last);
+    setFollow(true);
   };
 
   // After you send a comment, go to wherever the work happens next.

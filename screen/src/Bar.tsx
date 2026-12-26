@@ -10,12 +10,26 @@ import type { Feed } from './story';
 /** Buttons in the notice are the small size, so the card is one line high. */
 export const small = { height: 28, minHeight: 0, padding: '0 var(--space-s)', fontSize: 'var(--size-s)' };
 
-export function Bar({ D, held, until, offline, viewing, recording, onStop, unpaired, asked, onPair, onDecide, onBack }: {
-  D: Feed | null; held: boolean; /** When a held edit is undone if nobody answers. */ until?: number; /** Backstage cannot be reached. */ offline?: boolean; viewing: Viewing | null; recording: number | null; onStop: () => void; unpaired: boolean; asked: boolean; onPair: () => void; onDecide: (d: 'approve' | 'reject') => void; onBack: () => void;
+const runs = (D: Feed) => `Backstage is running this chat in the background${D.chat ? ', so it does not show in Conductor' : ''}.`;
+const StopRun = ({ sid, label = 'Stop it' }: { sid: Feed['sid']; label?: string }) => <Button style={small} id="stopRun" variant="secondary" onClick={() => post('/note/stop', { sid }, { 'x-backstage-key': pairKey() })}>{label}</Button>;
+const twice = (D: Feed) => `${runs(D)} You have also messaged it in Conductor, so two copies are running and neither sees what the other does.`;
+
+/** Under your app, beside where the work has got to: Backstage is running this chat itself, and how to stop it. */
+export function Ran({ D }: { D: Feed | null }) {
+  if (!D?.wake?.running || D.wake.twice) return null;
+  return (
+    <span className="ran" role="status" title={runs(D)}>
+      <span id="running" className="words">In the background<span className="sr">. {runs(D)}</span></span>
+      <StopRun sid={D.sid} />
+    </span>
+  );
+}
+
+export function Bar({ away, D, held, until, offline, viewing, recording, onStop, unpaired, asked, onPair, onDecide, onBack }: {
+  /** The card under your app is not showing. */ away?: boolean; D: Feed | null; held: boolean; /** When a held edit is undone if nobody answers. */ until?: number; /** Backstage cannot be reached. */ offline?: boolean; viewing: Viewing | null; recording: number | null; onStop: () => void; unpaired: boolean; asked: boolean; onPair: () => void; onDecide: (d: 'approve' | 'reject') => void; onBack: () => void;
 }) {
-  const kept = (D?.notes || []).filter(n => n.state === 'queued').length;
   const clash = clashIn(D?.rows);
-  const link = (sid: string) => <a className="link" href={`/s/${encodeURIComponent(sid)}`}>Show it</a>;
+  const link = (sid: string) => <a className="link" href={`/s/${encodeURIComponent(sid)}`}>Open chat</a>;
   // While you are recording, the way to stop comes first, and stays off your app so nothing on it is covered.
   const content = offline ? (
     <>
@@ -28,15 +42,16 @@ export function Bar({ D, held, until, offline, viewing, recording, onStop, unpai
       <span id="recBar">Recording · {recording} {recording === 1 ? 'moment' : 'moments'}. Use your app, then stop.</span>
       <Button style={small} id="stopRec" onClick={onStop}>Stop</Button>
     </>
-  ) : D?.wake?.running ? (
-    // Backstage is running this chat itself. Say so plainly: it is the only place that shows it, and the only place to stop it.
+  ) : D?.wake?.running && (D.wake.twice || away) ? (
+    // A background run is said under your app (Ran, below). Up here only when it needs you, or that is out of sight.
     <>
       <span className="pill-dot on" aria-hidden="true" />
-      <span id="running">
-        Backstage is running this chat in the background{D.chat ? ', so it does not show in Conductor' : ''}.
-        {D.wake.twice && ' You have also messaged it in Conductor: two copies of the chat are now running, and neither sees what the other does.'}
+      {/* One short line, so the header stays one row on a tablet. The rest is on hover, and read aloud. */}
+      <span id="running" title={D.wake.twice ? twice(D) : runs(D)}>
+        {D.wake.twice ? 'Two copies of this chat are running' : 'Running in the background'}
+        <span className="sr">. {D.wake.twice ? twice(D) : runs(D)}</span>
       </span>
-      <Button style={small} id="stopRun" variant="secondary" onClick={() => post('/note/stop', { sid: D.sid }, { 'x-backstage-key': pairKey() })}>Stop it</Button>
+      <StopRun sid={D.sid} label={D.wake.twice ? 'Stop Backstage’s copy' : undefined} />
     </>
   ) : held && unpaired ? (
     // Only a paired screen can answer, so offer that in place of two buttons that would be refused.
@@ -57,27 +72,18 @@ export function Bar({ D, held, until, offline, viewing, recording, onStop, unpai
   ) : viewing ? (
     <>
       <span>You are looking at v{viewing.n}, saved {when(viewing.savedAt)}.</span>
-      <Button style={small} id="back" variant="secondary" onClick={onBack}>Back to now</Button>
+      <Button style={small} id="back" variant="secondary" onClick={onBack}>Jump to now</Button>
     </>
   ) : unpaired && D?.sid ? (
     <>
       <span id="unpaired">{asked ? 'Pairing opened in your browser.' : 'You can watch from here. To give a note, snap or ship, pair this screen.'}</span>
       <Button style={small} id="pairBtn" variant={asked ? 'secondary' : undefined} onClick={onPair}>{asked ? 'Try again' : 'Pair this screen'}</Button>
     </>
-  ) : kept > 0 && D?.idle && D.listening === false ? (
-    // A comment parked on you: say so where it cannot be missed, with the way to hand it over.
-    <>
-      <span id="kept">
-        {D.wake?.running ? 'Backstage is starting this chat…'
-          : D.preview ? `${kept === 1 ? 'A note is' : `${kept} notes are`} waiting, and nothing here will pick ${kept === 1 ? 'it' : 'them'} up. This is a rehearsal, with no real chat behind it. Write notes for your chat in your own Backstage.`
-          : `${kept === 1 ? 'A note is' : `${kept} notes are`} waiting for this chat, which had gone quiet.${D.wake?.can ? '' : ` It gets ${kept === 1 ? 'it' : 'them'} with the next message you send it.`}`}
-      </span>
-      {D.wake?.can && !D.wake.running ? <Button style={small} id="wakeNow" onClick={() => post('/note/wake', { sid: D.sid }, { 'x-backstage-key': pairKey() })}>Run it now</Button>
-        : !D.wake?.can && D.chat && <a className="link" id="wakeBar" href={D.chat}>Open the chat</a>}
-    </>
   ) : D?.newer ? (
     <><span>You have a newer chat in this project.</span>{link(D.newer)}</>
   ) : null;
 
-  return <div className="bar-slot"><div className="bar" id="bar" role="status" hidden={!content}>{content}</div></div>;
+  // An edit waiting for your OK takes a row of its own under the header, so it never crowds Ship or the rest.
+  const row = held && !offline && recording === null;
+  return <div className={row ? 'bar-slot hold' : 'bar-slot'}><div className="bar" id="bar" role="status" hidden={!content}>{content}</div></div>;
 }

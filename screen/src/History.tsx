@@ -62,7 +62,7 @@ export function History({ D, open, paired, onToggle, onView }: { D: Feed | null;
   return (
     <>
       <Button id="histBtn" ref={button} variant="secondary" title="History" aria-expanded={open} onClick={() => onToggle(!open)}>
-        {!last ? 'Draft' : `v${last.n}`}{last && n > 0 && <span className="ship-state">edited</span>}
+        {!last ? 'Unsaved changes' : `v${last.n}`}{last && n > 0 && <span className="ship-state">edited</span>}
       </Button>
       <Popover.Root open={open} onOpenChange={(value, details) => { if (!value && details.reason === 'escape-key') onToggle(false); }}>
         <Popover.Portal>
@@ -73,7 +73,7 @@ export function History({ D, open, paired, onToggle, onView }: { D: Feed | null;
               {(n > 0 || !last) && <Button id="saveBtn" disabled={!paired || !n || saving} onClick={save}>{`Save as v${next}`}</Button>}
               {!paired && (n > 0 || !last) && <p className="muted">Pair this screen to change this.</p>}
               <ol>
-                {n > 0 && <Row id="now" title="Now, not saved" sub={changes(n) + (last ? ` since v${last.n}` : '')} version={{ frame: screen.draft.frame }} from={screen.draft.from} onClick={() => onView(null)} />}
+                {n > 0 && <Row id="now" title="Unsaved changes" sub={changes(n) + (last ? ` since v${last.n}` : '')} version={{ frame: screen.draft.frame }} from={screen.draft.from} onClick={() => onView(null)} />}
                 {screen.versions.slice().reverse().map(v => (
                   <Row key={v.n} id={v.n} title={`v${v.n}`} sub={`Saved ${when(v.savedAt)} · ${changes(v.changes)}`} version={v} from={v.from} onClick={() => onView(v)} />
                 ))}

@@ -41,9 +41,13 @@ function List({ items, onStep }: { items: Item[]; onStep: (i: number) => void })
 
 const icon = { size: 14, 'aria-hidden': true } as const;
 
-export function Record({ head, note, foot, next, D, q, steps, at, follow, working, onStep, onScreen }: { head?: ReactNode; /** A line under the header that stays in view. */ note?: ReactNode; foot?: ReactNode; /** Under Done in the log: what there is to do next. */ next?: ReactNode; D: Feed | null; q?: Request; steps: Step[]; at: number; follow: boolean; working: boolean; onStep: (i: number) => void; onScreen: (route: string) => void }) {
+export function Record({ screen, head, note, foot, next, D, q, steps, at, follow, working, onStep, onScreen }: { /** A window too small for both: the canvas is one more tab, and this says whether it is the one showing. */ screen?: { on: boolean; set: (on: boolean) => void }; head?: ReactNode; /** A line under the header that stays in view. */ note?: ReactNode; foot?: ReactNode; /** Under Done in the log: what there is to do next. */ next?: ReactNode; D: Feed | null; q?: Request; steps: Step[]; at: number; follow: boolean; working: boolean; onStep: (i: number) => void; onScreen: (route: string) => void }) {
   const [tab, setTab] = useState(() => localStorage.getItem('backstage-tab') || 'activity');
-  const choose = (value: string) => { setTab(value); localStorage.setItem('backstage-tab', value); };
+  const choose = (value: string) => {
+    screen?.set(value === 'screen');
+    if (value !== 'screen') { setTab(value); localStorage.setItem('backstage-tab', value); }
+  };
+  const shown = screen?.on ? 'screen' : tab;
   const seen = steps.slice(0, at + 1);
 
   const pi = seen.map(s => !!s.plan).lastIndexOf(true), progress = planProgress(steps, at);
@@ -69,16 +73,17 @@ export function Record({ head, note, foot, next, D, q, steps, at, follow, workin
 
   return (
     <aside className="record" id="record" aria-label="Activity and summary">
-      <Tabs.Root value={tab} onValueChange={(value: unknown) => choose(String(value))} className="record-tabs">
+      <Tabs.Root value={shown} onValueChange={(value: unknown) => choose(String(value))} className="record-tabs">
         <div className="record-head">
           {head}
           <Tabs.List aria-label="What to show">
+            {screen && <Tabs.Tab value="screen" id="tabScreen">Screen</Tabs.Tab>}
             <Tabs.Tab value="activity" id="tabActivity">Activity</Tabs.Tab>
             <Tabs.Tab value="summary" id="tabSummary">Summary</Tabs.Tab>
           </Tabs.List>
         </div>
         {note}
-      {tab === 'activity' ? (
+      {shown === 'screen' ? null : shown === 'activity' ? (
         D && q ? <Activity D={D} q={q} steps={steps} at={at} follow={follow} working={working} onStep={onStep} onScreen={onScreen} next={next} /> : <div className="none" id="none"><Info size={18} aria-hidden="true" /><span>Nothing has been asked in this chat yet. Ask Claude for a change and it shows here as it happens.</span></div>
       ) : (
       <ScrollArea.Root className="record-scroll">

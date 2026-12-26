@@ -153,6 +153,13 @@ try {
   const gone = await send('delete me'), before = (await line()).length;
   check((await post('/note/delete', { sid: 'chat-a', id: gone.j.id })).status === 403 && (await line()).length === before, 'deleting is refused from a browser that is not paired');
   check((await act('/note/delete', { id: gone.j.id })).status === 200 && (await line()).length === before - 1 && !(await line()).some(q => q.text === 'delete me') && (await act('/note/delete', { id: gone.j.id })).status === 409, 'a waiting comment is deleted, once');
+  // A waiting comment's words can be changed, from a paired screen only; a combined one is taken apart first.
+  const fix = await send('edit me'), kept = fix.j.req;
+  check((await post('/note/edit', { sid: 'chat-a', id: fix.j.id, text: 'sneaked in' })).status === 403 && (await line()).some(q => q.text === 'edit me'), 'editing is refused from a browser that is not paired');
+  check((await act('/note/edit', { id: fix.j.id, text: '  edited words  ' })).status === 200 && (await line()).some(q => q.text === 'edited words' && q.req === kept) && (await act('/note/edit', { id: fix.j.id, text: ' ' })).status === 400, 'a waiting comment takes new words and keeps its number, and cannot be left empty', JSON.stringify(await line()));
+  check((await act('/note/edit', { id: (await line())[0].id, text: 'one for three' })).status === 409 && (await line())[0].parts?.length === 3, 'a combined request is not rewritten');
+  await act('/note/delete', { id: fix.j.id });
+  check((await act('/note/edit', { id: fix.j.id, text: 'too late' })).status === 409, 'one that has left the queue cannot be edited');
   // A combined request can be taken apart again: each note comes back with its own number, in the same place.
   const whole = (await line())[0];
   check((await post('/note/split', { sid: 'chat-a', id: whole.id })).status === 403 && (await line())[0].parts?.length === 3, 'taking apart is refused from a browser that is not paired');

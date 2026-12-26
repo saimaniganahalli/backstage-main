@@ -4,6 +4,7 @@ import { Models } from './Models';
 import { notesOf } from './activity';
 import { More } from './More';
 import { Privacy } from './Privacy';
+import { Shield } from './Shield';
 import { costOf, showed, today } from './spend';
 import { pairAt, standOf } from './story';
 import { SpreadNote, spreadOf } from './Spread';
@@ -12,7 +13,9 @@ import { mentioned } from './pages';
 import { GitBranch } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/graphical';
-import { Bar } from './Bar';
+import { sentIn } from './activity';
+import { ChatPictures } from './Pictures';
+import { Bar, Ran } from './Bar';
 import { tryPost } from './failure';
 import { say } from './Update';
 import { useGitHub } from './GitHub';
@@ -41,6 +44,17 @@ import { COPY_PAGE_EVENT, SHORTCUTS, isCopyPage, shortcutFor, spoken, written } 
 const PANEL_MIN = 320;
 /** How much shorter than its room the canvas card may be before the layout stops matching the two columns' heights. */
 
+const SINGLE = '(max-width: 760px), (max-width: 1000px) and (max-height: 999px)';
+function useMedia(query: string) {
+  const [on, setOn] = useState(() => matchMedia(query).matches);
+  useEffect(() => {
+    const m = matchMedia(query), say = () => setOn(m.matches);
+    m.addEventListener('change', say);
+    return () => m.removeEventListener('change', say);
+  }, [query]);
+  return on;
+}
+
 export function App() {
   const feed = useFeed();
   const { D, offline, requests, steps, at } = feed;
@@ -58,10 +72,12 @@ export function App() {
   // The list of keys, opened with "?".
   const [help, setHelp] = useState(false);
   const [privacy, setPrivacy] = useState(false);
+  // Focus goes back to whichever of the name menu and the shield opened the Privacy box.
+  const privacyBack = useRef<HTMLButtonElement | null>(null);
   const whenFull = useRef(() => {});
   // Words from a token (or all you tried) waiting to go into the comment box.
   const [draft, setDraft] = useState<string | null>(null);
-  const [panel, setPanel] = useState<'comment' | 'history' | 'ship' | 'queue' | 'app' | 'design' | 'agents' | 'models' | null>(null);
+  const [panel, setPanel] = useState<'comment' | 'history' | 'ship' | 'queue' | 'app' | 'design' | 'agents' | 'models' | 'privacy' | null>(null);
   // Opening one of the panels is counted (usage.mjs); closing it is not.
   useEffect(() => { const named = ({ history: 'history', ship: 'ship', queue: 'queue', app: 'connect', design: 'design', agents: 'agents', models: 'models' } as const)[panel as 'history']; if (named) track(named); }, [panel]);
   // Anything that sends you to the comment box brings the activity panel, where it lives, back into view.
@@ -210,6 +226,11 @@ export function App() {
   // The canvas keeps the shape of a screen, so its card is often shorter than the room it has. The activity panel
   // takes the card's height, so the two columns start and end on the same lines.
   const stage = useRef<HTMLDivElement>(null);
+  // Too narrow or too short for both: one at a time, the screen or what was done to it.
+  const single = useMedia(SINGLE);
+  const [onCanvas, setOnCanvas] = useState(true);
+  // Anything that points at the screen brings the screen up.
+  const see = () => setOnCanvas(true);
   // How wide you made the activity panel with the bar between the two columns. Null is the default width.
   const [panelW, setPanelW] = useState<number | null>(() => { try { const n = Number(localStorage.getItem('backstage.panel')); return n >= PANEL_MIN ? n : null; } catch { return null; } });
   // The panel's and the stage's widths as drawn, for the splitter.
@@ -309,9 +330,9 @@ export function App() {
         hintRef={setHintSlot} onChoose={id => { setPick(null); setShots([]); setViewing(null); feed.choose(id); }}>
       <Comment D={D} hintSlot={hintSlot} said={queueShows(D, requests)} open={panel === 'comment'} paired={!!pairing.paired} onPair={pairing.pair} pick={pick} live={live} appPath={app.path}
         onPickChange={setPick}
-        onPoint={() => { track('spotlight'); setWalkAt(null); closeComment(); app.startPicking(true); }}
-        shots={shots} onShots={next => { setSnapFailed(false); setShots(next.slice(0, MOST)); }} onSnap={startSnap} snapFailed={snapFailed}
-        clip={clip} onClip={setClip} onRecord={startRecording} filming={filming}
+        onPoint={() => { see(); track('spotlight'); setWalkAt(null); closeComment(); app.startPicking(true); }}
+        shots={shots} onShots={next => { setSnapFailed(false); setShots(next.slice(0, MOST)); }} onSnap={(...a) => { see(); return startSnap(...a); }} snapFailed={snapFailed}
+        clip={clip} onClip={setClip} onRecord={(...a) => { see(); return startRecording(...a); }} filming={filming}
         measured={app.measured} onUnmeasure={() => app.measureSay({ clear: true })}
         draft={draft} onDraftUsed={() => setDraft(null)}
         onSent={() => { setViewing(null); app.measure(false); feed.takeNext(); }} />
@@ -357,11 +378,13 @@ export function App() {
       />
     </div>
   );
+  const sentPictures = (D?.rows || []).flatMap(sentIn).flatMap(n => n.pictures.map(name => ({ name, words: n.text })));
   return (
+    <ChatPictures.Provider value={sentPictures}>
     <div className="screen">
       <header className="top">
         {/* The name is the menu for what is about Backstage itself; the right side is for the work. */}
-        <More name={D?.preview ? 'Backstage rehearsal' : 'Backstage'} anchor={more} onModels={openModels} onUsage={() => track('usage')} onKeys={() => setHelp(true)} onPrivacy={() => { setPick(null); setPanel(null); setPrivacy(true); }} />
+        <More name={D?.preview ? 'Backstage rehearsal' : 'Backstage'} anchor={more} onModels={openModels} onUsage={() => track('usage')} onKeys={() => setHelp(true)} onPrivacy={() => { setPick(null); setPanel(null); privacyBack.current = more.current; setPrivacy(true); }} />
         {/* Where you are, read left to right as a path: Backstage / the project, then its branch. */}
         <span className="proj" id="proj">
           {D?.ws && <span className="sep" aria-hidden="true">/</span>}
@@ -374,9 +397,12 @@ export function App() {
           {D?.sid && <Design D={D} open={panel === 'design'} paired={!!pairing.paired}
             onToggle={open => { setPick(null); setPanel(open ? 'design' : null); }} onChanged={() => feed.refresh()} found={app.designFound} all={app.designAll} />}
         </span>
-        {expanded && request}
-        <Bar D={D} held={!!held} until={held?.deadline} offline={offline} viewing={viewing} recording={app.recording} onStop={endRecording} unpaired={pairing.paired === false} asked={pairing.asked} onPair={pairing.pair} onDecide={decide} onBack={toNow} />
+        {expanded && !single && request}
+        <Bar away={single && !onCanvas} D={D} held={!!held} until={held?.deadline} offline={offline} viewing={viewing} recording={app.recording} onStop={endRecording} unpaired={pairing.paired === false} asked={pairing.asked} onPair={pairing.pair} onDecide={decide} onBack={toNow} />
         <span className="right">
+          {/* Opened by hovering too, so it leaves your pinned spot and your draft as they are. */}
+          <Shield sid={D?.sid} open={panel === 'privacy'} onToggle={open => setPanel(now => open ? 'privacy' : now === 'privacy' ? null : now)}
+            onMore={from => { setPanel(null); privacyBack.current = from; setPrivacy(true); }} />
           {/* Quietest to loudest: who is working, then Ship. */}
           <Models open={panel === 'models'} anchor={more} onToggle={open => { setPick(null); setPanel(open ? 'models' : null); }} />
           {/* What every agent is doing. The comment box has its own place, at the foot of the activity panel. */}
@@ -385,10 +411,11 @@ export function App() {
           <Ship D={D} hub={hub} open={panel === 'ship'} quiet={panel !== null} onToggle={open => { setPick(null); setPanel(open ? 'ship' : null); }} />
         </span>
       </header>
-      <div className={expanded ? 'stage expanded' : 'stage'} ref={stage} style={panelW ? { ['--record-w' as string]: panelW + 'px' } : undefined}>
+      <div className={single ? `stage single ${onCanvas ? 'on-canvas' : 'on-log'}` : expanded ? 'stage expanded' : 'stage'} ref={stage} style={panelW ? { ['--record-w' as string]: panelW + 'px' } : undefined}>
         <Canvas app={app} steps={steps} at={at} sid={D?.sid} onConnect={() => { setPick(null); setPanel('app'); }} paired={!!pairing.paired} problem={D?.problem} until={nextRequest?.t} seen={D?.seen || []}
           live={live} canShowApp={feed.latest || untouched} viewing={viewing} pick={pick}
           address={address} named={named}
+          older={shown && !feed.latest && !viewing ? { tag: tags(shown), onNow: () => { see(); toNow(); } } : undefined}
           onMode={showMode} onStep={toStep} onNewPicture={() => setPick(null)} snapping={snapping} onSnap={endSnap} shots={shots} onDraft={words => { setDraft(words); setPanel('comment'); }}
           compare={viewing ? null : other ? { before: other.before, after: other.after, box: other.box, whole: true } : pairAt(requests.find(x => x.id === feed.chosen), D?.rows || [], steps, at)}
           walk={walking ? { at: walkAt, stops, name: shown?.n ? tags(shown) : '', quick: walkQuick, onTo: n => walkTo(n), onLeave: leaveWalk } : null}
@@ -397,20 +424,22 @@ export function App() {
           onAsk={taken => { if (taken) setShots(list => [...list, taken].slice(0, MOST)); setPanel('comment'); }}
           onPick={next => { feed.goTo(at); setPick(next); setPanel('comment'); }}>
           <Status step={step} offline={offline} working={working && at === steps.length - 1} stand={stand} quietFor={D && lastAt ? D.now - lastAt : 0} />
+          {!(single && !onCanvas) && <Ran D={D} />}
           {cost && <Cost {...cost} />}
         </Canvas>
         <Splitter width={panelW ?? drawn.record} min={PANEL_MIN} max={Math.max(PANEL_MIN, Math.min(720, Math.round(drawn.stage * 0.6)))}
-          hidden={expanded} measure={() => Math.round(document.querySelector('.record')?.getBoundingClientRect().width || 360)} onWidth={widen} onToggle={() => setExpanded(!expanded)} />
-        <Record head={!expanded && request} note={spread && <SpreadNote spread={spread} open={elsewhere} onOpen={openElsewhere} />} foot={foot} next={walking ? undefined : <>{shown && D && <Proofs rows={D.rows || []} q={shown} sid={D.sid} />}{doneNext}</>} D={D} q={requests.find(x => x.id === feed.chosen)} steps={steps} at={at} follow={feed.follow} onStep={toStep}
+          hidden={expanded && !single} measure={() => Math.round(document.querySelector('.record')?.getBoundingClientRect().width || 360)} onWidth={widen} onToggle={() => setExpanded(!expanded)} />
+        <Record screen={single ? { on: onCanvas, set: setOnCanvas } : undefined} head={(single || !expanded) && request} note={spread && <SpreadNote spread={spread} open={elsewhere} onOpen={openElsewhere} />} foot={foot} next={walking ? undefined : <>{shown && D && <Proofs rows={D.rows || []} q={shown} sid={D.sid} />}{doneNext}</>} D={D} q={requests.find(x => x.id === feed.chosen)} steps={steps} at={at} follow={feed.follow} onStep={n => { see(); toStep(n); }}
           working={working}
-          onScreen={route => { setViewing(null); setWantLive(true); feed.jumpToNow(); app.open(route); }} />
+          onScreen={route => { see(); setViewing(null); setWantLive(true); feed.jumpToNow(); app.open(route); }} />
       </div>
       <Player steps={steps} at={at} walk={walking ? walkAt : null} follow={feed.follow} latest={feed.latest} idle={D?.idle}
         moments={moments} onMoments={() => { track('timeline'); flipMoments(); }}
-        onPlay={() => { track('timeline'); playWalk(); }} onStep={n => { track('timeline'); toStep(n); }} onWalk={n => { if (!walking) track('timeline'); startWalk(n); }} onNow={toNow} />
+        onPlay={() => { see(); track('timeline'); playWalk(); }} onStep={n => { see(); track('timeline'); toStep(n); }} onWalk={n => { see(); if (!walking) track('timeline'); startWalk(n); }} onNow={() => { see(); toNow(); }} />
       <Keys open={help} onOpenChange={setHelp} />
-      <Privacy open={privacy} onOpenChange={setPrivacy} sid={D?.sid} paired={!!pairing.paired} onPair={pairing.pair} back={more}
+      <Privacy open={privacy} onOpenChange={setPrivacy} sid={D?.sid} paired={!!pairing.paired} onPair={pairing.pair} back={privacyBack}
         onErased={feed.forget} onUnpaired={pairing.check} />
     </div>
+    </ChatPictures.Provider>
   );
 }

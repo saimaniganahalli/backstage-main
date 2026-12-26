@@ -109,7 +109,10 @@ try {
   if (shots) await v.screenshot({ path: path.join(shots, 'ship-1.png') });
   const sent = fs.readFileSync(path.join(root, 'sent-to-claude'), 'utf8');
   check(sent.includes('name="phone"') && !sent.includes('API_KEY') && !sent.includes('Phone is optional'), 'only the product code is sent: no secrets, no notes', sent.slice(0, 200));
+  await v.keyboard.press('Escape'); await sleep(300);
+  check(!(await v.$('#shipFiles')) && !!(await v.$('#ship')), 'Escape closes the list of files first, and leaves Ship open');
   await v.keyboard.press('Escape');
+  await v.waitForSelector('#ship', { state: 'detached', timeout: 20000 });
   await v.waitForSelector('#shipState', { timeout: 20000 });
   check((await v.textContent('#shipBtn')) === 'Ship2 files' && !(await v.$('#shipNews')), 'closed, the Ship button says what is waiting to be shipped', await v.textContent('#shipBtn'));
   check((await v.textContent('#branch')) === 'main' && (await (await fetch(url('/api/feed?s=ship-chat&pin=1'))).json()).branch === 'main', 'the screen says which workspace this is: the folder and the branch it is on', await v.textContent('#proj'));
@@ -144,6 +147,7 @@ try {
   await v.waitForSelector('#mergeBtn:not([disabled])', { timeout: 20000 });
   await v.click('#mergeBtn');
   check((await v.textContent('#publishes')).includes('Deploy to GitHub Pages') && (await v.textContent('#confirmMerge')) === 'Merge and publish' && state().prs[0].state === 'OPEN', 'one confirm first, saying it publishes');
+  check((await v.textContent('#mergeNotes')).includes('Phone is optional'), 'and showing the release notes it is about to publish', await v.textContent('#mergeNotes'));
   if (shots) await v.screenshot({ path: path.join(shots, 'ship-2.png') });
   await v.click('#confirmMerge'); await v.waitForSelector('#shipDone', { timeout: 30000 });
   const shipped = await v.innerText('#ship');
@@ -196,6 +200,13 @@ try {
   if (shots) await v.screenshot({ path: path.join(shots, 'ship-3.png') });
   await v.keyboard.press('Escape'); await lookNow(); await sleep(1500);
   check(!(await v.$('#shipNews')), 'and says it once');
+  // With changes of your own on the go, "See what changed" still lists what was merged.
+  onGitHub(s => { s.runs = [{ ...s.runs[0], url: 'https://example.test/runs/2' }]; });
+  put('app/page.tsx', 'export default () => <main><h1>Shop</h1></main>;\n');
+  await lookNow(); await v.waitForSelector('#shipNews', { timeout: 20000 });
+  await v.click('#seeNews'); await v.waitForSelector('#createBtn', { timeout: 30000 });
+  check(await v.isVisible('#recent'), 'with changes of your own, "See what changed" still lists the merges');
+  await v.keyboard.press('Escape'); git(ws, 'checkout', '-q', '--', 'app/page.tsx'); onGitHub(s => { s.runs = []; });
   // A squashed merge leaves the branch's commits looking unmerged.
   put('app/page.tsx', 'export default () => <main><h1>Shop</h1><input name="email"/><input name="phone"/><input name="city"/><input name="postcode"/></main>;\n');
   await post({ title: 'Ask for a postcode', version: '1.5.0', exclude: ['.env.local'] });
@@ -319,6 +330,27 @@ try {
   const gone = fs.readFileSync(path.join(home, 'outbound.jsonl'), 'utf8'), lines = gone.split('\n').filter(Boolean).map(l => JSON.parse(l));
   check(['ship pr', 'ship merge', 'ship refresh'].every(k => lines.some(l => l.kind === k && l.destination === 'github' && l.outcome === 'done')), 'each thing Ship sends to GitHub is listed as having left', [...new Set(lines.map(l => l.kind + ' ' + l.outcome))].join(', '));
   check(!/Shout|Save my work/.test(gone), 'without the title or the words');
+  // A merge that releases nothing says "Merged", not "Released"; with no notes written, it says so.
+  git(ws, 'switch', '-q', '-c', 'tidy');
+  await aim({ remote: 'origin', stop: 'pr' });
+  put('app/tidy.tsx', 'export default () => <p>Tidy</p>;\n');
+  const small = await post({ title: 'Tidy a page', body: '', exclude: ['.env.local'] });
+  await v.keyboard.press('Escape'); await sleep(500); await v.click('#shipBtn');
+  await v.waitForSelector('#mergeBtn:not([disabled])', { timeout: 30000 }); await v.click('#mergeBtn');
+  check(small.ok && (await v.textContent('#mergeNotes')) === 'No release notes', 'a merge with no notes says so before you confirm', JSON.stringify(small));
+  await v.click('#confirmMerge'); await v.waitForSelector('#shipDone', { timeout: 30000 });
+  check((await v.textContent('#shipBtn')) === 'Merged', 'and one that releases nothing reads "Merged"', await v.textContent('#shipBtn'));
+  // What git itself said is kept apart from the sentence for you.
+  git(ws, 'switch', '-q', '-c', 'nowhere-to-go'); put('app/lost.tsx', 'export default () => <p>Lost</p>;\n');
+  await aim({ remote: 'origin', stop: 'pr' });
+  git(ws, 'remote', 'set-url', '--push', 'origin', path.join(root, 'no-such.git'));
+  const stuck = await post({ title: 'Lost', exclude: ['.env.local'] });
+  check(/Ask the agent/.test(stuck.error || '') && !/fatal|no-such/.test(stuck.error) && /git push/.test(stuck.detail || ''), 'a git failure says what to do, with git\'s own words apart', JSON.stringify(stuck));
+  // Every sentence Ship refuses with says what to do next.
+  const refusals = fs.readFileSync(path.join(plugin, 'lib/ship.mjs'), 'utf8').split('\n').filter(l => /new Plain\(|const what = err|^\s+[?:] (signIn \? )?['`]/.test(l))
+    .flatMap(l => (l.match(/'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g) || []).map(t => t.slice(1, -1))).filter(t => t.length > 25 && !t.startsWith('${name} ${args'));
+  const dead = refusals.filter(s => !/\b(Install|Run|Add|Check|Ask|Finish|Give|Use|Take|Pick|Try|Reopen|Open|Choose|Ship or undo|run gh)\b/.test(s));
+  check(refusals.length >= 15 && !dead.length, 'every refusal ends with a next step', dead.join(' | ') || String(refusals.length));
   check(errors.length === 0, 'no errors on the page', errors.join(' | '));
 } catch (e) {
   check(false, 'run', e.stack);

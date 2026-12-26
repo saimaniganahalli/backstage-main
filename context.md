@@ -23,8 +23,8 @@ Backstage is a Claude Code plugin that shows what the agent is doing on screen, 
 
 | | |
 |---|---|
-| Working on | Making setup from a terminal one command: released in 0.0.71-m0.67. |
-| Last release | 0.0.71-m0.67 (2026-12-26). |
+| Working on | Nothing under way. 0.0.72-m0.68 is released; the open items are below. |
+| Last release | 0.0.72-m0.68 (2026-12-26). |
 | Built, not released | "Try it" (2026-12-22). Its code is **not in this repository**: it is uncommitted in `~/conductor/workspaces/backstage-m0/conakry` (O-30). |
 | Where else to look | `roadmap.md` (order of work), `backlog.md` (gaps), `RELEASE.md` (releasing), `screen/DESIGN.md` (screen patterns). |
 
@@ -36,6 +36,7 @@ Undecided, and waiting on the user. Move an item into the log below once it's se
 
 | # | Question | Raised | Notes |
 |---|---|---|---|
+| O-35 | Move Backstage's repository out of iCloud Drive? | 2026-12-26 | The polish PRD asks for `~/backstage-m0` to be the one true copy and says to ask before moving anything. Nothing was moved: the Conductor workspaces in this repository keep their git data inside the iCloud copy (`…/CloudDocs/ALOI Space/Development/backstage-main`), so moving or archiving it breaks them. Options: (a) after 0.0.72 ships, point Conductor at a fresh clone outside iCloud, make new workspaces there, and archive the iCloud copy once the old ones are closed (my pick); (b) leave it. |
 | O-34 | Is one permission prompt per chat for note pictures acceptable? | 2026-12-25 | Pictures on a note are now kept in Backstage's own folder, outside the project. Claude Code asks before reading a file there (checked with a real model in manual and accept-edits modes); quiet chats Backstage runs are given the folder, so they do not ask. Options: (a) keep it, one prompt per chat (my pick); (b) keep pictures in the project under `.backstage/`, private (the PRD's fallback); (c) Backstage's hook allows reading its own pictures folder, which widens a permission and needs your word. |
 | O-33 | Go with the patch PRD's recommended defaults for its six open calls? | 2026-12-25 | Built that way. Trails off everywhere until turned on; pictures and the patterns file in Backstage's folder; reads stay open to unpaired screens; checkbox, radio and select state kept in page copies; age by file time; old project files left until you erase them. |
 | O-31 | Ratify or strike the Draft clauses in `contracts.md`, Article 7 (§7.1, §7.3 to §7.7) and the `screen/DESIGN.md` half of §1.4? | 2026-12-25 | §7.2 was merged into §1.4 in the clean-up. Each stays Draft until you say. |
@@ -56,14 +57,82 @@ Undecided, and waiting on the user. Move an item into the log below once it's se
 | O-12 | K-3: cure or leave the 11 plain buttons and 1 plain slider in the screen (§1.4)? | 2026-12-15 | Text-like controls in the log, the timeline and the sync chip; the system has `Button` and `Slider`. |
 | O-13 | K-4: make `text-wrap: pretty` the default for the screen (§1.6)? | 2026-12-15 | Set in 20 rules today, not as a default. One line cures it and changes how every wrapped line breaks. |
 | O-6 | Is "a change you can see, on the page you asked about" what you mean by a key moment? | 2026-12-14 | Built that way. Other readings Sai may have meant: one moment per request (only the end result), or only changes inside the area the comment marked. Either is a small change in `screen/src/story.ts` (`visible`). |
-| O-7 | Which of the 16 gaps in `backlog.md` go first? | 2026-12-14 | The state inventory Sai asked for. Nothing in it is fixed yet. |
-| O-3 | The queue button can read "Up next:" with nothing after it. Fix it? | 2026-12-13 | Seen in Sai's screenshot of 2026-12-13. `Queue.tsx` prints `tag(waiting[0].req)`, which is empty when a waiting comment has no request number yet. Not reproduced in the demo, where it read "Up next: REQ-13". Left alone: outside the layout request. |
 
 ---
 
 ## 2026-12-26
 
-**Working on:** making setup from a terminal one command.
+**Working on:** making setup from a terminal one command, then the screen on an iPad.
+
+### Released as 0.0.72-m0.68: the polish PRD, its redlines and the day's screen notes
+**Decided.** Sai, 2026-12-26, after being given the preview to look at: "Release, please and thank you!" (§6.1). Supersedes the "Not released" and "Built, waiting to be seen" notes on today's entries below.
+- **In:** the privacy shield; held edits kept through a restart; the backlog fixes 5, 8, 9, 11, 12, 14 to 17, 21 and 22; editing a waiting comment; one note said once; icon buttons square; token names kept in built styles; the guard tests.
+- **Left out:** moving the repository (O-35); "Try it" (O-30); X-ray on toggles and popover parts (backlog 25).
+- **Tests:** `sh scripts/verify/all.sh` on a frozen copy of this tree: the 4 checks and 40 of 41 suites passed. `keys` failed in that run because a server left over from a stopped run held its port; run again alone, all passed.
+- **Not checked:** a real iPad, Safari.
+
+### The polish PRD and its redlines, built into one release (0.0.72-m0.68)
+**Decided** (the asks). Sai, 2026-12-26: the polish PRD, "please work these into the new release", then the serif redline addendum, "redlines identified, please apply patch". Where the two differ the addendum wins. Settles O-3 (the queue title falls back to the words of the note) and O-7 (backlog 5, 8, 9, 11, 12, 14 to 17, 21 and 22 are fixed). Not released (§6.1).
+- **Agent call: one release, not several pull requests.** The PRD asked for one per milestone; nothing may be committed before it is seen (§6.1).
+- **Agent call: the shield.** `screen/src/Shield.tsx`, first on the header's right; it reads flags and a day count only. With decision trails on it says "Local, trails on", never "Local only". The sentence about deleting after 30 days is the addendum's; saved versions and learned checks stay until removed (§5.8).
+- **Agent call: names.** The switch beside "Live app" reads "Captured". "Run now" is used for a held note and for waking a quiet chat. The PRD's "Follow latest" has no control to rename, so the timeline shows "Latest" when you are caught up.
+- **Agent call: a waiting note is said once.** A strip above the box counts it with Run now and Discard; the line under the box, the note's own bin and "on its way" step back while it shows.
+- **Agent call: pages that keep ticking (backlog 21).** No framework is detected. A page with no WebSocket or EventSource cannot hot reload, so it is loaded again after three seconds whatever is moving; an element that changes four times in five seconds no longer counts as the edit arriving.
+- **Agent call: proof.** Guard tests for headers, local only, labels, held edits and the first screen, plus `test/patch-states.mjs`. Each guard was made to fail on purpose once; the labels guard let a bare "Send" through and was tightened. `node scripts/check.mjs` runs the gate; no root `package.json`, pre-push hook or CI was added.
+- **Agent call: held edits** are kept one file each under `holds/`, and `/seen/` page copies are no longer cached by the browser, so erasing them takes (§5.8).
+- **Not done:** moving the repository (O-35).
+
+### Icon buttons are square, and built styles keep their token names (REQ-19)
+**Decided** (the asks). Sai, 2026-12-26, two notes combined: "this is my problem with icon buttons without equal padding. Also, why do none of our components have tokens associated to it? Do we even have a design system?", and on the floating dots, "Backstage connected dots are showing where? This is incorrect behaviour." Part of 0.0.72-m0.68, not released (§6.1).
+- **Why X-ray said "no token":** the theme names a token for each value, and the build turned the name into its number (`8px 17px`) before writing it on the button. **Agent call:** it now writes `var(--space-l, 17px)`; computed looks were compared on 2026-12-26 and only the resized buttons differ.
+- **Agent call: sizes.** The shield is 34px, level with Agents and Ship; the device and canvas tools 24px and the note tools 28px, the heights they already had.
+- **Dots:** fixed earlier the same day (a class name shared with the timeline); the preview Sai was on still ran the older server code, and was restarted.
+- **Not done:** X-ray on toggles and popover parts still shows `--ui-*` names (backlog 25).
+
+### A waiting comment can be edited; the two-copies warning is one line (REQ-16)
+**Decided** (the asks). Sai, 2026-12-26, two notes combined: "This is terrible, please fix" on the two-copies warning in the header, and "We need the ability to Edit queued messages - also, can we look into polishing the queued popover?" Not released (§6.1).
+- **Agent call: the warning.** "Two copies of this chat are running" and **Stop Backstage's copy**; the rest of the sentence is on hover and read aloud.
+- **Agent call: editing.** A pencil on each waiting comment opens its words in place, with Save and Cancel (Esc; ⌘ or Ctrl+Enter saves). It keeps its number, place and pictures. A combined request is taken apart first. New words are checked again for hard-to-undo (§5.3: paired screens only, `/note/edit`).
+- **Agent call: the popup.** One row of actions per comment, order controls at its far end, hairlines between comments and above the footer.
+- **Proof:** tried in a sandbox demo at 390, 820 and 1440; five new checks in `test/steer.mjs` pass (the suite's 21 other failures are unchanged).
+
+### The read card shows what was read (REQ-14)
+**Decided** (the ask). Sai, 2026-12-26, a note on the card for a file Claude read: "Would be good to see what exactly was read - same for contracts as well. What contracts were looked up to inform the decision." Not released (§6.1).
+- **Agent call: what the card shows.** The lines that were read, or what the command printed, in a box that scrolls. For contracts, the clauses in that text by number and name; for the log, its entry headings. The note asked for file contents, which §2.1 otherwise keeps off.
+- **Agent call: "Claude named it".** Marks the clauses whose number Claude wrote while working on that request. It does not claim the others had no say.
+- **Agent call: how much is kept.** Up to 12,000 characters of a read, from 3,000, and only the lines asked for. It stays on this Mac (§5.1). **Reversible:** `peek` in `plugin/lib/daemon.mjs`, `screen/src/ReadText.tsx`.
+- **Proof:** a sandbox demo at 1440×900 and 820×790, with a three-clause contracts file read and one clause named.
+
+### The screen's picture of your app fills the width at tablet sizes (REQ-13)
+**Decided** (the ask). Sai, 2026-12-26, a note on Home at 820×790: "Why not span the browser window the entire width until the padding of the components?" Not released (§6.1).
+- **Agent call: how.** At 1100px and under, a live desktop view fills the card: the app gets the card's own height in place of a fixed 16:10, so there are no side gaps. Still pictures, comparisons and phone or tablet views keep their shape, centred. Wider windows are unchanged.
+- **Not done:** the note asked for /emil-product-thinking, which only Sai can start. The change was made without it.
+- **Proof:** at 820×736 the app spans 776px of the card; 1440×900 and 1180×746 are unchanged.
+
+### The background notice, the queue box and sent pictures (REQ-9, REQ-11, REQ-12)
+**Decided** (the asks). Sai, 2026-12-26, three notes: fold the "running in the background" banner into the preview's window; "Too many UI controls" on the queue; open a picture in a lightbox with its message, "One chat, multiple images". Not released (§6.1).
+- **Agent call: where the notice goes.** Beside "Working", bottom left of the card, where the arrow pointed (the words said bottom right): "In the background" and **Stop it**, the full sentence on hover; a narrow card keeps the button. It stays in the header when two copies are running, or when the card is out of sight.
+- **Agent call: the queue.** Picture and buttons together; arrows and the box to tick only with two or more waiting; **Combine** only once one is ticked; the two grey lines are one. Every request can still be moved or released (§3.3); nothing went behind a menu (§7.1).
+- **Agent call: "one chat".** The large view holds every picture sent in this chat, each with its own words, opened at the one you pressed, with arrows. Not other chats.
+- **Proof:** tried in a sandbox demo (the background run faked in the page); `keys`, `resize-working`, `walk`, `timeline`, `pictures`, `snap`, `jev`, `start`, `stand` pass. `test/snap.mjs` now expects no **Combine** button until something is ticked.
+
+### A short, narrow window shows the screen or the log, one at a time (REQ-10)
+**Decided** (the ask). Sai, 2026-12-26, a note on the two columns at 820×736: "That would be too squished for iPad, can we find a smarter way to re-arrange the layout for tablet and below?" Not released (§6.1).
+- **Agent call: one at a time.** At 760px and under, or up to 1000px wide and under 1000px tall, the request's row gains a **Screen** tab beside Activity and Summary. The screen or the log takes the room; the note box stays under either. Anything that points at the screen (Spotlight, Snap, Record, the timeline, a line in the log) brings the screen up.
+- **Unchanged:** an upright iPad (820×1106) is tall enough for both; 1001px and wider keeps two columns.
+- **Supersedes** REQ-8's "who stacks" for these sizes. Canvas width at 820×736: 399 → 469 in the demo, and the log is the full width.
+- **Reversible:** `SINGLE` in `screen/src/App.tsx` and the "One at a time" block in `screen/src/screen.css`.
+- **Proof:** typecheck and quick check; `keys`, `resize-working`, `walk`, `timeline`, `pictures`, `snap` pass. `test/timeline.mjs`'s half-window check asked for the old stacking at 720px and now checks one at a time there and both at 820×1106. `steer` fails 21 checks, the same 21 on the last commit without this work; cause not looked into. Not tried on a real iPad.
+
+### On an iPad the canvas gets the room (REQ-8)
+**Decided** (the ask). Sai, 2026-12-26, a note marking the whole screen at 820×790: "find a way to make the layout work better on iPad". Not released (§6.1).
+- **Cause:** every window up to 1100px stacked, and the canvas took its size from 44% of the height: 238px wide at 1032×700.
+- **Agent call: who stacks.** Only a window taller than it is wide, or 760px and under. A wider one keeps two columns and the splitter. Supersedes "half a window" stacking by width alone.
+- **Agent call: stacked, the canvas is full width**, up to 56% of the height. Canvas width before → after: 820×1106, 494 → 712; 820×790, 272 → 399; 1032×700, 238 → 611; 1180×746 and 1440×900 unchanged.
+- **Agent call: one header row**; a long project or branch name is cut with "…".
+- **Touch (emil-mobile-native):** safe areas, no tap flash or page bounce, no double-tap wait, hover looks only with a mouse, a wider grip on the splitter.
+- **Not done:** fields under 16px still make iOS zoom. There is no 16px token (§1.2, §1.3). The toolbar buttons stay under 44px: growing them would overlap. Not tried on a real iPad.
+
 
 ### Released as 0.0.71-m0.67: the `backstage` terminal command and the changes since 0.0.70
 **Decided.** Sai, 2026-12-26, in a dialog that named the command, where it is written and PR #4: "Yes, release it".

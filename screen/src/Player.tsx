@@ -127,6 +127,8 @@ export function Player({ steps, at, walk, follow, latest, idle, moments, onMomen
         {over && n > 0 && !walking && (
           <Toggle id="everyMoment" pressed={moments} onPressedChange={onMoments} title={moments ? 'Show this request as its steps' : 'Show the whole timeline of the work, one tick for everything the agent did, to drag along'}>Full timeline</Toggle>
         )}
+        {/* Up to date, it says so and there is nothing to press. On an older request the ribbon above the canvas has the button. */}
+        {latest && follow && steps.length > 0 && !walking && <span className="following" id="following"><span className="pill-dot done" aria-hidden="true" />Latest</span>}
         {latest && !follow && !walking && (
           <Button id="live" variant="ghost" onClick={onNow} style={{ height: 28, minHeight: 0, padding: '0 var(--space-xs)', flex: 'none' }}>
             Jump to now<SkipForward size={14} aria-hidden="true" />

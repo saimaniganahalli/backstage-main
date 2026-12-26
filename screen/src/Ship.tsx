@@ -18,7 +18,7 @@ type Level = 'patch' | 'minor' | 'major' | 'none';
 type File = { file: string; status: string; why: string | null };
 type Status = {
   branch: string; main: string; onMain: boolean; files: File[]; chosen: number; ahead: number; working: boolean;
-  pr: null | { number: number; url: string; blocked: string | null; version: string | null; title: string };
+  pr: null | { number: number; url: string; blocked: string | null; version: string | null; title: string; notes: string };
   merged: null | { number: number; url: string; runs: Run[] };
   behind: number; already: null | { all: boolean; count: number; of: number }; overlap: { number: number; title: string; url: string; files: number }[];
   recent: Merge[]; runs: Run[]; saved: boolean; stale: boolean; branches: string[];
@@ -61,6 +61,9 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
   const button = useRef<HTMLButtonElement>(null);
   const [S, setS] = useState<Status | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // What git or gh said, shown only if asked for.
+  const [detail, setDetail] = useState<string>();
+  const fail = useCallback((say: string | null, more?: string) => { setProblem(say); setDetail(more); }, []);
   const [exclude, setExclude] = useState<string[]>([]);
   const [level, setLevel] = useState<Level | null>(null);
   const [title, setTitle] = useState<string | null>(null);
@@ -80,6 +83,8 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
   const look = (next: View) => { localStorage.setItem(VIEW, next); setView(next); setDetails(keptDetails()); setPart(null); };
   const [reading, setReading] = useState(false);
   const readFor = useRef('');
+  // Opened from the "Merged on GitHub" notice, so the merges are what you came for.
+  const fromNews = useRef(false);
   const sid = D?.sid;
 
   const load = useCallback(async (fetchRemote = false) => {
@@ -87,10 +92,10 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
     try {
       const r = await fetch(`/api/ship?s=${encodeURIComponent(sid)}&exclude=${encodeURIComponent(JSON.stringify(exclude))}${fetchRemote ? '&fetch=1' : ''}`, { headers: { 'x-backstage-key': pairKey() } });
       const j = await r.json();
-      if (!r.ok) { setProblem(j.error); setS(null); return; }
-      setProblem(null);
+      if (!r.ok) { fail(j.error, j.detail); setS(null); return; }
+      fail(null);
       setS(j);
-    } catch { setProblem(DOWN); }
+    } catch { fail(DOWN); }
   }, [sid, exclude]);
 
   // "Released" is for the moment after merging. Closed, the button goes back to saying where things stand.
@@ -98,7 +103,7 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
   // Fresh when opened, then every few seconds while it is open: checks on GitHub finish on their own.
   useEffect(() => {
     // Closed, it forgets what it saw: reopened, it must not show an old answer while it looks again.
-    if (!open) { setConfirming(false); setS(null); setPart(null); setMore(false); setDetails(keptDetails()); setEditing(false); return; }
+    if (!open) { fromNews.current = false; setConfirming(false); setS(null); setPart(null); setMore(false); setDetails(keptDetails()); setEditing(false); return; }
     load(true);
     const timer = setInterval(() => load(), 6000);
     return () => clearInterval(timer);
@@ -106,14 +111,14 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
 
   const act = async (what: string, path: string, payload: object) => {
     setDoing(what);
-    setProblem(null);
+    fail(null);
     try {
       const r = await post(path, { sid, ...payload }, { 'x-backstage-key': pairKey() });
       const j = await r.json();
-      if (!r.ok) setProblem(j.error);
+      if (!r.ok) fail(j.error, j.detail);
       else if (path === '/ship/merge') { setDone(j); setConfirming(false); }
       else { setTitle(null); setBody(null); setLevel(null); setRead(null); setEditing(false); readFor.current = ''; }
-    } catch { setProblem(DOWN); }
+    } catch { fail(DOWN); }
     setDoing(null);
     await load(true);
     hub.look(true);
@@ -165,17 +170,18 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
     const remote = next.remote ?? to.remote, moved = remote !== to.remote;
     // A new repository has its own usual branch, so the old choice of branch does not follow you there.
     const branch = next.branch ?? (moved || fresh ? undefined : to.branch);
-    setProblem(null);
+    fail(null);
     try {
       const r = await post('/ship/target', { sid, remote, branch, stop: next.stop ?? to.stop }, { 'x-backstage-key': pairKey() });
-      if (!r.ok) setProblem((await r.json()).error);
-    } catch { setProblem(DOWN); }
+      if (!r.ok) { const j = await r.json(); fail(j.error, j.detail); }
+    } catch { fail(DOWN); }
     await load(true);
   };
   const version = S && chosen !== 'none' && !onlyBranch ? S.version.next[chosen] : null;
   const toShip = !!S && (S.chosen > 0 || (S.ahead > 0 && !S.pr));
   const publishes = S?.workflows.filter(w => w.publishes) || [];
-  const label = done ? `Released ${done.version ? 'v' + done.version : ''}`.trim() : 'Ship';
+  const released = done?.release ? done.version : null;
+  const label = done ? (released ? `Released v${released}` : 'Merged') : 'Ship';
   // Where things stand, on the button itself, so you need not open it to find out.
   const W = hub.W;
   const stands = done || !W ? null : W.stale ? `${W.main} has moved` : W.pr ? `#${W.pr.number} open` : W.files ? plural(W.files, 'file') : W.ahead ? 'not shipped yet' : null;
@@ -195,9 +201,13 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
     <>
       <span className="ship-wrap">
         <Button id="shipBtn" ref={button} variant={ready ? undefined : 'secondary'} data-ready={ready || undefined} aria-expanded={open} onClick={() => onToggle(!open)}>{label}{stands && <span className="ship-state" id="shipState">{stands}</span>}</Button>
-        {hub.news && W && !quiet && <Notice news={hub.news} main={W.main} onSee={() => onToggle(true)} onDismiss={hub.dismiss} />}
+        {hub.news && W && !quiet && <Notice news={hub.news} main={W.main} onSee={() => { fromNews.current = true; onToggle(true); }} onDismiss={hub.dismiss} />}
       </span>
-      <Popover.Root open={open} onOpenChange={dismissing(onToggle, button)}>
+      {/* Escape shuts the part you opened first, keeping what you typed in it, and only then the panel. */}
+      <Popover.Root open={open} onOpenChange={(next, details) => {
+        if (!next && details.reason === 'escape-key' && (editing || part)) { setEditing(false); setPart(null); return; }
+        dismissing(onToggle, button)(next, details);
+      }}>
         <Popover.Portal>
           <Popover.Positioner anchor={button} side="bottom" align="end" sideOffset={8} collisionPadding={12}>
             <Popover.Popup className="panel ship" id="ship" aria-label="Ship">
@@ -206,11 +216,17 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
                 <Segmented<View> label="How much Ship explains" value={view} onValueChange={look} options={[{ value: 'guided', label: 'Guided' }, { value: 'compact', label: 'Compact' }]} />
               </div>
               {problem && <Alert tone="error" live>{problem}</Alert>}
+              {problem && detail && (
+                <Collapsible.Root>
+                  <Collapsible.Trigger id="problemMore">Details</Collapsible.Trigger>
+                  <Collapsible.Panel><p className="muted" id="problemDetail">{detail}</p></Collapsible.Panel>
+                </Collapsible.Root>
+              )}
               {done && (
                 <div className="block" id="shipDone">
-                  <b>Your work is {S ? `on ${S.main}` : 'merged'}{done.version ? `, released as v${done.version}` : ''}.</b>
+                  <b>Your work is {S ? `on ${S.main}` : 'merged'}{released ? `, released as v${released}` : ''}.</b>
                   {done.warning && <Alert tone="warning">{done.warning}</Alert>}
-                  <a href={done.release || done.url} target="_blank" rel="noopener">{done.release && done.version ? `View release v${done.version}` : 'View the pull request'} <ExternalLink size={13} aria-hidden="true" /></a>
+                  <a href={done.release || done.url} target="_blank" rel="noopener">{released ? `View release v${released}` : 'View the pull request'} <ExternalLink size={13} aria-hidden="true" /></a>
                 </div>
               )}
               {!S && !problem && (
@@ -290,7 +306,7 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
                               <p className="muted" id="readNote">
                                 {read ? `Claude wrote this from ${read.cut ? 'the first part of your changes' : 'your changes'}${read.cost ? ` ($${read.cost.toFixed(2)})` : ''}.` : `Claude could not read your changes, so this is a rough count. ${unread || ''}`}
                                 {!read && <Button variant="ghost" style={link} onClick={askClaude}>Try again</Button>}
-                                {more && <Button variant="ghost" id="editNotes" style={link} onClick={() => setEditing(!editing)}>{editing ? 'Done' : 'Edit'}</Button>}
+                                {more && <Button variant="ghost" id="editNotes" style={link} onClick={() => setEditing(!editing)}>{editing ? 'Close' : 'Edit'}</Button>}
                               </p>
                             )}
                             {!editing && (
@@ -328,7 +344,7 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
                                   {chosen === 'none' ? <b>No new version</b> : <><b>Version {S.version.next[chosen]}</b> · {levels[chosen].name.toLowerCase()}</>}
                                   <small>{(chosen === suggested && why) || levels[chosen].means}</small>
                                 </span>
-                                <Button variant="ghost" id="versionBtn" style={link} aria-expanded={part === 'version'} onClick={() => setPart(part === 'version' ? null : 'version')}>{part === 'version' ? 'Done' : 'Change'}</Button>
+                                <Button variant="ghost" id="versionBtn" style={link} aria-expanded={part === 'version'} onClick={() => setPart(part === 'version' ? null : 'version')}>{part === 'version' ? 'Close' : 'Change'}</Button>
                               </div>
                               {part === 'version' && (
                                 <div className="more">
@@ -359,7 +375,7 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
                                   {onlyBranch ? <><b>Saved on a branch</b> · no pull request</> : <><b>A pull request into {S.main}</b>{S.targets.length > 1 && to.repo ? ` on ${to.repo}` : ''}</>}
                                   <small>{onlyBranch ? `It goes to ${place}. Nothing is published.` : `From ${fresh ? 'a new branch' : `the branch ${to.branch}`}. You merge it when you are ready.`}</small>
                                 </span>
-                                <Button variant="ghost" id="whereBtn" style={link} aria-expanded={part === 'where'} onClick={() => setPart(part === 'where' ? null : 'where')}>{part === 'where' ? 'Done' : 'Change'}</Button>
+                                <Button variant="ghost" id="whereBtn" style={link} aria-expanded={part === 'where'} onClick={() => setPart(part === 'where' ? null : 'where')}>{part === 'where' ? 'Close' : 'Change'}</Button>
                               </div>
                               {part === 'where' && (
                                 <div className="more" id="shipWhere">
@@ -386,7 +402,7 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
                           <li>
                             <div className="line" id="filesLine">
                               <span><b>{plural(S.chosen, 'file')}</b>{S.files.length > S.chosen ? ` · ${S.files.length - S.chosen} left out` : ''}</span>
-                              <Button variant="ghost" id="filesBtn" style={link} aria-expanded={part === 'files'} onClick={() => setPart(part === 'files' ? null : 'files')}>{part === 'files' ? 'Done' : 'Show'}</Button>
+                              <Button variant="ghost" id="filesBtn" style={link} aria-expanded={part === 'files'} onClick={() => setPart(part === 'files' ? null : 'files')}>{part === 'files' ? 'Close' : 'Show'}</Button>
                             </div>
                             {part === 'files' && (
                               <div className="more files">
@@ -416,8 +432,8 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
                     </>
                   )}
                   {S.working && <p className="muted">The agent is working. Shipping waits.</p>}
-                  {S.recent.length > 0 && !toShip && (
-                    <Collapsible.Root defaultOpen={!toShip && !S.pr}>
+                  {S.recent.length > 0 && (!toShip || fromNews.current) && (
+                    <Collapsible.Root defaultOpen={fromNews.current || (!toShip && !S.pr)}>
                       <Collapsible.Trigger id="recentBtn">{S.recent.length === 1 ? 'The last merge' : `Last ${S.recent.length} merges`} into {S.main}</Collapsible.Trigger>
                       <Collapsible.Panel><Recent list={S.recent} runs={S.merged?.number === S.recent[0].number ? [] : S.runs} /></Collapsible.Panel>
                     </Collapsible.Root>
@@ -429,6 +445,7 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
                   <b>Merge #{S.pr.number} into {S.main}{S.targets.length > 1 && S.target.repo ? ` of ${S.target.repo}` : ''}?</b>
                   <p>{S.pr.title}</p>
                   {S.pr.version && <p>Releases <b>v{S.pr.version}</b> on GitHub with these notes.</p>}
+                  <p className="merge-notes" id="mergeNotes" tabIndex={0}>{S.pr.notes || 'No release notes'}</p>
                   {guided && <p id="mergeMeans">Your changes join “{S.main}”, the version everyone works from. Taking them out again means making another change.</p>}
                   {publishes.length > 0 && <Alert tone="warning" id="publishes">Publishes on merge: {publishes.map(w => w.name).join(', ')}.</Alert>}
                   <div className="go">

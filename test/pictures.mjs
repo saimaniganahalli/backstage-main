@@ -81,6 +81,32 @@ try {
   await edit('Tiers', 'Pricing again');
   const back = rows().filter(r => r.type === 'edit').at(-1);
   check(!!back?.after && !/chrome-error/.test(back.after.url) && !/chrome-error/.test(back.before?.url || ''), 'once it is back, the next change is a picture of the app and its before is not the error page', JSON.stringify({ after: back?.after?.url, before: back?.before?.url }));
+
+  console.log('\n== a screen that asks while an edit is being photographed (backlog 22)');
+  // The edit shows nothing. No answer on the way may hold the after picture without saying so.
+  let done = false; const early = [], seen = new Set();
+  const ask = async () => {
+    while (!done) {
+      const r = (await (await fetch(url('/api/feed?s=one&full=1'))).json()).rows?.filter(x => x.type === 'edit').at(-1);
+      if (r?.after && r.before && !r.region) early.push(r.id);
+      if (r?.after) seen.add(r.id);
+      await sleep(10);
+    }
+  };
+  const asking = ask();
+  await edit('Pricing again</h1>', 'Pricing again</h1><!-- nothing to see -->');
+  done = true; await asking;
+  const quietly = rows().filter(r => r.type === 'edit').at(-1);
+  check(quietly?.region?.changed === false && seen.has(quietly.id), 'the edit shows nothing, and the screen saw its pictures', JSON.stringify(quietly?.region));
+  check(!early.length, 'it was never offered as a change before it was compared', `${early.length} answers`);
+
+  console.log('\n== no hot reload, and a clock that never stops (backlog 21)');
+  fs.writeFileSync(file, '<body style="margin:0;font-family:sans-serif"><h1 style="padding:60px">Clocked</h1><p id="clock" style="position:fixed;bottom:0;left:0;margin:0"></p><script>setInterval(() => { clock.textContent = Date.now(); }, 200)</script></body>');
+  // Loaded into Backstage's page first, and left ticking.
+  await edit('Clocked</h1>', 'Clocked in</h1>');
+  await edit('Clocked in</h1>', 'A heading that is new</h1>');
+  const ticked = rows().filter(r => r.type === 'edit').at(-1);
+  check(ticked?.region?.changed === true && ticked.region.spots.some(x => x.y < 250), 'the picture after the edit shows the edit, not the page from before it', JSON.stringify(ticked?.region?.spots));
 } finally {
   server.kill();
   try { process.kill(JSON.parse(fs.readFileSync(path.join(home, 'daemon.json'), 'utf8')).pid); } catch {}

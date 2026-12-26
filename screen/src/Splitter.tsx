@@ -37,7 +37,7 @@ export function Splitter({ width, min, max, hidden, measure, onWidth, onToggle }
   return (
     <div className={hidden ? 'splitter hidden' : 'splitter'} id="splitter" role="separator" aria-orientation="vertical" tabIndex={0}
       aria-label="Width of the activity panel" aria-valuemin={min} aria-valuemax={max} aria-valuenow={hidden ? 0 : width} aria-valuetext={hidden ? 'Hidden' : `${width} pixels wide`}
-      title={hidden ? 'Drag or double-click to show the activity panel' : 'Drag to change the width. Double-click to hide the activity panel'}
+      title={hidden ? 'Show panel: drag or double-click' : 'Drag to change the width. Double-click to hide panel'}
       onPointerDown={e => { if (e.button) return; e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX, width: hidden ? min : measure() }; if (hidden) { onToggle(); onWidth(min); } }}
       onPointerMove={move}
       onPointerUp={e => { drag.current = null; e.currentTarget.releasePointerCapture(e.pointerId); }}
