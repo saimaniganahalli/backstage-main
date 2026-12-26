@@ -281,7 +281,6 @@ export function Canvas({ app, steps, at, sid, paired, problem, until, seen, live
         )}
         {/* Your app's address on the left; on the right, whether what you see is the app as it is right now. */}
         <div className="frame-bar" id="where">
-          <span className={appUrl ? 'pill-dot done' : 'pill-dot'} aria-hidden="true" />
           {/* Live, the address is a field: type a page of your app and go there. Looking at a picture, it only says where. */}
           {!appUrl ? <span className="addr">Not connected</span>
             : live && address ? <Address host={address} also={[hostOf(appUrl)]} path={app.path || '/'} changed={pages} named={named} onGo={app.go} />

@@ -23,7 +23,7 @@ Backstage is a Claude Code plugin that shows what the agent is doing on screen, 
 
 | | |
 |---|---|
-| Working on | Nothing under way. 0.0.72-m0.68 is released; the open items are below. |
+| Working on | "Connected" back in words (REQ-23). Built, waiting to be seen (§6.1). |
 | Last release | 0.0.72-m0.68 (2026-12-26). |
 | Built, not released | "Try it" (2026-12-22). Its code is **not in this repository**: it is uncommitted in `~/conductor/workspaces/backstage-m0/conakry` (O-30). |
 | Where else to look | `roadmap.md` (order of work), `backlog.md` (gaps), `RELEASE.md` (releasing), `screen/DESIGN.md` (screen patterns). |
@@ -63,6 +63,11 @@ Undecided, and waiting on the user. Move an item into the log below once it's se
 ## 2026-12-26
 
 **Working on:** making setup from a terminal one command, then the screen on an iPad.
+
+### "Connected" is a button with words again; no dot stands alone (REQ-23)
+**Decided** (the ask). Sai, 2026-12-26: "Green dots mean nothing - I liked the Paired/connected button. it was very clear." Supersedes the redline "demote `Connected` when healthy" (serif redlines, item 1) in the entries below. Not released (§6.1).
+- **Agent call: the address bar's dot went too.** It only said an address was set.
+- **Agent call: the branch name hides at 1000px and below.** With the word back, at 820px it was cut to its icon and a full stop.
 
 ### Released as 0.0.72-m0.68: the polish PRD, its redlines and the day's screen notes
 **Decided.** Sai, 2026-12-26, after being given the preview to look at: "Release, please and thank you!" (§6.1). Supersedes the "Not released" and "Built, waiting to be seen" notes on today's entries below.

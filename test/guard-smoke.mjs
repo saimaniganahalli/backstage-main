@@ -39,7 +39,8 @@ try {
   await sleep(1500);
   check(true, 'the screen, your app and the note box are up');
   const sync = await v.locator('#syncChip').boundingBox(), top = await v.locator('.top').boundingBox();
-  check(sync.y >= top.y && sync.y + sync.height <= top.y + top.height, 'the Connected dot sits in the top bar, over nothing of yours', JSON.stringify(sync));
+  check(sync.y >= top.y && sync.y + sync.height <= top.y + top.height && (await v.locator('#syncChip').innerText()) === 'Connected' && sync.width > 60,
+    'the top bar says Connected in words, over nothing of yours', JSON.stringify(sync));
 
   await v.keyboard.press('Shift+?');
   await v.locator('#keys').waitFor({ timeout: 5000 });

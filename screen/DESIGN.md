@@ -8,6 +8,10 @@ Components use semantic tokens (`--space-s`, `--neutral-4`, `--warning-transpare
 
 The theme names its tokens, and the built styles keep the names: `var(--space-l, 17px)`, so X-ray can read them (`namedValue` in `lib/theme-model.ts`). The `design-toggle` and popover parts still report their private `--ui-*` names (backlog 25).
 
+## Status: said in words
+
+A coloured dot never stands alone: it sits beside the word it colours ("Connected", "Latest", "Agent idle"). Healthy is not a reason to drop the word.
+
 ## Icon buttons: a square
 
 A button that is only an icon is as wide as it is tall, so the space is the same on every side. A theme button writes its padding on the element, so set it with `style`, not in `screen.css`. `test/guard-smoke.mjs` checks it.

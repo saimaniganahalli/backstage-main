@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.1 (2026-12-26)
+
+### What changes
+
+- The screen's shared stylesheet was rebuilt, so spacing, colours or states of existing controls may look slightly different.
+- The new version of the stylesheet was cut off, so I could not see exactly which rules changed.
+- Everything I could read points to styling of things people already use, not new abilities or removed ones.
+
+### Decided
+
+- Connected is a button with words again; no dot stands alone (REQ-23)
+- Agent call: the address bar's dot went too. It only said an address was set.
+- Agent call: the branch name hides at 1000px and below. With the word back, at 820px it was cut to its icon and a full stop.
+- Status: said in words
+
+### Asked for
+
+- Green dots mean nothing - I liked the Paired/connected button. it was very clear.
+
 ## 0.2.0 (2026-12-25)
 
 ### What changes

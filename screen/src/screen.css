@@ -50,7 +50,6 @@ body { overflow: hidden; }
 .proj .branch { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; font-weight: var(--weight-body-regular); color: light-dark(var(--neutral-8), var(--neutral-7)); }
 .proj .branch .lucide { display: inline-block; vertical-align: -2px; margin-right: var(--space-xxs); }
 .proj .chip { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 24px; margin-left: var(--space-xxs); padding: 0 var(--space-s); border: 0; border-radius: var(--radius-full); background: transparent; color: var(--neutral-10); font: inherit; font-size: var(--size-s); line-height: var(--line-s); box-shadow: inset 0 0 0 1px var(--neutral-4); cursor: pointer; transition: background-color .15s ease-out, scale .15s ease-out; }
-.proj .chip.quiet { width: var(--space-xxl); justify-content: center; padding: 0; box-shadow: none; }
 .proj .chip::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: var(--radius-full); background: var(--success); }
 .proj .chip.off::before { background: var(--error); }
 @media (hover: hover) and (pointer: fine) { .proj .chip:hover { background: var(--neutral-2); } }
@@ -414,6 +413,8 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
   .top { gap: var(--space-s); }
   .top:has(.request) { flex-wrap: wrap; }
   .top .request { order: 3; flex: 1 0 100%; }
+  /* Cut to an icon and a dot it says nothing, so the branch steps aside whole. */
+  .proj .branch { display: none; }
 }
 @media (max-width: 760px) {
   .proj { display: none; }
