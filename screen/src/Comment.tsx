@@ -130,11 +130,13 @@ export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickCh
   // or has sat idle for a long time), the comment is kept and handed over with whatever you next send it.
   const asleep = !!D?.idle && D.listening === false && !deaf;
   const blocked = deaf || !paired || !D?.sid;
+  // The strip above the box already counts a note nobody has heard, so it is not said again down here.
+  const unheard = (D?.notes || []).filter(n => n.state === 'queued').length, parked = asleep && unheard > 0;
   // What sending will do is worth saying once there is something to send. Anything that stops you sending, or
   // means the chat cannot be reached at all, is said straight away.
   // Something to send: the main note, or a note on one of the pictures.
   const typed = !!text.trim() || shots.some(s => s.note?.trim());
-  const hint = failure ? failure : deaf ? 'This chat is too old to get notes. Start a new one.' : !paired ? <>To give a note, <Button variant="ghost" id="pairHere" style={{ ...link, marginLeft: 0 }} onClick={onPair}>pair this screen</Button> first.</> : snapFailed ? 'Could not capture that. Paste a screenshot instead.' : shots.length >= MOST ? `${MOST} pictures is the most one note can carry.` : busy ? typed && <>This waits its turn. <Button variant="ghost" id="sendNow" style={{ ...link, marginLeft: 0 }} disabled={blocked} onClick={e => send(e, true)}>Send it now instead</Button></> : asleep ? (typed || !D?.wake?.can || !!D.wake.failed || !!D.wake.running) && (
+  const hint = failure ? failure : deaf ? 'This chat is too old to get notes. Start a new one.' : !paired ? <>To give a note, <Button variant="ghost" id="pairHere" style={{ ...link, marginLeft: 0 }} onClick={onPair}>pair this screen</Button> first.</> : snapFailed ? 'Could not capture that. Paste a screenshot instead.' : shots.length >= MOST ? `${MOST} pictures is the most one note can carry.` : busy ? typed && <>This waits its turn. <Button variant="ghost" id="sendNow" style={{ ...link, marginLeft: 0 }} disabled={blocked} onClick={e => send(e, true)}>Run now</Button></> : asleep ? (typed || (!D?.wake?.can && (!parked || !!D?.wake?.why)) || !!D?.wake?.failed || (!!D?.wake?.running && !parked)) && (
     <span id="asleep">
       {D?.wake?.running ? 'Backstage is starting this chat…'
         : D?.wake?.can ? <>{D.wake.failed && <>Backstage could not run this chat: {D.wake.failed} </>}This chat had gone quiet, so Backstage runs it itself when you send. The work shows here{D.chat ? ', and may not appear in Conductor’s chat' : ''}.</>
@@ -199,7 +201,7 @@ export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickCh
                     finished (answered, stopped or changed the screen) it goes: the log and the timeline already say how it ended. */}
                 <ul id="sent">
                   {(said ? [] : D?.notes || []).slice(-1).filter(n => n.state === 'held' || n.state === 'queued' || n.state === 'delivered').map((n, i) => (
-                    <li key={i}><span className="said">{n.req ? <b>REQ-{n.req} </b> : null}{n.text}</span><small>{[n.measured?.length && 'With what you measured', n.clip?.length && 'With a recording', n.images && n.images.length > 1 ? `With ${n.images.length} pictures` : n.image && 'With a picture', n.state === 'held' ? 'Waiting in the wings' : n.state === 'queued' ? (D!.idle && !D!.listening ? 'Kept until you next message the chat' : 'Sending') : n.state === 'delivered' ? i === 0 && 'The agent has it' : n.state === 'answered' ? 'The agent finished. Nothing on the screen changed' : n.state === 'stopped' ? 'Stopped before it finished' : 'The screen changed. Have a look'].filter(Boolean).join(' · ')}</small>{(n.state === 'held' || n.state === 'queued') && <Delete what="this note" disabled={!paired} onDelete={async () => { const r = await tryPost('/note/delete', { sid: D!.sid, id: n.id }, { 'x-backstage-key': pairKey() }); if (!r.ok) setFailure(r.say); }} />}</li>
+                    <li key={i}><span className="said">{n.req ? <b>REQ-{n.req} </b> : null}{n.text}</span><small>{[n.measured?.length && 'With what you measured', n.clip?.length && 'With a recording', n.images && n.images.length > 1 ? `With ${n.images.length} pictures` : n.image && 'With a picture', n.state === 'held' ? 'Waiting in the wings' : n.state === 'queued' ? !parked && 'Sending' : n.state === 'delivered' ? i === 0 && 'The agent has it' : n.state === 'answered' ? 'The agent finished. Nothing on the screen changed' : n.state === 'stopped' ? 'Stopped before it finished' : 'The screen changed. Have a look'].filter(Boolean).join(' · ')}</small>{(n.state === 'held' || (n.state === 'queued' && !(parked && unheard === 1))) && <Delete what="this note" disabled={!paired} onDelete={async () => { const r = await tryPost('/note/delete', { sid: D!.sid, id: n.id }, { 'x-backstage-key': pairKey() }); if (!r.ok) setFailure(r.say); }} />}</li>
                   ))}
                 </ul>
                 <div className="field">
@@ -242,13 +244,13 @@ export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickCh
                 <div className="aim">
                   <input ref={file} type="file" accept="image/*" hidden onChange={e => { attach(e.target.files || undefined); e.target.value = ''; }} />
                   {/* Every way to aim a note is one press: a picture, Spotlight, a snapped section, a recording. */}
-                  <Button variant="ghost" id="attach" style={{ ...tool, padding: '0 var(--space-xs)' }} className="plus" aria-label="Attach a picture" title="Attach a picture from your computer" disabled={blocked || shots.length >= MOST} onClick={() => file.current?.click()}><Plus size={14} aria-hidden="true" /></Button>
+                  <Button variant="ghost" id="attach" style={{ ...tool, width: 28, padding: 0 }} className="plus" aria-label="Attach a picture" title="Attach a picture from your computer" disabled={blocked || shots.length >= MOST} onClick={() => file.current?.click()}><Plus size={14} aria-hidden="true" /></Button>
                   {live && <Button variant="ghost" id="point" style={tool} title="Click something in your app to say what you mean" onClick={onPoint}><MousePointerClick size={14} aria-hidden="true" /><span className="label">Spotlight</span></Button>}
                   <Button variant="ghost" id="snap" style={tool} title="Drag a box to send a picture of one section" disabled={blocked || shots.length >= MOST} onClick={onSnap}><Crop size={14} aria-hidden="true" /><span className="label">{shots.length ? 'Snap another' : 'Snap'}</span></Button>
                   {live && <Button variant="ghost" id="recordBtn" style={tool} title={clip.length ? 'Record again, in place of this recording' : 'Use your app. Backstage keeps a picture of each step'} disabled={blocked || filming} onClick={onRecord}><Video size={14} aria-hidden="true" /><span className="label">Record</span></Button>}
                 </div>
                   <span className="sends">
-                    <Button id="send" type="submit" disabled={blocked || sending} title="Cmd+Enter" style={{ height: 32, minHeight: 0, padding: '0 var(--space-m)', borderRadius: inner }}>{sending ? 'Sending…' : busy ? 'Add to queue' : asleep && !D?.wake?.can ? 'Save for the chat' : 'Send'}<span className="keys" aria-hidden="true"><i><Command size={12} /></i><i><CornerDownLeft size={12} /></i></span></Button>
+                    <Button id="send" type="submit" disabled={blocked || sending} title="Cmd+Enter" style={{ height: 32, minHeight: 0, padding: '0 var(--space-m)', borderRadius: inner }}>{sending ? 'Sending…' : busy ? 'Add to queue' : asleep && !D?.wake?.can ? 'Save for the chat' : 'Send comment'}<span className="keys" aria-hidden="true"><i><Command size={12} /></i><i><CornerDownLeft size={12} /></i></span></Button>
                   </span>
                 </div>
                 </div>

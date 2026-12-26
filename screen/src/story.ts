@@ -89,7 +89,7 @@ function writing(ws: string, r: Row): string {
 function describe(ws: string, r: Row): Omit<Step, 't'> {
   const rel = (p: string) => relTo(ws, p);
   if (r.type === 'tool') {
-    if (r.failed) return { phase: 0, doing: 'Something did not work', detail: [r.tool, r.output || r.label] };
+    if (r.failed) return { phase: 0, doing: errorLine(r.output) ? `Did not work: ${errorLine(r.output)}` : 'Something did not work', detail: [r.tool, r.output || r.label] };
     if (r.tool === 'Read') return { phase: 0, doing: reading(rel(r.label)), detail: [rel(r.label), r.peek], readContract: CONTRACT.test(rel(r.label)) ? rel(r.label) : null };
     if (r.tool === 'Glob' || r.tool === 'Grep') { const base = /base-ui/.test(r.label + r.detail); return { phase: 0, doing: base ? 'Looking through Base UI’s parts' : 'Looking through the project', detail: ['what it found', r.output] }; }
     if (r.tool === 'Skill') return { phase: 0, doing: 'Loading a skill', detail: ['the skill', r.label] };

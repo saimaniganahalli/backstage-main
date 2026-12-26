@@ -40,7 +40,7 @@ export function createSeen({ p, readJSON, writeJSON }) {
     writeJSON(path.join(dir(sid), 'index.json'), items);
     return item;
   }
-  const read = (sid, id) => { if (!/^[\w.-]+\.html$/.test(id) || id.startsWith('..')) return null; if (held.has(id)) return Buffer.from(held.get(id)); try { return fs.readFileSync(path.join(dir(sid), id)); } catch { return null; } };
+  const read = (sid, id) => { if (!/^[\w.-]+\.html$/.test(id) || id.startsWith('.')) return null; if (held.has(id)) return Buffer.from(held.get(id)); try { return fs.readFileSync(path.join(dir(sid), id)); } catch { return null; } };
   // A page to take one picture of. It can hold what you typed, so it stays in memory and is dropped after.
   const held = new Map();
   const hold = shown => { const made = page(shown); if (!made) return null; const id = 'once-' + crypto.randomBytes(16).toString('hex') + '.html'; held.set(id, made.text); return id; };

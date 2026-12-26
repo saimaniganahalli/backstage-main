@@ -1,11 +1,12 @@
 // The activity log: what was done, by whom, touching what, with the line down the side branching for helpers.
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AlertTriangle, BookOpen, Palette, ShieldCheck } from 'lucide-react';
-import { Button, Popover } from '../components/graphical';
+import { Button, Collapsible, Popover } from '../components/graphical';
 import { Blocks } from './Blocks';
 import { activity, folded, type ChipKind, type Event, type Sent } from './activity';
+import { ReadText } from './ReadText';
 import { Pictures } from './Pictures';
-import { gist, HINT, VERB } from './copy';
+import { errorLine, gist, HINT, VERB } from './copy';
 import { spreadOf } from './Spread';
 import { PHASES, type Feed, type Request, type Step } from './story';
 
@@ -29,7 +30,7 @@ function Notes({ sid, sent }: { sid: string; sent: Sent[] }) {
           <li key={i}>
             <p className={open ? undefined : 'clamp2'}>{n.text}</p>
             {n.where && <p className="sent-where">On {n.where}</p>}
-            {!!n.pictures.length && <Pictures sid={sid} names={n.pictures} />}
+            {!!n.pictures.length && <Pictures sid={sid} names={n.pictures} words={n.text} />}
           </li>
         ))}
       </ol>
@@ -58,6 +59,8 @@ export function Activity({ D, q, steps, at, follow, working, onStep, onScreen, n
   /** What there is to do once the request is done: see its changes one by one, see what it cost. Sits under Done. */
   next?: ReactNode;
 }) {
+  // The clause numbers Claude wrote while doing this request.
+  const named = new Set((D.rows || []).filter(r => r.t >= q.t && (r.type === 'said' || r.type === 'thought')).flatMap(r => String((r as { text?: string }).text || '').match(/§\d+\.\d+/g) || []));
   // Rewinding the timeline rewinds the log.
   const until = steps[at]?.phase === 3 || at >= steps.length - 1 ? Infinity : steps[at]?.t ?? Infinity;
   // A comment waiting its turn is named on the queue line under the log, so while the agent works the log leaves it out.
@@ -171,6 +174,7 @@ export function Activity({ D, q, steps, at, follow, working, onStep, onScreen, n
                                     <Popover.Title>{c.label}</Popover.Title>
                                     <code className="read-path">{c.path}</code>
                                     <p>{c.kind in HINT ? HINT[c.kind as keyof typeof HINT] : 'A file in your project that Claude opened.'}</p>
+                                    {!!c.reads?.length && <ReadText parts={c.reads} kind={c.kind} named={named} />}
                                     <div className="read-foot"><time>Read at {clock(e.t)}</time><Button variant="secondary" style={{ height: 28, minHeight: 0, padding: '0 var(--space-s)', fontSize: 'var(--size-s)' }} onClick={() => onStep(step)}>Show this moment</Button></div>
                                   </Popover.Popup>
                                 </Popover.Positioner>
@@ -185,6 +189,13 @@ export function Activity({ D, q, steps, at, follow, working, onStep, onScreen, n
                         {!!e.more && <span className="also">Also used on {e.more} other {e.more === 1 ? 'screen' : 'screens'}</span>}
                       </span>
                     )}
+                    {/* What went wrong, in one line that ends with "…" where the room does. Pressed, it opens in full, to read or copy. */}
+                    {e.error && (
+                      <Collapsible.Root className="went-wrong">
+                        <Collapsible.Trigger className="fail-line" aria-label={`What went wrong: ${errorLine(e.error)}`}><AlertTriangle size={12} aria-hidden="true" /><span>{errorLine(e.error, Infinity)}</span></Collapsible.Trigger>
+                        <Collapsible.Panel><pre>{e.error}</pre></Collapsible.Panel>
+                      </Collapsible.Root>
+                    )}
                   </span>
                   {/* The time is said when it changes, not on every line. */}
                   <time>{i && clock(events[i - 1].t) === clock(e.t) ? '' : clock(e.t)}</time>
@@ -194,7 +205,7 @@ export function Activity({ D, q, steps, at, follow, working, onStep, onScreen, n
                     {e.note && <Note event={e} />}
                     {/* "Fix this" says little on its own: what it was about goes under it, with the picture. */}
                     {e.sent?.[0]?.where && <p className="sent-where">On {e.sent[0].where}</p>}
-                    {!!e.sent?.[0]?.pictures.length && <Pictures sid={D.sid} names={e.sent[0].pictures} />}
+                    {!!e.sent?.[0]?.pictures.length && <Pictures sid={D.sid} names={e.sent[0].pictures} words={e.sent[0].text} />}
                   </>
                 )}
               </li>

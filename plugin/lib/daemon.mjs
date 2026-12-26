@@ -291,11 +291,7 @@ async function getPage(w, wantUrl) {
     // An empty page at the app's own address, answered here and never by the app (see asYou).
     await ctx.route(u => u.pathname === BLANK, route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title></title>' }));
     const page = await ctx.newPage();
-    await page.addInitScript(() => {
-      window.__bsLast = Date.now();
-      new MutationObserver(() => { window.__bsLast = Date.now(); })
-        .observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
-    });
+    await watchPage(page);
     w.page = { page, cdp: await ctx.newCDPSession(page), url: null };
   }
   const e = w.page;
@@ -306,16 +302,39 @@ async function getPage(w, wantUrl) {
   }
   return e;
 }
+// When the page last changed, leaving out what keeps changing by itself (a clock, a ticker): an element that has
+// changed four times in five seconds is not news. And whether the page holds a live connection, which is how hot
+// reload reaches it.
+async function watchPage(page) {
+  page.on('websocket', () => { page.bsLive = true; });
+  page.on('request', r => {
+    if (r.resourceType() === 'eventsource') page.bsLive = true;
+    else if (r.isNavigationRequest() && r.frame() === page.mainFrame()) page.bsLive = false;
+  });
+  await page.addInitScript(() => {
+    const beats = new WeakMap();
+    window.__bsLast = Date.now();
+    new MutationObserver(list => {
+      const now = Date.now();
+      for (const node of new Set(list.map(m => (m.type === 'characterData' ? m.target.parentNode : m.target)))) {
+        const times = [...(beats.get(node) || []).filter(t => now - t < 5000), now].slice(-4);
+        beats.set(node, times);
+        if (times.length < 4) window.__bsLast = now;
+      }
+    }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  });
+}
 async function settle(page, sinceMs) {
   const t0 = Date.now();
   // Wait for the edit to reach the page (HMR or reload), at most CHANGE_WAIT_MS.
   if (sinceMs) {
     while (Date.now() - t0 < CHANGE_WAIT_MS) {
-      const last = await page.evaluate(() => window.__bsLast || 0).catch(() => Date.now());
+      // With no live connection nothing can bring the edit in, so what moves meanwhile is not it.
+      const last = page.bsLive ? await page.evaluate(() => window.__bsLast || 0).catch(() => Date.now()) : 0;
       if (last > sinceMs) break;
       await sleep(100);
     }
-    // Nothing moved: the server may not hot reload, so load the page again.
+    // Nothing arrived: the server may not hot reload, so load the page again.
     if (Date.now() - t0 >= CHANGE_WAIT_MS) await page.reload({ waitUntil: 'load', timeout: 20000 }).catch(() => {});
   } else await sleep(100);
   const t1 = Date.now();
@@ -669,10 +688,13 @@ async function captureChange(w, b) {
   row.settleMs = await settle(e.page, b.firstAt);
   row.overlay = await overlay(e.page);
   const { f, buf } = await shot(w, s, 'change');
+  const region = before && !f.down ? await snapSpots(e.page, await regionDiff(readFileMaybe(p('sessions', before.sid, 'frames', before.file)), buf)) : undefined;
+  // The picture and what the comparison found go on the record together: a screen that asks in between
+  // would otherwise offer a before and after for a change that shows nothing.
   row.before = before ? { ...before, label: `last frame of this screen, ${Math.max(1, Math.round((b.firstAt - before.at) / 1000))} s before the change` } : null;
   row.after = f.down ? null : f;
+  row.region = region;
   if (f.down) row.note = APP_DOWN;
-  if (before && !f.down) row.region = await snapSpots(e.page, await regionDiff(readFileMaybe(p('sessions', before.sid, 'frames', before.file)), buf));
   row.element = await locate(e.page, elementHints(files.map(x => x.diff.split('\n').filter(l => l[0] === '+').join('\n')).join('\n')), row.region);
   row.chips = designChips(files, row.element);
   if (UI_FILE.test(lead.file)) lookedBefore(w, s, tgt.url, [...new Set(files.filter(f => UI_FILE.test(f.file)).flatMap(f => reachOf(w.path, f.file, screenFor(w.path, f.file))))], want, b.firstAt);
@@ -777,9 +799,11 @@ async function onPost(msg) {
       row.settleMs = await settle(e.page, pre?.before?.at ?? msg.receivedAt - 200);
       row.overlay = await overlay(e.page);
       const { f, buf } = await shot(w, s, 'after');
+      const region = f.down ? undefined : await snapSpots(e.page, await regionDiff(pre?.beforeBuf, buf));
+      // Together, as above: never a picture without what the comparison found.
       row.after = f.down ? null : f;
+      row.region = region;
       if (f.down) row.note = APP_DOWN;
-      row.region = f.down ? undefined : await snapSpots(e.page, await regionDiff(pre?.beforeBuf, buf));
       row.element = await locate(e.page, editHints(payload.tool_input, 'new'), row.region);
       row.sampling = await sampleStyles(e.page).catch(() => null);
       diag('sampling', { sampled: row.sampling?.sampled, inPageMs: row.sampling?.inPageMs, roundTripMs: row.sampling?.roundTripMs });
@@ -818,8 +842,8 @@ function keepHold(h) {
   if (h.snap.content?.length > KEEPABLE) return diag('hold_not_kept', { why: 'size', tool_use_id: h.id });
   try {
     writeRows(session(h.sid));
-    fs.mkdirSync(p('holds'), { recursive: true, mode: 0o700 });
-    fs.writeFileSync(holdFile(h.id), JSON.stringify({ id: h.id, sid: h.sid, ws: h.ws, file: h.file, rowId: h.row.id, deadline: h.deadline, timeoutMin: h.timeoutMin, after: h.after, existed: h.snap.existed, content: h.snap.existed ? h.snap.content.toString('base64') : null }), { mode: 0o600 });
+    // Whole or not at all, and yours alone (writeJSON).
+    writeJSON(holdFile(h.id), { id: h.id, sid: h.sid, ws: h.ws, file: h.file, rowId: h.row.id, deadline: h.deadline, timeoutMin: h.timeoutMin, after: h.after, existed: h.snap.existed, content: h.snap.existed ? h.snap.content.toString('base64') : null });
     h.kept = true;
   } catch (e) { diag('hold_not_kept', { why: String(e.message || e).slice(0, 200) }); }
 }
@@ -953,6 +977,11 @@ function erase(scope, sid) {
   return { chats: gone.length, folders };
 }
 const projectsFor = (scope, here, chats) => (scope === 'all' ? [...new Set([...Object.keys(loadConfig().workspaces || {}), ...chats.map(c => c.ws).filter(Boolean)])] : here ? [here] : []);
+// What the shield in the top bar says: flags and a number of days, never a path or anything you wrote.
+function posture(sid) {
+  const here = wsOfChat(sid), cfg = here ? wsConfig(here) : {};
+  return { days: KEEP_DAYS, jev: !!cfg.jev, trails: TRAILS && !!cfg.trails };
+}
 // What the Privacy box says.
 function privacy(sid) {
   const here = wsOfChat(sid), since = Date.now() - KEEP_DAYS * 86400000;
@@ -1007,11 +1036,7 @@ async function sidePage(w) {
   const main = (await getPage(w)).page;
   if (!w.side || w.side.page.isClosed() || w.side.page.context() !== main.context()) {
     const page = await main.context().newPage();
-    await page.addInitScript(() => {
-      window.__bsLast = Date.now();
-      new MutationObserver(() => { window.__bsLast = Date.now(); })
-        .observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
-    });
+    await watchPage(page);
     w.side = { page, cdp: await page.context().newCDPSession(page), url: null };
   }
   return w.side;
@@ -1350,10 +1375,10 @@ function onEvent(msg) {
     }
     if (payload.tool_name === 'Bash') { w.bashActive.delete(payload.tool_use_id); w.bashEndedAt = Date.now(); if (/scripts\/backstage\b/.test(payload.tool_input?.command || '')) return; } // our own setup check is not a step
     let peek = null; // what was in the file when the agent read it, for the timeline
-    if (payload.tool_name === 'Read' && payload.tool_input?.file_path) { const b = readFileMaybe(payload.tool_input.file_path); if (b && isText(b)) { const text = b.toString('utf8'); w.cache.set(path.resolve(payload.tool_input.file_path), text); peek = text.split('\n').slice((payload.tool_input.offset || 1) - 1).join('\n').slice(0, 3000); } }
+    if (payload.tool_name === 'Read' && payload.tool_input?.file_path) { const b = readFileMaybe(payload.tool_input.file_path); if (b && isText(b)) { const text = b.toString('utf8'); w.cache.set(path.resolve(payload.tool_input.file_path), text); const from = (payload.tool_input.offset || 1) - 1; peek = text.split('\n').slice(from, payload.tool_input.limit ? from + payload.tool_input.limit : undefined).join('\n').slice(0, 12000); } }
     const sum = summarise(payload), kept = docsOf(wsPath).find(d => d.link);
     // A call that went to the design system this project keeps by link is marked, so the log can say so.
-    addRow(s, { peek, agent: payload.agent_id || null, agentType: payload.agent_type || null, type: 'tool', tool: payload.tool_name, toolUseId: payload.tool_use_id, failed: payload.hook_event_name === 'PostToolUseFailure' || !!payload.error, ...sum, ...(kept && `${sum.label} ${sum.links || ''}`.includes(kept.key) ? { design: kept.name } : {}) });
+    addRow(s, { peek, agent: payload.agent_id || null, agentType: payload.agent_type || null, type: 'tool', tool: payload.tool_name, toolUseId: payload.tool_use_id, failed: payload.hook_event_name === 'PostToolUseFailure' || !!payload.error, ...sum, ...(payload.error && !sum.output && { output: String(payload.error).slice(0, 600) }), ...(kept && `${sum.label} ${sum.links || ''}`.includes(kept.key) ? { design: kept.name } : {}) });
   }
 }
 
@@ -1491,7 +1516,7 @@ const PREVIEW = process.env.BACKSTAGE_PREVIEW === '1', DEMO = process.env.BACKST
 // before any route sees it, so a new route cannot forget to ask. The hook's own calls and /pair are not
 // presses, and are not here. A name ending in "/" covers what follows it.
 const NEEDS_PAIR = new Set([
-  '/note', '/note/fine', '/note/again', '/note/stop', '/note/wake', '/note/release', '/note/delete', '/note/move', '/note/combine', '/note/split',
+  '/note', '/note/fine', '/note/again', '/note/stop', '/note/wake', '/note/release', '/note/delete', '/note/edit', '/note/move', '/note/combine', '/note/split',
   '/snap', '/record', '/hold/', '/app', '/app/start', '/design', '/design/judge', '/seen', '/kept', '/view', '/trail', '/version', '/usage',
   '/ship/target', '/ship/opinion', '/ship/refresh', '/ship/pr', '/ship/merge', '/erase', '/unpair',
 ]);
@@ -1577,7 +1602,7 @@ const server = http.createServer(async (req, res) => {
         return json({ error: 'unknown' }, 404);
       } catch (e) {
         diag('ship_failed', { at: u.pathname, error: String(e.message || e).slice(0, 300) });
-        return json({ error: e instanceof shipping.Plain ? e.message : 'Something went wrong while shipping: ' + String(e.message || e).slice(0, 200) }, 409);
+        return json(e instanceof shipping.Plain ? { error: e.message, detail: e.detail } : { error: 'Something went wrong while shipping. Try again.', detail: String(e.message || e).slice(0, 200) }, 409);
       }
     }
     if (u.pathname === '/pair' && req.method === 'POST') { const b = await body(); return json(steer.pairStart(b.sid || null, server.address().port)); }
@@ -1698,6 +1723,14 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
       if (!paired) return json({ error: 'not paired' }, 403);
       const b = await body();
       return steer.remove(String(b.sid || ''), b.id) ? json({ ok: true }) : json({ error: 'That one has already gone to the agent.' }, 409);
+    }
+    // New words for a comment the agent has not heard yet. Jev reads them again, as it did the first ones.
+    if (u.pathname === '/note/edit' && req.method === 'POST') {
+      if (!paired) return json({ error: 'not paired' }, 403);
+      const b = await body(), sid = String(b.sid || ''), text = String(b.text || '').trim();
+      if (!text) return json({ error: 'Write something, or delete the comment.' }, 400);
+      const at = S.get(sid)?.ws, read = at && wsConfig(at).jev ? await jev.check(text) : null;
+      return steer.edit(sid, b.id, text, read) ? json({ ok: true }) : json({ error: 'That one has already gone to the agent.' }, 409);
     }
     // Several waiting requests become one, on a press from a paired screen.
     if (u.pathname === '/note/combine' && req.method === 'POST') {
@@ -1848,7 +1881,8 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
     if ((m = u.pathname.match(/^\/seen\/([^/]+)\/([\w.-]+\.html)$/))) {
       const page = seen.read(decodeURIComponent(m[1]), m[2]);
       if (!page) return send(404, 'text/plain', 'gone');
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': CSP, 'cache-control': 'max-age=86400, immutable' });
+      // Never kept by the browser: erasing from the screen has to take the only copies (§5.8).
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': CSP, 'cache-control': 'no-store' });
       return res.end(page);
     }
     // What your app keeps in the browser of a paired screen (its sign-in), for the camera alone (see asYou).
@@ -1885,7 +1919,7 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
         return json({ ok: true, cost: entry.cost });
       } catch (e) { return json({ error: 'Claude could not summarise it: ' + String(e.message || e).slice(0, 200) }, 409); }
     }
-    if (u.pathname === '/api/privacy') return json(privacy(u.searchParams.get('s')));
+    if (u.pathname === '/api/privacy') return json(u.searchParams.has('posture') ? posture(u.searchParams.get('s')) : privacy(u.searchParams.get('s')));
     if (u.pathname === '/erase' && req.method === 'POST') {
       if (!paired) return json({ error: 'not paired' }, 403);
       const b = await body();
@@ -1954,17 +1988,17 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
     // A picture you sent with a comment, so the log can show it arrived.
     if ((m = u.pathname.match(/^\/shots\/([^/]+)\/([\w.-]+\.(png|jpg|webp))$/))) {
       const f = p('sessions', safeSid(decodeURIComponent(m[1])), 'shots', m[2]);
-      if (m[2].startsWith('..') || !inSessions(f) || !fs.existsSync(f)) return send(404, 'text/plain', 'no picture');
+      if (m[2].startsWith('.') || !inSessions(f) || !fs.existsSync(f)) return send(404, 'text/plain', 'no picture');
       res.writeHead(200, { 'content-type': m[3] === 'jpg' ? 'image/jpeg' : `image/${m[3]}`, 'cache-control': 'max-age=86400, immutable' }); return res.end(fs.readFileSync(f));
     }
     if ((m = u.pathname.match(/^\/frames\/([^/]+)\/([\w.-]+\.webp\.json)$/))) {
       const f = p('sessions', safeSid(decodeURIComponent(m[1])), 'frames', m[2]);
-      if (m[2].startsWith('..') || !inSessions(f)) return send(404, 'text/plain', 'no frame');
+      if (m[2].startsWith('.') || !inSessions(f)) return send(404, 'text/plain', 'no frame');
       return fs.existsSync(f) ? send(200, 'application/json', fs.readFileSync(f)) : json({ layers: [] });
     }
     if ((m = u.pathname.match(/^\/frames\/([^/]+)\/([\w.-]+\.webp)$/))) {
       const f = p('sessions', safeSid(decodeURIComponent(m[1])), 'frames', m[2]);
-      if (m[2].startsWith('..') || !inSessions(f) || !fs.existsSync(f)) return send(404, 'text/plain', 'no frame');
+      if (m[2].startsWith('.') || !inSessions(f) || !fs.existsSync(f)) return send(404, 'text/plain', 'no frame');
       res.writeHead(200, { 'content-type': 'image/webp', 'cache-control': 'max-age=86400, immutable' }); return res.end(fs.readFileSync(f));
     }
     // The screen, built from screen/ in the repository.

@@ -341,8 +341,16 @@ try {
   check(level.length > 4 && level.every(d => d <= 1.5), 'each dot sits level with the first row of its line', JSON.stringify(level));
   check(await v.locator('#activity li.bad .chip-failed').count() === 1 && await v.locator('#activity .trace > svg circle.bad').count() === 1, 'something that failed is marked red', lanes.join(' / '));
   await v.setViewportSize({ width: 720, height: 850 }); await sleep(800);
-  const placed = await v.evaluate(() => { const a = document.querySelector('#activity').getBoundingClientRect(), c = document.querySelector('#canvas').getBoundingClientRect(); return { log: Math.round(a.height), canvas: Math.round(c.height), under: a.top >= c.bottom - 1, wide: a.right <= innerWidth + 1 && document.documentElement.scrollWidth <= innerWidth }; });
-  check(placed.under && placed.wide && placed.log > 150 && placed.canvas > 150, 'at half width the log sits under the screen, both in view', JSON.stringify(placed));
+  const shown = () => v.evaluate(() => { const h = q => Math.round(document.querySelector(q)?.getBoundingClientRect().height || 0); return { log: h('#activity'), canvas: h('#canvas'), note: h('#composer') }; });
+  const first = await shown();
+  check(first.canvas > 300 && first.log === 0 && first.note > 0, 'in a window too small for both, the screen has the room and the note box stays', JSON.stringify(first));
+  await v.click('#tabActivity'); await sleep(500);
+  const then = await shown();
+  check(then.log > 300 && then.canvas === 0 && then.note > 0, 'and Activity gives the log that room instead', JSON.stringify(then));
+  await v.click('#tabScreen'); await sleep(500);
+  await v.setViewportSize({ width: 820, height: 1106 }); await sleep(800);
+  const placed = await v.evaluate(() => { const a = document.querySelector('#activity').getBoundingClientRect(), c = document.querySelector('#canvas').getBoundingClientRect(); return { log: Math.round(a.height), canvas: Math.round(c.height), under: a.top >= c.bottom }; });
+  check(placed.under && placed.log > 150 && placed.canvas > 300, 'on an upright tablet the log sits under the screen, both in view', JSON.stringify(placed));
   await v.setViewportSize({ width: 1280, height: 800 });
   console.log('\n== a comment that waits its turn');
   await hook('waits', 'session', { hook_event_name: 'SessionStart' });

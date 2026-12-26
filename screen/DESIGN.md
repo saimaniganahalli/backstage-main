@@ -6,6 +6,12 @@ The screen is `screen/src/`, built into `plugin/lib/screen/`. It uses the ALOI L
 
 Components use semantic tokens (`--space-s`, `--neutral-4`, `--warning-transparent`). The rules are contracts §1.2 and §1.3; the known exceptions are K-1.
 
+The theme names its tokens, and the built styles keep the names: `var(--space-l, 17px)`, so X-ray can read them (`namedValue` in `lib/theme-model.ts`). The `design-toggle` and popover parts still report their private `--ui-*` names (backlog 25).
+
+## Icon buttons: a square
+
+A button that is only an icon is as wide as it is tall, so the space is the same on every side. A theme button writes its padding on the element, so set it with `style`, not in `screen.css`. `test/guard-smoke.mjs` checks it.
+
 ## Steps: an ordered list
 
 `screen/src/Steps.tsx`. Use it when the order is the point and each item is a short title with an optional note: a plan, a queue. Use a plain `<ul>` when order does not matter. Use the activity log when items are placed in time.
@@ -144,7 +150,7 @@ Live, and Before and after, side by side in one track. "Where it changed" is ins
 
 - Keys are ignored while typing, with Ctrl, Cmd or Alt held, and (for a letter on its own) while a panel other than the note box is open. `A` and `R` for an edit waiting for your OK (without Shift), and `H` and `V` while measuring, are handled first in `App.tsx` and keep those letters.
 - Spotlight, Snap and Record live in the note box, so their keys (C, P, R) open the box first when it is closed, then press the button. The one chord that is not a button is Cmd or Ctrl Shift C, a picture of the page onto the clipboard; it is taken before the Ctrl and Cmd guard so the browser's inspector does not open.
-- Release now, Stop the run and the device widths have no key on purpose. Release now stays a deliberate press, so a request held as hard to undo cannot go by a stray key.
+- Run now, Stop the run and the device widths have no key on purpose. Run now stays a deliberate press, so a request held as hard to undo cannot go by a stray key.
 - Checked in `test/keys.mjs`.
 
 ## Behaviour: what ui-sdk does, set in the system

@@ -13,18 +13,23 @@ const SECRET_TEXT = /sk-ant-[A-Za-z0-9_-]{20}|ghp_[A-Za-z0-9]{30}|github_pat_[A-
 const MARK = /<!-- backstage-version: (\d+\.\d+\.\d+) -->/;
 const BIG = 5 * 1024 * 1024;
 
-class Plain extends Error {}
+// Said in plain words, ending with what to do next. What git or gh itself said rides along as `detail`.
+class Plain extends Error { constructor(message, detail) { super(message); this.detail = detail; } }
 
 function run(cwd, cmd, args, { ms = 90000, input } = {}) {
   const env = { ...process.env, PATH: `${process.env.PATH || ''}:/opt/homebrew/bin:/usr/local/bin`, GIT_TERMINAL_PROMPT: '0', GH_PROMPT_DISABLED: '1', GIT_EDITOR: 'true' };
   return new Promise((resolve, reject) => {
     const c = execFile(cmd, args, { cwd, env, timeout: ms, maxBuffer: 20 * 1024 * 1024 }, (err, stdout, stderr) => {
       if (!err) return resolve(stdout);
-      if (err.code === 'ENOENT') return reject(new Plain(cmd === 'gh' ? 'The GitHub command line tool (gh) is not installed.' : `${cmd} is not installed.`));
+      if (err.code === 'ENOENT') return reject(new Plain(cmd === 'gh' ? 'GitHub’s command line tool is not installed. Install gh with Homebrew, then run gh auth login.' : `${cmd} is not installed. Install it, then open Ship again.`));
       // What the program said, never the command line: that can hold a whole prompt.
       const said = String(stderr || stdout || '').trim().split('\n').filter(Boolean).slice(-4).join(' ');
       const name = path.basename(cmd);
-      reject(new Plain(err.killed ? `${name} took too long and was stopped.` : said ? `${name} ${args[0]} did not work: ${said.slice(0, 400)}` : `${name} stopped without saying why.`));
+      const signIn = name === 'gh' && /gh auth login|HTTP 401|not logged in|authentication/i.test(said);
+      const what = err.killed ? `${name} took too long and was stopped. Check your connection, then try again.`
+        : signIn ? 'GitHub does not have your sign-in. Run gh auth login, then try again.'
+        : `${name === 'gh' ? 'GitHub' : 'Git'} could not do that. Ask the agent in the chat to look at it.`;
+      reject(new Plain(what, said ? `${name} ${args[0]}: ${said.slice(0, 400)}` : undefined));
     });
     // A program that exits before it has read its input must not take Backstage down with it.
     c.stdin?.on('error', () => {});
@@ -37,10 +42,10 @@ const within = (root, a, b) => maybe(git(root, 'merge-base', '--is-ancestor', a,
 
 async function repo(ws) {
   const root = (await maybe(git(ws, 'rev-parse', '--show-toplevel')))?.trim();
-  if (!root) throw new Plain('This folder is not a git repository.');
-  if (!(await remotes(root)).length) throw new Plain('This repository has no GitHub remote yet.');
+  if (!root) throw new Plain('This folder is not a git repository. Run git init, add a GitHub remote, then open Ship again.');
+  if (!(await remotes(root)).length) throw new Plain('This repository has no GitHub remote yet. Add a GitHub remote, then open Ship again.');
   const branch = (await git(root, 'branch', '--show-current')).trim();
-  if (!branch) throw new Plain('No branch is checked out, so there is nowhere to commit to.');
+  if (!branch) throw new Plain('No branch is checked out, so there is nowhere to commit to. Check out a branch, then open Ship again.');
   const gitDir = path.resolve(root, (await git(root, 'rev-parse', '--git-dir')).trim());
   if (['MERGE_HEAD', 'rebase-merge', 'rebase-apply', 'CHERRY_PICK_HEAD'].some(f => fs.existsSync(path.join(gitDir, f)))) throw new Plain('A merge or rebase is half done. Finish it in the chat first.');
   return { root, branch };
@@ -177,12 +182,12 @@ function shape(pr) {
   const checks = pr.statusCheckRollup || [];
   const failing = checks.filter(c => /FAIL|ERROR|CANCEL|TIMED_OUT|ACTION_REQUIRED/i.test(c.conclusion || c.state || '')).length;
   const waiting = checks.filter(c => (c.status && c.status !== 'COMPLETED') || /PENDING|EXPECTED/i.test(c.state || '')).length;
-  const blocked = failing ? `${failing} check${failing > 1 ? 's' : ''} failed on GitHub.`
+  const blocked = failing ? `${failing} check${failing > 1 ? 's' : ''} failed on GitHub. Ask the agent to fix it, then merge.`
     : waiting ? `${waiting} check${waiting > 1 ? 's are' : ' is'} still running on GitHub.`
     : pr.mergeable === 'CONFLICTING' ? 'It conflicts with main. Ask the agent to bring the branch up to date.'
     : pr.mergeable === 'UNKNOWN' ? 'GitHub is still working out whether it can merge.'
     : /BLOCKED/.test(pr.mergeStateStatus || '') ? 'GitHub rules require a review or another step first.' : null;
-  return { number: pr.number, url: pr.url, title: pr.title, base: pr.baseRefName, blocked, version: pr.body?.match(MARK)?.[1] || null };
+  return { number: pr.number, url: pr.url, title: pr.title, base: pr.baseRefName, blocked, version: pr.body?.match(MARK)?.[1] || null, notes: String(pr.body || '').replace(MARK, '').trim().slice(0, 3000) };
 }
 
 // The pull requests made from the branch being shipped to: the one that is open, and the last one merged.
@@ -242,7 +247,7 @@ async function standing(root, T, { fetch = false, newest = null } = {}) {
   const beyond = apart && !match ? await sameBeyond(root, T.tip) : null;
   const from = squashed ? merged.head : match || (beyond ? 'HEAD' : T.tip);
   const base = squashed ? merged.head : match || (await maybe(git(root, ...(beyond ? ['rev-parse', 'HEAD'] : ['merge-base', T.tip, 'HEAD']))))?.trim();
-  if (!base) throw new Plain(`Cannot compare with ${T.tip}.`);
+  if (!base) throw new Plain(`Cannot compare with ${T.tip}. Ask the agent to fetch it, then open Ship again.`);
   const ahead = Number((await git(root, 'rev-list', '--count', `${from}..HEAD`)).trim());
   // A repository with a history of its own cannot be counted against this one commit by commit: only what
   // the two hold can say that it has something newer.
@@ -357,10 +362,10 @@ export function createShip({ diag, asked, prefs = { get: () => null, set() {} } 
   async function retarget(ws, want = {}) {
     const { root, branch } = await repo(ws);
     const list = await remotes(root), r = list.find(x => x.remote === want.remote);
-    if (!r) throw new Plain('That repository is not connected to this project.');
+    if (!r) throw new Plain('That repository is not connected to this project. Pick another one.');
     const { main } = await about(root, r, list.length > 1), name = String(want.branch || '').trim();
     if (name === main) throw new Plain(`Ship never pushes straight to ${main}. Pick a branch: merging the pull request is what puts it in ${main}.`);
-    if (name && (await maybe(git(root, 'check-ref-format', '--branch', name))) === null) throw new Plain('That is not a name a branch can have.');
+    if (name && (await maybe(git(root, 'check-ref-format', '--branch', name))) === null) throw new Plain('That is not a name a branch can have. Use letters, numbers, dashes and slashes.');
     prefs.set(ws, { remote: r.remote, branch: name || null, stop: want.stop === 'branch' ? 'branch' : 'pr' }, branch);
     forget(root);
     return { ok: true };
@@ -429,7 +434,7 @@ export function createShip({ diag, asked, prefs = { get: () => null, set() {} } 
       try { await git(root, 'merge', '--no-edit', onto); }
       catch (e) {
         await maybe(git(root, 'merge', '--abort'));
-        throw new Plain(/local changes|untracked working tree files/i.test(e.message)
+        throw new Plain(/local changes|untracked working tree files/i.test(e.detail || e.message)
           ? `Files you have changed here were also changed in ${T.main}, so nothing was brought in. Ship or undo those changes first, or ask the agent to bring the branch up to date.`
           : `${T.main} and this branch changed the same lines, so they could not be put together automatically. Nothing was changed. Ask the agent to bring the branch up to date with ${T.main}.`);
       }
@@ -478,15 +483,15 @@ export function createShip({ diag, asked, prefs = { get: () => null, set() {} } 
       title = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 200);
       body = String(body || '').slice(0, 20000);
       if (!title) throw new Plain('Give the pull request a title.');
-      if (version && !parse(version)) throw new Plain('That is not a version number like 1.4.2.');
+      if (version && !parse(version)) throw new Plain('Use a version number like 1.4.2.');
       const files = (await pending(root)).filter(f => !f.why && !exclude.includes(f.file));
       for (const f of files) {
         if (f.status === 'D') continue;
         let text = ''; try { text = fs.readFileSync(path.join(root, f.file), 'utf8'); } catch {}
-        if (SECRET_TEXT.test(text)) throw new Plain(`${f.file} contains what looks like a password or key, so nothing was committed.`);
+        if (SECRET_TEXT.test(text)) throw new Plain(`${f.file} contains what looks like a password or key, so nothing was committed. Take it out, then ship again.`);
       }
       const { ahead } = await standing(root, T, { fetch: true });
-      if (!files.length && !ahead) throw new Plain('There is nothing to ship.');
+      if (!files.length && !ahead) throw new Plain('There is nothing to ship yet. Ask the agent for a change first.');
 
       // Never commit straight to main.
       let head = branch;
@@ -538,7 +543,7 @@ export function createShip({ diag, asked, prefs = { get: () => null, set() {} } 
       let release = null, warning = null;
       if (pr.version) {
         try { release = (await run(root, 'gh', ['release', 'create', `v${pr.version}`, ...T.R, '--target', sha || pr.base, '--title', `v${pr.version}`, '--notes-file', '-'], { input: notes })).trim().split('\n').at(-1); }
-        catch (e) { warning = `Merged, but the release was not created: ${e.message}`; }
+        catch (e) { diag('ship_release_failed', { error: String(e.detail || e.message).slice(0, 300) }); warning = `Merged, but release v${pr.version} was not created. Ask the agent in the chat to create it.`; }
       }
       await maybe(git(root, 'fetch', '--quiet', '--tags', T.remote, pr.base));
       forget(root);
@@ -555,7 +560,7 @@ export function createShip({ diag, asked, prefs = { get: () => null, set() {} } 
     const files = productFiles(await changesSince(root, base, chosen));
     if (!files.length) return { level: 'none', title: null, reasons: ['Only notes, tests, labs or settings changed.'], cost: 0 };
     let diff = await readDiff(root, base, files);
-    if (SECRET_TEXT.test(diff)) throw new Plain('The changes contain what looks like a password or key, so they were not sent anywhere.');
+    if (SECRET_TEXT.test(diff)) throw new Plain('The changes contain what looks like a password or key, so they were not sent. Take it out, then try again.');
     const cut = diff.length > 150000;
     if (cut) diff = diff.slice(0, 150000);
     const was = await released(root, T.tip);

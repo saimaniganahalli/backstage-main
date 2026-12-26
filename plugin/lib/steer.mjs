@@ -58,7 +58,7 @@ export function createSteer({ p, S, session, addRow, save, readJSON, writeJSON, 
     : '\nThe chat was idle, so do this now, then say in one line what changed.';
   // The agent is free: hand it everything waiting in the queue, together. Says how many that is. A note
   // released by hand is still on its way into the work before: it goes first, by itself. A request that may be
-  // hard to undo is not part of this: it waits for the user's own Release now.
+  // hard to undo is not part of this: it waits for the user's own Run now.
   function releaseNext(s) {
     const next = held(s).filter(n => !n.hard);
     if (!next.length || queued(s).length) return 0;
@@ -241,7 +241,7 @@ export function createSteer({ p, S, session, addRow, save, readJSON, writeJSON, 
   }
 
   // A busy agent finishes what it is doing first, unless you say this one cannot wait. A request read as hard to
-  // undo (`read.hard`) always waits, busy or not, even marked as one that cannot wait: only Release now sends it.
+  // undo (`read.hard`) always waits, busy or not, even marked as one that cannot wait: only Run now sends it.
   function addNote(sid, wsPath, text, screen, spot, now = false, read = null) {
     const s = session(sid, wsPath);
     const waits = (!now && s.idle === false) || read?.hard === true;
@@ -254,7 +254,7 @@ export function createSteer({ p, S, session, addRow, save, readJSON, writeJSON, 
     wake(sid);
     return row;
   }
-  // Release now: this one goes into the work in progress, ahead of everything waiting.
+  // Run now: this one goes into the work in progress, ahead of everything waiting.
   function release(sid, id) {
     const s = S.get(sid), n = s && held(s).find(r => r.id === Number(id));
     if (!n) return false;
@@ -270,6 +270,18 @@ export function createSteer({ p, S, session, addRow, save, readJSON, writeJSON, 
     s.rows.splice(s.rows.indexOf(n), 1);
     save(s); s.rev++; mark();
     diag('note_deleted', {});
+    return true;
+  }
+  // Edit: new words for one the agent has not heard yet. What it was about and its pictures stay with it. A
+  // combined request is several notes, so it is taken apart first. Words now read as hard to undo make it wait.
+  function edit(sid, id, text, read = null) {
+    const s = S.get(sid), n = s?.rows.find(r => r.type === 'note' && r.id === Number(id) && (r.state === 'held' || r.state === 'queued') && !r.deliveredAt);
+    const words = String(text ?? '').trim().slice(0, 5000);
+    if (!n || n.parts || !words) return false;
+    n.text = words;
+    if (read?.hard) { n.hard = true; n.state = 'held'; delete n.forced; delete n.next; } else delete n.hard;
+    save(s); s.rev++; mark();
+    diag('note_edited', { chars: words.length });
     return true;
   }
   // Reordering swaps places with the neighbour, or goes to the front.
@@ -354,5 +366,5 @@ export function createSteer({ p, S, session, addRow, save, readJSON, writeJSON, 
   mark();
   // The comments waiting their turn become the ones to hand over, with or without anything listening.
   const next = sid => { const s = S.get(sid); if (!s || !releaseNext(s)) return false; save(s); s.rev++; mark(); return true; };
-  return { next, hook, brief, addNote, release, remove, move, combine, split, waiting, numbered, onEdit, wait, wake, listening, wasDenied: id => denied.has(id), paired, pairStart, pairFinish, unpair, forget };
+  return { next, hook, brief, addNote, release, remove, edit, move, combine, split, waiting, numbered, onEdit, wait, wake, listening, wasDenied: id => denied.has(id), paired, pairStart, pairFinish, unpair, forget };
 }

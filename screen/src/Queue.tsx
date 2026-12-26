@@ -1,10 +1,11 @@
 // Which request the agent is on, and what is waiting behind it.
-import { Fragment, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp } from 'lucide-react';
+import { Fragment, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Pencil } from 'lucide-react';
 import { Button, Checkbox, Popover } from '../components/graphical';
 import { dismissing } from './panel';
 import { Alert } from './Alert';
 import { Delete } from './Delete';
+import { Textarea } from './kit/forms';
 import { Pictures } from './Pictures';
 import { worked } from '../../plugin/lib/turns.mjs';
 import { Step, Steps } from './Steps';
@@ -25,6 +26,7 @@ const link = { height: 'auto', minHeight: 0, padding: 0, background: 'transparen
 /** A wait or a duration in the words you would use. */
 const span = (ms: number) => (ms < 60000 ? 'under a minute' : ms < 3600000 ? `${Math.round(ms / 60000)} min` : `${Math.round(ms / 360000) / 10} h`);
 const square = { width: 28, height: 28, minHeight: 0, padding: 0 } as const;
+const press = { height: 28, minHeight: 0, padding: '0 var(--space-s)', fontSize: 'var(--size-s)' } as const;
 
 /** Whether this line is on screen. While it is, it says where every request and comment stands, so the box
  *  under it does not say it a second time. */
@@ -42,6 +44,8 @@ export function Queue({ D, requests, open, paired, onToggle, onChoose, onChanged
   const [problem, setProblem] = useState<string | null>(null);
   const [ticked, setTicked] = useState<number[]>([]);
   const waiting = D?.queue || [];
+  // The comment being rewritten, and the words so far. One at a time.
+  const [draft, setDraft] = useState<{ id: number; text: string } | null>(null);
   // Ticked to be combined, less any that have gone to the agent since.
   const chosen = waiting.filter(w => ticked.includes(w.id)).map(w => w.id);
   const current = requests.at(-1);
@@ -54,7 +58,8 @@ export function Queue({ D, requests, open, paired, onToggle, onChoose, onChanged
   const head = !!current && queueShows(D, requests);
   // Comments released into the work in progress, and ones still on their way there.
   const into = (current?.rows ?? []).filter(r => r.type === 'note' && r.req && r.deliveredAt).map(r => tag(r.req));
-  const coming = (D.notes || []).filter(n => n.state === 'queued' && n.req).map(n => tag(n.req));
+  // A note to a chat that has gone quiet is waiting, not on its way: the strip above the box says so.
+  const coming = D.idle !== false && D.listening === false ? [] : (D.notes || []).filter(n => n.state === 'queued' && n.req).map(n => tag(n.req));
 
   // The one thing that can be known about the wait is what has happened before: the middle one of the finished requests.
   // It is an estimate and says so, and with fewer than three to go on it says nothing.
@@ -66,7 +71,15 @@ export function Queue({ D, requests, open, paired, onToggle, onChoose, onChanged
     const r = await tryPost(path, { sid: D.sid, ...body }, { 'x-backstage-key': pairKey() });
     if (!r.ok) setProblem(r.say);
     onChanged();
+    return r.ok;
   };
+  const save = async () => { if (draft?.text.trim() && await change('/note/edit', draft)) setDraft(null); };
+
+  // Waiting with nothing working on them: sent to a chat that has since gone quiet, or held in the queue.
+  const kept = !busy && D.listening === false ? (D.notes || []).filter(n => n.state === 'queued') : [];
+  const parked = busy ? [] : [...kept, ...waiting];
+  const act = kept.length ? (D.wake?.can ? () => change('/note/wake', {}) : null) : D.listening || D.wake?.can ? () => change('/note/release', { id: waiting[0]?.id }) : null;
+  const notes = parked.length === 1 ? '1 note' : `${parked.length} notes`;
 
   return (
     <div className="notebox">
@@ -77,10 +90,22 @@ export function Queue({ D, requests, open, paired, onToggle, onChoose, onChanged
           <span className="what">{current.text}</span>
         </span>
         {waiting.length > 0 && (
-          <Button variant="secondary" id="queueBtn" ref={button} style={{ height: 28, minHeight: 0, padding: '0 var(--space-s)', fontSize: 'var(--size-s)', gap: 'var(--space-xxs)' }} aria-expanded={open} aria-label={`Queue, ${waiting.length} waiting`} title={`Up next: ${tag(waiting[0].req)}${waiting.length > 1 ? ` and ${waiting.length - 1} more` : ''}`} onClick={() => onToggle(!open)}>
+          <Button variant="secondary" id="queueBtn" ref={button} style={{ height: 28, minHeight: 0, padding: '0 var(--space-s)', fontSize: 'var(--size-s)', gap: 'var(--space-xxs)' }} aria-expanded={open} aria-label={`Queue, ${waiting.length} waiting`} title={`${busy ? 'Up next' : 'Waiting'}: ${tag(waiting[0].req) || waiting[0].text.slice(0, 35) || 'your next comment'}${waiting.length > 1 ? ` and ${waiting.length - 1} more` : ''}`} onClick={() => onToggle(!open)}>
             Queue <span className="count" aria-hidden="true">{waiting.length}</span>{open ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
           </Button>
         )}
+      </div>}
+      {/* One short row above the box: what is waiting on you, and the two things to do about it. */}
+      {parked.length > 0 && <div className="parked" id="parked" role="status">
+        <span className="pill-dot on" aria-hidden="true" />
+        <span id="kept">{D.wake?.running ? 'Backstage is starting this chat…'
+          : D.preview ? `${notes} waiting. Nothing in a rehearsal picks ${parked.length === 1 ? 'it' : 'them'} up.`
+          : <>{D.stopped ? 'Chat stopped. ' : ''}{notes} waiting{act ? '.' : ' for your next message.'}</>}</span>
+        {!D.wake?.running && !D.preview && <span className="acts">
+          {act ? <Button variant="secondary" id="wakeNow" style={press} disabled={!paired} onClick={act}>Run now</Button>
+            : D.chat && <a className="link" id="wakeBar" href={D.chat}>Open chat</a>}
+          {parked.length === 1 && <Delete what="this note" verb="Discard" disabled={!paired} onDelete={() => change('/note/delete', { id: parked[0].id })} />}
+        </span>}
       </div>}
       {/* Keyed, so the box (and what is typed in it) is the same box whether or not the card has a header and a footer. */}
       <Fragment key="box">{children}</Fragment>
@@ -99,31 +124,50 @@ export function Queue({ D, requests, open, paired, onToggle, onChoose, onChanged
             <Popover.Popup className="panel waiting" id="waiting" aria-label="Requests waiting in the queue">
               <div className="queue-head">
                 <Popover.Title>Queue <span className="count">({waiting.length})</span></Popover.Title>
-                {waiting.length > 1 && <Button variant="secondary" id="combine" style={{ height: 28, minHeight: 0, padding: '0 var(--space-s)', fontSize: 'var(--size-s)' }} disabled={!paired || chosen.length < 2} title={chosen.length < 2 ? 'Tick two or more to combine them' : undefined} onClick={async () => { await change('/note/combine', { ids: chosen }); setTicked([]); }}>{chosen.length > 1 ? `Combine ${chosen.length}` : 'Combine'}</Button>}
+                {chosen.length > 0 && <Button variant="secondary" id="combine" style={{ height: 28, minHeight: 0, padding: '0 var(--space-s)', fontSize: 'var(--size-s)' }} disabled={!paired || chosen.length < 2} title={chosen.length < 2 ? 'Tick two or more to combine them' : undefined} onClick={async () => { await change('/note/combine', { ids: chosen }); setTicked([]); }}>{chosen.length > 1 ? `Combine ${chosen.length}` : 'Combine'}</Button>}
               </div>
-              {usual !== null && <p className="muted" id="usual">A request here usually takes about {span(usual)}.</p>}
               <Steps>
                 {waiting.map((w, i) => (
-                  <Step key={w.id} n={i + 1} data-req={w.req} title={<span className="ask"><b>{tag(w.req)}</b>{w.parts ? <span className="combined">{w.parts.map((words, k) => <span key={k}>{k + 1}. {words} </span>)}</span> : ` ${w.text}`}</span>} note={[w.parts ? `${w.parts.length} notes combined` : '', w.t ? `Waiting ${span(D.now - w.t)}` : '', w.hard ? 'May be hard to undo, so it waits for you' : ''].filter(Boolean).join(' · ') || undefined}>
-                    {!!w.pictures?.length && <Pictures sid={D.sid} names={w.pictures} />}
-                    <span className="moves">
-                      {waiting.length > 1 && (
-                        <Checkbox.Row className="pick">
-                          <Checkbox.Root aria-label={`Combine ${tag(w.req)} with others`} disabled={!paired} checked={chosen.includes(w.id)} onCheckedChange={(on: boolean) => setTicked(list => (on ? [...list, w.id] : list.filter(id => id !== w.id)))} />
-                          Combine
-                        </Checkbox.Row>
-                      )}
-                      {w.parts && <Button variant="secondary" className="apart" disabled={!paired} onClick={() => change('/note/split', { id: w.id })}>Take apart</Button>}
-                      <Button variant="secondary" style={square} disabled={!paired || i === 0} aria-label={`Move ${tag(w.req)} up`} onClick={() => change('/note/move', { id: w.id, to: 'up' })}><ArrowUp size={14} aria-hidden="true" /></Button>
-                      <Button variant="secondary" style={square} disabled={!paired || i === waiting.length - 1} aria-label={`Move ${tag(w.req)} down`} onClick={() => change('/note/move', { id: w.id, to: 'down' })}><ArrowDown size={14} aria-hidden="true" /></Button>
-                      <Button variant="secondary" className="release" disabled={!paired} onClick={() => change('/note/release', { id: w.id })}>Release now</Button>
-                      <Delete what={tag(w.req)} disabled={!paired} onDelete={() => change('/note/delete', { id: w.id })} />
-                    </span>
+                  <Step key={w.id} n={i + 1} data-req={w.req} title={draft?.id === w.id ? <b>{tag(w.req)}</b> : <span className="ask"><b>{tag(w.req)}</b>{w.parts ? <span className="combined">{w.parts.map((words, k) => <span key={k}>{k + 1}. {words} </span>)}</span> : ` ${w.text}`}</span>} note={[w.parts ? `${w.parts.length} notes combined` : '', w.t ? `Waiting ${span(D.now - w.t)}` : '', w.hard ? 'May be hard to undo, so it waits for you' : ''].filter(Boolean).join(' · ') || undefined}>
+                    {!!w.pictures?.length && <Pictures sid={D.sid} names={w.pictures} words={w.text} />}
+                    {draft?.id === w.id ? (
+                      <span className="editing">
+                        <Textarea autoFocus aria-label={`New words for ${tag(w.req)}`} maxLength={5000} value={draft.text} onChange={(e: { target: { value: string } }) => setDraft({ id: w.id, text: e.target.value })}
+                          onKeyDown={(e: KeyboardEvent) => {
+                            // Escape leaves the words as they were and keeps the queue open.
+                            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setDraft(null); }
+                            else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); }
+                            else e.stopPropagation();
+                          }} />
+                        <span className="acts">
+                          <Button variant="ghost" style={press} onClick={() => setDraft(null)}>Cancel</Button>
+                          <Button className="save" style={press} disabled={!paired || !draft.text.trim()} onClick={save}>Save</Button>
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="acts">
+                        <Button variant="secondary" className="release" style={press} disabled={!paired} onClick={() => change('/note/release', { id: w.id })}>Run now</Button>
+                        {w.parts
+                          ? <Button variant="ghost" className="apart" style={press} disabled={!paired} onClick={() => change('/note/split', { id: w.id })}>Take apart</Button>
+                          : <Button variant="ghost" className="edit" style={square} disabled={!paired} aria-label={`Edit ${tag(w.req)}`} title="Edit" onClick={() => { setProblem(null); setDraft({ id: w.id, text: w.text }); }}><Pencil size={14} aria-hidden="true" /></Button>}
+                        <Delete what={tag(w.req)} disabled={!paired} onDelete={() => change('/note/delete', { id: w.id })} />
+                        {waiting.length > 1 && (
+                          <span className="order">
+                            <Checkbox.Row className="pick">
+                              <Checkbox.Root aria-label={`Combine ${tag(w.req)} with others`} disabled={!paired} checked={chosen.includes(w.id)} onCheckedChange={(on: boolean) => setTicked(list => (on ? [...list, w.id] : list.filter(id => id !== w.id)))} />
+                              Combine
+                            </Checkbox.Row>
+                            <Button variant="ghost" style={square} disabled={!paired || i === 0} aria-label={`Move ${tag(w.req)} up`} onClick={() => change('/note/move', { id: w.id, to: 'up' })}><ArrowUp size={14} aria-hidden="true" /></Button>
+                            <Button variant="ghost" style={square} disabled={!paired || i === waiting.length - 1} aria-label={`Move ${tag(w.req)} down`} onClick={() => change('/note/move', { id: w.id, to: 'down' })}><ArrowDown size={14} aria-hidden="true" /></Button>
+                          </span>
+                        )}
+                      </span>
+                    )}
                   </Step>
                 ))}
               </Steps>
               {problem && <Alert tone="error" live>{problem}</Alert>}
-              <p className="muted">{waiting.length > 1 ? 'These go together, in this order, when this work finishes.' : 'Goes when this work finishes.'}{waiting.some(w => w.hard) ? ' Hard-to-undo ones wait for Release now.' : ''}</p>
+              <p className="muted">{busy ? <>{waiting.length > 1 ? 'These go together, in this order, when this work finishes' : 'Goes when this work finishes'}{usual !== null && <span id="usual">, usually about {span(usual)}</span>}.</> : `The agent is not working. ${waiting.length > 1 ? 'These go' : 'This goes'} after your next message.`}{waiting.some(w => w.hard) ? ' Hard-to-undo ones wait for Run now.' : ''}</p>
             </Popover.Popup>
           </Popover.Positioner>
         </Popover.Portal>

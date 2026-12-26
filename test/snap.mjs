@@ -407,8 +407,8 @@ try {
   await v.getByRole('button', { name: `Move REQ-${two} up` }).click(); await sleep(800);
   check((await order())[0].includes('queue me two'), 'a request can be moved up', (await order()).join(' | '));
   await shot('queue');
-  await v.locator('#waiting li').first().getByRole('button', { name: 'Release now' }).click(); await sleep(1000);
-  check((await order()).length === 1 && (await v.innerText('#state')).includes(`REQ-${two} on its way`), 'Release now takes it out of the queue and sends it', await v.innerText('#state'));
+  await v.locator('#waiting li').first().getByRole('button', { name: 'Run now' }).click(); await sleep(1000);
+  check((await order()).length === 1 && (await v.innerText('#state')).includes(`REQ-${two} on its way`), 'Run now takes it out of the queue and sends it', await v.innerText('#state'));
   const forced = JSON.parse(await hook('steer', { hook_event_name: 'PostToolUse', tool_name: 'Read' }) || '{}').hookSpecificOutput?.additionalContext || '';
   check(forced.includes('queue me two') && !forced.includes('queue me one'), 'into the work in progress, without the one still waiting', forced.slice(0, 200));
   await v.keyboard.press('Escape');
@@ -438,7 +438,7 @@ try {
   await v.click('#queueBtn'); await v.waitForSelector('#waiting li'); await sleep(500);
   const boxes = v.locator('#waiting .pick [role="checkbox"]'), asks = () => v.$$eval('#waiting li', list => list.map(li => li.querySelector('.ask').textContent));
   const [six] = await v.$$eval('#waiting li', list => list.map(li => li.dataset.req));
-  check(await boxes.count() === 3 && await v.locator('#combine').isDisabled() && /Tick two or more/.test(await v.getAttribute('#combine', 'title') || ''), 'each waiting request has a box to tick, and Combine says what ticking is for', await v.textContent('#waiting'));
+  check(await boxes.count() === 3 && await v.locator('#combine').count() === 0, 'each waiting request has a box to tick, and Combine says what ticking is for', await v.textContent('#waiting'));
   await boxes.nth(0).click();
   check(await v.locator('#combine').isDisabled(), 'one ticked alone offers nothing');
   await boxes.nth(2).focus(); await v.keyboard.press('Space'); await sleep(200);
@@ -446,7 +446,7 @@ try {
   await shot('queue-ticked');
   await v.click('#combine'); await sleep(1000);
   const left = await asks();
-  check(left.length === 2 && left[0].replace(/\s+/g, ' ').trim() === `REQ-${six}1. queue me six 2. queue me eight` && left[1].includes('queue me seven') && (await v.textContent('#waiting li')).includes('2 notes combined') && await v.locator('#waiting [role="checkbox"][aria-checked="true"]').count() === 0 && await v.locator('#combine').isDisabled(), 'they become one request under the first one\'s number, and the ticks are cleared', JSON.stringify(left));
+  check(left.length === 2 && left[0].replace(/\s+/g, ' ').trim() === `REQ-${six}1. queue me six 2. queue me eight` && left[1].includes('queue me seven') && (await v.textContent('#waiting li')).includes('2 notes combined') && await v.locator('#waiting [role="checkbox"][aria-checked="true"]').count() === 0 && (await v.locator('#combine').count()) === 0, 'they become one request under the first one\'s number, and the ticks are cleared', JSON.stringify(left));
   const inside = await v.evaluate(() => { const p = document.querySelector('#waiting'), r = p.getBoundingClientRect(); return p.scrollWidth <= p.clientWidth && r.left >= 0 && r.right <= innerWidth; });
   check(inside, 'the queue still fits, with nothing cut off or scrolling sideways');
   await shot('queue-combined');

@@ -156,10 +156,18 @@ export function gist(events: Line[], also: string[] = []) {
   return [`Claude has ${said}.`, ...more].join(' ');
 }
 
-/** What the error on the page says, in one line: the framework's overlay text with its noise taken off and cut at a word.
- *  It is the error that showed, not a layout problem: the page's own error screen (Vite, Next.js) was up after the edit. */
+/** An error as it was printed, without the colour codes a terminal would have turned into colour. */
+export const plainError = (text?: string | null) => String(text || '').replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').trim();
+// Lines that wrap an error without saying what it was.
+const WRAPPER = /^(npm (ERR!|error)\s*((code|errno|syscall|path|command)\b.*|A complete log.*)?$|>|at |exit code \d+$|command failed( with exit code \d+)?[.:]?$|traceback \(most recent call last\):$|file ".*", line \d+|[\^~=-]+$)/i;
+const HEADING = /^(build error|runtime error|unhandled runtime error|failed to compile)\s*[:.-]?\s*/i;
+
+/** The first line of an error that says something. For an error left on your page this is the framework's overlay
+ *  text: the error that showed, not a layout problem. With `max` it is cut at a word; where CSS can end it with
+ *  "…" at whatever width there is, pass Infinity. */
 export const errorLine = (text?: string | null, max = 110) => {
-  const t = String(text || '').replace(/\s+/g, ' ').replace(/^(build error|runtime error|unhandled runtime error|failed to compile)\s*[:.-]?\s*/i, '').trim();
+  const lines = plainError(text).split(/\r?\n/).map(l => l.trim()).filter(l => !WRAPPER.test(l));
+  const t = (lines.map(l => l.replace(/^npm (ERR!|error)\s*/i, '').replace(HEADING, '').replace(/\s+/g, ' ').trim()).find(Boolean)) || '';
   // Rows kept before this change hold Vite's whole overlay, its stylesheet included: that is not a message.
   if (!t || /:host|\.backdrop|\.window\b/.test(t)) return '';
   return t.length <= max ? t : t.slice(0, max).replace(/\s+\S*$/, '') + '…';

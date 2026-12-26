@@ -42,7 +42,9 @@ function frameAt(steps: Step[], i: number) {
 const hostOf = (url: string) => { try { return new URL(url).host; } catch { return ''; } };
 const link = { height: 'auto', minHeight: 0, padding: 0, background: 'transparent', textDecoration: 'underline', whiteSpace: 'nowrap', fontSize: 'inherit' } as const;
 
-export function Canvas({ app, steps, at, sid, paired, problem, until, seen, live, canShowApp, viewing, pick, onMode, onStep, onPick, onNewPicture, snapping, onSnap, shots, onAsk, onDraft, compare, walk, onGuide, guide, onConnect, both = 0, address, named, children }: {
+export function Canvas({ app, steps, at, sid, paired, problem, until, seen, live, canShowApp, viewing, pick, onMode, onStep, onPick, onNewPicture, snapping, onSnap, shots, onAsk, onDraft, compare, walk, onGuide, guide, onConnect, both = 0, address, named, older, children }: {
+  /** Set while you are looking at a request that is not the newest: which one, and the way back. */
+  older?: { tag: string; onNow: () => void };
   app: ReturnType<typeof useLiveApp>; steps: Step[]; at: number; sid?: string; problem?: string;
   /** Opens the panel that connects your app: where it is started, or told where it runs. */
   onConnect?: () => void;
@@ -125,7 +127,7 @@ export function Canvas({ app, steps, at, sid, paired, problem, until, seen, live
   useEffect(() => { if (both) setView('both'); }, [both]);
 
   useEffect(() => {
-    const watch = new ResizeObserver(() => setScale((canvas.current?.clientWidth || 1440) / 1440));
+    const watch = new ResizeObserver(() => { setScale((canvas.current?.clientWidth || 1440) / 1440); setTall(canvas.current?.clientHeight || 0); });
     watch.observe(canvas.current!);
     return () => watch.disconnect();
   }, []);
@@ -137,6 +139,10 @@ export function Canvas({ app, steps, at, sid, paired, problem, until, seen, live
   const copy = !step || live ? null : viewing ? viewing.seen ?? null : mine && sid ? { sid, id: mine.id } : null;
   const frame = !step || live || copy ? null : viewing ? viewing.frame ?? null : frameAt(steps, at);
   const shot = frame ? frameUrl(frame) : null;
+  // In a narrow window the card spans it. Your running app can take any shape, so it fills the card; a picture,
+  // or anything measured on one, keeps the shape it was taken in.
+  const fill = live && device === 'desktop' && !snapping && !app.measured && !comparing && !walk && !copy && !shot;
+  const [tall, setTall] = useState(0);
 
   // What you pointed at belongs to one picture.
   const shown = useRef<string | null>(null);
@@ -261,12 +267,18 @@ export function Canvas({ app, steps, at, sid, paired, problem, until, seen, live
     : problem
       ? ['Your app is not connected', problem]
       : steps.length && seenBefore
-        ? ['No picture of this step', 'Your app was not open on the canvas at this step. Go back to Live to see it as it is now.']
+        ? ['No picture of this step', 'Your app was not open on the canvas at this step. Go back to Live app to see it as it is now.']
         : ['Nothing on screen yet', 'It appears here as soon as the agent puts something on the page.'];
 
   return (
     <div className="view">
       <main className="frame">
+        {older && (
+          <div className="frame-bar older" id="older" role="status">
+            <span>Viewing older turn{older.tag && ` (${older.tag})`}</span>
+            <Button id="olderNow" style={{ height: 28, minHeight: 0, padding: '0 var(--space-s)', fontSize: 'var(--size-s)' }} onClick={older.onNow}>Jump to now</Button>
+          </div>
+        )}
         {/* Your app's address on the left; on the right, whether what you see is the app as it is right now. */}
         <div className="frame-bar" id="where">
           <span className={appUrl ? 'pill-dot done' : 'pill-dot'} aria-hidden="true" />
@@ -308,15 +320,15 @@ export function Canvas({ app, steps, at, sid, paired, problem, until, seen, live
             )}
             {appUrl && (!live || hasRegions || compare) && (
               <ToggleGroup className="views" aria-label="What the canvas shows" value={[live && !walk ? 'live' : 'both']} onValueChange={(value: unknown[]) => { if (value.length) choose(value[0]); else again(); }}>
-                <Toggle id="modeLive" value="live">Live</Toggle>
-                <Toggle id="modeBoth" value="both" disabled={!step} title={!step ? 'Nothing has been changed yet' : guided || walk ? 'What you asked, each change in turn, then the page before and after' : 'This change, before and after'}>Before and after</Toggle>
+                <Toggle id="modeLive" value="live" disabled={!!older} title={older ? 'Available on the current turn' : undefined}>Live app</Toggle>
+                <Toggle id="modeBoth" value="both" disabled={!step} title={!step ? 'Nothing has been changed yet' : guided || walk ? 'What you asked, each change in turn, then the page before and after' : 'This change, before and after'}>Captured</Toggle>
               </ToggleGroup>
             )}
           </span>
         </div>
-        <div className="canvas" id="canvas" ref={canvas}>
+        <div className={fill ? 'canvas fill' : 'canvas'} id="canvas" ref={canvas}>
           {/* The running app stays loaded behind a picture, so what you see keeps being recorded. */}
-          <iframe id="app" title="Your running app" ref={appFrame} hidden={!appUrl || (!live && !canShowApp)} data-device={device} style={{ width: fit.w, height: fit.h, transform: `translateX(${fit.left}px) scale(${fit.k})`, visibility: live ? 'visible' : 'hidden' }} />
+          <iframe id="app" title="Your running app" ref={appFrame} hidden={!appUrl || (!live && !canShowApp)} data-device={device} style={{ width: fit.w, height: fill && tall ? Math.round(tall / scale) : fit.h, transform: `translateX(${fit.left}px) scale(${fit.k})`, visibility: live ? 'visible' : 'hidden' }} />
           {!comparing && !walk && copy && <iframe id="past" title="What you were looking at" sandbox="allow-scripts" src={seenUrl(copy.sid, copy.id)} style={{ transform: `scale(${scale})` }} />}
           {!comparing && !walk && shot && (
             <img id="shot" ref={picture} src={shot} alt="The screen at this step. Click something to give a note on it."

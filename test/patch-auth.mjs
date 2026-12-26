@@ -101,6 +101,9 @@ try {
   check(out.status === 404 && !out.text.includes('OUTSIDE'), 'a chat id cannot climb out for a frame', `${out.status} ${out.text.slice(0, 40)}`);
   check((await get('/frames/chat-a/..%2Fx.webp')).status === 404, 'nor a frame name');
   check((await get('/seen/chat-a/...html')).status === 404, 'nor a page copy name');
+  fs.mkdirSync(path.join(home, 'sessions', 'chat-a', 'frames'), { recursive: true });
+  fs.writeFileSync(path.join(home, 'sessions', 'chat-a', 'frames', '.hidden.webp'), 'OUTSIDE');
+  check((await get('/frames/chat-a/.hidden.webp')).status === 404, 'nor a name that starts with a dot');
   const climbed = await get('/api/feed?s=..&full=1&pin=1');
   check(!climbed.text.includes('OUTSIDE') && climbed.j?.sid !== '..', 'the feed does not read a chat outside the folder', climbed.text.slice(0, 120));
   fs.mkdirSync(path.join(home, 'sessions', 'chat-a', 'frames'), { recursive: true });

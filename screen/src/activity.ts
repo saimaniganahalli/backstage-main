@@ -1,16 +1,19 @@
 // A request's record as an activity log: one line per thing done, in plain words, with chips for what it
 // touched and notes for what was said or reasoned.
+import type { ReadPart } from './ReadText';
 import { areaOf } from '../../plugin/lib/knew.mjs';
-import { errorLine, fileLabel, gist, helperName, humane, usedFor, VERB, OUTSIDE } from './copy';
+import { errorLine, plainError, fileLabel, gist, helperName, humane, usedFor, VERB, OUTSIDE } from './copy';
 import { tagsFor } from './tags';
 import { split, YOUR_SHOT, type Feed, type Helper, type Request, type Row } from './story';
 
 export type ChipKind = 'design' | 'contracts' | 'log' | 'file' | 'search' | 'screen' | 'check' | 'failed' | 'figma' | 'tag' | 'helper';
 /** `path` is where a file chip's file is in the project, so the chip can say what was read. */
-export type Chip = { kind: ChipKind; label: string; route?: string; path?: string };
+export type Chip = { kind: ChipKind; label: string; route?: string; path?: string; /** What was read of it, each time. */ reads?: ReadPart[] };
 export type Event = {
   t: number; lane: number; actor: string; verb: string; chips: Chip[]; note?: string; tone?: 'bad' | 'you';
   group: 'Read' | 'Plan' | 'Build' | 'Check'; more?: number;
+  /** What a failed step printed, as printed. Shown as its first useful line, opened in full by pressing it. */
+  error?: string;
   // Threads that split off after this line, and threads that rejoin at it.
   forks?: number[]; joins?: number[];
   /** Set on a line that stands for several folded away: how many. */
@@ -31,7 +34,7 @@ const sentAs = (n: Part): Sent => {
   return { text: n.text, where: [(n as { screen?: string | null }).screen, spot].filter(Boolean).join(' · '), pictures: files.map(f => f.split('/').pop()!) };
 };
 /** A comment's row as the notes you sent: one, or each of those combined into it. */
-const sentIn = (r: Row): Sent[] => (r.type === 'note' ? (r.parts || [r]).map(sentAs) : []);
+export const sentIn = (r: Row): Sent[] => (r.type === 'note' ? (r.parts || [r]).map(sentAs) : []);
 /** The notes a request is made of. Found by number too: a comment that woke the chat is filed under the message that woke it. */
 export const notesOf = (rows: Row[] | undefined, q: Request): Sent[] =>
   (rows || []).filter(r => r.id === q.id || (!!r.req && (r.req === q.n || !!q.ns?.includes(r.req)))).flatMap(sentIn);
@@ -60,7 +63,10 @@ function lookedAt(ws: string, r: Row): Chip[] {
     const label = fileLabel(nameOf(p.replace(/\/+$/, '')));
     if (!label || seen.has(label)) return [];
     seen.add(label);
-    return [{ kind: (area || 'file') as ChipKind, label, path: p.replace(/\/+$/, '') }];
+    // A file that was opened keeps a copy of what was in it; a command keeps what it printed.
+    const text = r.tool === 'Read' ? r.peek : r.output;
+    const from = r.tool === 'Read' ? Number(/from line (\d+)/.exec(r.detail || '')?.[1] || 1) : undefined;
+    return [{ kind: (area || 'file') as ChipKind, label, path: p.replace(/\/+$/, ''), reads: text ? [{ from, text }] : [] }];
   });
 }
 const searchTerm = (command: string) => {
@@ -183,20 +189,21 @@ export function activity(D: Feed, q: Request, until: number): Event[] {
     }
     if (r.type === 'tool') {
       const failed = r.failed;
+      const said = failed && errorLine(r.output, Infinity) ? plainError(r.output) : undefined;
+      const wrong: Chip[] = failed && !said ? [{ kind: 'failed', label: 'did not work' }] : [];
       if (r.tool === 'Skill') { push({ t: r.t, ...me, verb: VERB.usedSkill, chips: [{ kind: 'design', label: String(r.label || '').replace(/[{}"]/g, '').replace(/^skill:/, '').split(',')[0].slice(0, 40) }] }); return; }
       if (r.tool === 'WebFetch' || r.tool === 'WebSearch') {
         const verb = r.tool === 'WebFetch' ? VERB.readWeb : VERB.searchedWeb, said = String(r.label || '');
         const chip: Chip = { kind: 'search', label: (said.match(/https?:\/\/(?:www\.)?([^/\s"]+)/)?.[1] || said.replace(/[{}"]|\b(url|query):/g, '')).slice(0, 48) };
-        const failed: Chip[] = r.failed ? [{ kind: 'failed', label: 'did not work' }] : [];
         if (!r.failed && previous.verb === verb && previous.actor === me.actor) { if (!previous.chips.some(x => x.label === chip.label)) previous.chips.push(chip); }
-        else push({ t: r.t, ...me, verb, chips: [chip, ...failed], tone: r.failed ? 'bad' : undefined });
+        else push({ t: r.t, ...me, verb, chips: [chip, ...wrong], tone: r.failed ? 'bad' : undefined, error: said });
         return;
       }
       if (r.tool === 'Task' || r.tool === 'Agent') { push({ t: r.t, ...me, verb: `${VERB.helpedBy} ${lower(String(r.label || 'help'))}` }); return; }
       // The design system this project keeps by link, opened: your rules being read, like DESIGN.md. Its name is Backstage's own, never page text.
       if (r.design && r.tool !== 'Task' && r.tool !== 'Agent') {
         const chip: Chip = { kind: 'design', label: r.design };
-        if (failed) push({ t: r.t, ...me, verb: VERB.read, chips: [chip, { kind: 'failed', label: 'did not work' }], tone: 'bad' });
+        if (failed) push({ t: r.t, ...me, verb: VERB.read, chips: [chip, ...wrong], tone: 'bad', error: said });
         else if (previous.verb === VERB.read && previous.actor === me.actor && !previous.tone) { if (!previous.chips.some(x => x.label === chip.label)) previous.chips.push(chip); }
         else push({ t: r.t, ...me, verb: VERB.read, chips: [chip] });
         return;
@@ -208,8 +215,8 @@ export function activity(D: Feed, q: Request, until: number): Event[] {
       if (r.tool === 'Bash' && r.detail) {
         const rules = lookedAt(ws, r).filter(c => RULES.includes(c.kind));
         const browser = BROWSER.test(`${r.detail} ${r.label}`), check = !looking && (browser || (group !== 'Read' && CHECKING.test(`${r.detail} ${r.label}`)));
-        const result: Chip[] = failed ? [{ kind: 'failed', label: 'did not work' }] : check ? [{ kind: 'check', label: browser ? 'in the browser' : 'checks' }] : [];
-        push({ t: r.t, ...me, verb: humane(r.detail, check ? VERB.ranCheck : VERB.ranCommand), chips: [...rules, ...result], tone: failed ? 'bad' : undefined });
+        const result: Chip[] = failed ? wrong : check ? [{ kind: 'check', label: browser ? 'in the browser' : 'checks' }] : [];
+        push({ t: r.t, ...me, verb: humane(r.detail, check ? VERB.ranCheck : VERB.ranCommand), chips: [...rules, ...result], tone: failed ? 'bad' : undefined, error: said });
         return;
       }
       if (!failed && r.tool === 'Read' && /\.(png|jpe?g|webp)$/i.test(r.label || '')) {
@@ -230,13 +237,13 @@ export function activity(D: Feed, q: Request, until: number): Event[] {
         const chips = lookedAt(ws, r);
         if (!chips.length) { push({ t: r.t, ...me, verb: VERB.lookedAround }); return; }
         // Reads in a row become one line.
-        if (previous.verb === VERB.read && previous.actor === me.actor) { for (const c of chips) if (!previous.chips.some(x => x.label === c.label)) previous.chips.push(c); }
+        if (previous.verb === VERB.read && previous.actor === me.actor) { for (const c of chips) { const had = previous.chips.find(x => x.label === c.label); if (!had) previous.chips.push(c); else had.reads = [...(had.reads || []), ...(c.reads || [])]; } }
         else push({ t: r.t, ...me, verb: VERB.read, chips });
         return;
       }
       const check = CHECKING.test(`${r.detail} ${r.label}`);
       const verb = r.detail ? humane(r.detail, check ? VERB.ranCheck : VERB.ranCommand) : check ? VERB.ranCheck : r.tool === 'Bash' ? VERB.ranCommand : usedFor(r.tool || '');
-      push({ t: r.t, ...me, verb, chips: failed ? [{ kind: 'failed', label: 'did not work' }] : check ? [{ kind: 'check', label: BROWSER.test(`${r.detail} ${r.label}`) ? 'in the browser' : 'checks' }] : [], tone: failed ? 'bad' : undefined });
+      push({ t: r.t, ...me, verb, chips: failed ? wrong : check ? [{ kind: 'check', label: BROWSER.test(`${r.detail} ${r.label}`) ? 'in the browser' : 'checks' }] : [], tone: failed ? 'bad' : undefined, error: said });
       return;
     }
     if (r.type !== 'edit' && r.type !== 'change') return;
@@ -246,7 +253,7 @@ export function activity(D: Feed, q: Request, until: number): Event[] {
       if ((r.files || []).length && !named.length) return;
       const chips: Chip[] = (r.screens || []).slice(0, 3).map(s => ({ kind: 'screen' as const, label: screenName(s), route: s }));
       if (!chips.length) for (const f of named.slice(0, 2)) { const label = fileLabel(nameOf(f)); if (label) chips.push({ kind: 'file', label }); }
-      if (previous.verb === VERB.changedOutside && previous.actor === OUTSIDE) { for (const c of chips) if (!previous.chips.some(x => x.label === c.label)) previous.chips.push(c); }
+      if (previous.verb === VERB.changedOutside && previous.actor === OUTSIDE) { for (const c of chips) { const had = previous.chips.find(x => x.label === c.label); if (!had) previous.chips.push(c); else had.reads = [...(had.reads || []), ...(c.reads || [])]; } }
       else push({ t: r.t, actor: OUTSIDE, verb: VERB.changedOutside, chips, tone: 'you' });
       return;
     }
@@ -259,9 +266,9 @@ export function activity(D: Feed, q: Request, until: number): Event[] {
       const chips: Chip[] = screens.map(s => ({ kind: 'screen', label: screenName(s), route: s }));
       chips.push(...tagsFor(code).slice(0, 4).map(t => ({ kind: 'tag' as const, label: t.toLowerCase().replace(/ component$/, '') })));
       const same = previous.verb === VERB.changed && previous.actor === me.actor;
-      if (same) { for (const c of chips) if (!previous.chips.some(x => x.label === c.label)) previous.chips.push(c); }
+      if (same) { for (const c of chips) { const had = previous.chips.find(x => x.label === c.label); if (!had) previous.chips.push(c); else had.reads = [...(had.reads || []), ...(c.reads || [])]; } }
       else push({ t: r.t, ...me, verb: VERB.changed, chips: chips.length ? chips : namedFiles(code), more: r.also || undefined });
-      if (r.overlay?.present) push({ t: r.t, ...me, verb: VERB.broke, chips: [{ kind: 'failed', label: errorLine(r.overlay.text, 70) || 'error on screen' }], tone: 'bad' });
+      if (r.overlay?.present) push({ t: r.t, ...me, verb: VERB.broke, chips: errorLine(r.overlay.text) ? [] : [{ kind: 'failed', label: 'error on screen' }], tone: 'bad', error: errorLine(r.overlay.text) ? plainError(r.overlay.text) : undefined });
     }
     for (const f of docs) {
       const area = areaOf(' ' + f.rel) as 'log' | 'contracts' | 'design' | null;

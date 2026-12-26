@@ -27,6 +27,7 @@ import {
 } from "../../lib/component-parts";
 import {
   componentBoxShadow,
+  namedValue,
   withFocusBorder,
   previewCssVariables,
   DEFAULT_DOCUMENT,
@@ -129,7 +130,7 @@ export function appearanceVariables(
     if (!s) continue;
     const icon = iconWeightVariables(s.fontWeight);
     const properties = {
-      background: s.background,
+      background: namedValue(s, 'background', s.background),
       opacity: s.opacity ?? 1,
       filter: s.blur ? `blur(${s.blur}px)` : 'none',
       'backdrop-filter': s.backdropBlur ? `blur(${s.backdropBlur}px)` : 'none',
@@ -137,7 +138,7 @@ export function appearanceVariables(
       bevel: s.bevelShadow ?? 'none',
       'bevel-content':
         s.bevelShadow && s.bevelShadow !== 'none' ? '""' : 'none',
-      color: s.foreground,
+      color: namedValue(s, 'foreground', s.foreground),
       radius: componentRadius(s),
       'inner-radius': componentRadius(s, s.borderWidth),
       shadow: componentBoxShadow(s),
@@ -145,20 +146,20 @@ export function appearanceVariables(
       'border-shadow': componentBoxShadow({ ...s, shadow: 'none' }),
       // A transparent zero layer composes with one-sided dividers; `none` cannot.
       elevation: s.shadow === 'none' ? '0 0 0 0 transparent' : s.shadow,
-      top: `${s.paddingTop}px`,
-      bottom: `${s.paddingBottom}px`,
-      x: `${s.paddingX}px`,
-      left: `${s.paddingLeft ?? s.paddingX}px`,
-      right: `${s.paddingRight ?? s.paddingX}px`,
-      gap: `${s.gap}px`,
-      font: s.fontFamily,
-      size: `${s.fontSize}px`,
-      weight: s.fontWeight,
+      top: namedValue(s, 'paddingTop', `${s.paddingTop}px`),
+      bottom: namedValue(s, 'paddingBottom', `${s.paddingBottom}px`),
+      x: namedValue(s, 'paddingX', `${s.paddingX}px`),
+      left: namedValue(s, 'paddingLeft', `${s.paddingLeft ?? s.paddingX}px`),
+      right: namedValue(s, 'paddingRight', `${s.paddingRight ?? s.paddingX}px`),
+      gap: namedValue(s, 'gap', `${s.gap}px`),
+      font: namedValue(s, 'fontFamily', s.fontFamily),
+      size: namedValue(s, 'fontSize', `${s.fontSize}px`),
+      weight: namedValue(s, 'fontWeight', String(s.fontWeight)),
       'icon-stroke-width': icon['--icon-stroke-width'],
       'icon-light-display': icon['--icon-light-display'],
       'icon-regular-display': icon['--icon-regular-display'],
       'icon-bold-display': icon['--icon-bold-display'],
-      line: `${s.lineHeight}px`,
+      line: namedValue(s, 'lineHeight', `${s.lineHeight}px`),
       'letter-spacing': `${s.letterSpacing ?? 0}em`,
       control: `${s.controlSize}px`,
       edge: s.borderColor,

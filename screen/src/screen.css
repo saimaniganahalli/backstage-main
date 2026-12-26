@@ -8,7 +8,7 @@ body { overflow: hidden; }
 [hidden] { display: none !important; }
 /* Scrollbars: a thin thumb in the theme's own grey and no track, so they read the same in light and dark. */
 * { scrollbar-width: thin; scrollbar-color: var(--neutral-4) transparent; }
-*:hover { scrollbar-color: var(--neutral-6) transparent; }
+@media (hover: hover) and (pointer: fine) { *:hover { scrollbar-color: var(--neutral-6) transparent; } }
 /* A popup takes focus when it opens so the keyboard lands in it; it is not something to press, so it gets no ring. */
 .panel:focus, .panel:focus-visible { outline: none; }
 /* While something loads, bars hold its shape so the popup does not jump when the answer arrives. */
@@ -23,7 +23,7 @@ body { overflow: hidden; }
 
 .graphical-theme > .screen {
   height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
-  gap: var(--space-m); padding: var(--space-l) var(--space-xl);
+  gap: var(--space-m); padding: max(var(--space-l), env(safe-area-inset-top)) max(var(--space-xl), env(safe-area-inset-right)) max(var(--space-l), env(safe-area-inset-bottom)) max(var(--space-xl), env(safe-area-inset-left));
   background: var(--neutral-1); color: var(--neutral-10);
   font-family: var(--font-body); font-weight: var(--weight-body-regular);
   font-size: var(--size-m); line-height: var(--line-m);
@@ -43,14 +43,17 @@ body { overflow: hidden; }
 .connect .muted { color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-s); line-height: var(--line-s); }
 /* Where you are, as a path beside the name: the project, its branch, and whether Backstage can see its app.
    Plain text, so Comment stays the one loud thing in the bar. */
-.proj { flex: none; display: inline-flex; align-items: center; gap: var(--space-xs); margin-left: calc(var(--space-xs) - var(--space-m)); white-space: nowrap; font-weight: var(--weight-body-medium); }
+.proj { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: var(--space-xs); margin-left: calc(var(--space-xs) - var(--space-m)); white-space: nowrap; font-weight: var(--weight-body-medium); }
 .proj .sep { color: var(--neutral-6); }
+.proj .name, .proj .branch { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.proj .name { flex: none; max-width: 16ch; }
 .proj .branch { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; font-weight: var(--weight-body-regular); color: light-dark(var(--neutral-8), var(--neutral-7)); }
 .proj .branch .lucide { display: inline-block; vertical-align: -2px; margin-right: var(--space-xxs); }
 .proj .chip { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 24px; margin-left: var(--space-xxs); padding: 0 var(--space-s); border: 0; border-radius: var(--radius-full); background: transparent; color: var(--neutral-10); font: inherit; font-size: var(--size-s); line-height: var(--line-s); box-shadow: inset 0 0 0 1px var(--neutral-4); cursor: pointer; transition: background-color .15s ease-out, scale .15s ease-out; }
+.proj .chip.quiet { width: var(--space-xxl); justify-content: center; padding: 0; box-shadow: none; }
 .proj .chip::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: var(--radius-full); background: var(--success); }
 .proj .chip.off::before { background: var(--error); }
-.proj .chip:hover { background: var(--neutral-2); }
+@media (hover: hover) and (pointer: fine) { .proj .chip:hover { background: var(--neutral-2); } }
 .proj .chip:active { scale: .97; }
 .proj .chip:focus-visible { outline: 2px solid var(--color-1); outline-offset: 2px; }
 .proj .chip.off { font-weight: var(--weight-body-heavy); }
@@ -82,6 +85,12 @@ body { overflow: hidden; }
 .pill-dot { flex: none; width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--neutral-6); }
 .pill-dot.on { background: var(--color-1); animation: plan-now 1.4s ease-in-out infinite; }
 .pill-dot.done { background: var(--success); }
+/* Above your app while you look back at an older request: which one, and the way to now. */
+.frame-bar.older { justify-content: space-between; background: var(--color-1-transparent); font-size: var(--size-s); line-height: var(--line-s); }
+.following { display: inline-flex; flex: none; align-items: center; gap: var(--space-xxs); color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-xs); }
+/* What is waiting on you, in one row above the note box. */
+.parked { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); padding: 0 var(--space-s); font-size: var(--size-s); line-height: var(--line-s); }
+.parked .acts { display: inline-flex; align-items: center; gap: var(--space-xxs); margin-left: auto; }
 .pill-dot.bad { background: var(--error); }
 @media (prefers-reduced-motion: reduce) { .pill-dot.on { animation: none; } }
 
@@ -91,7 +100,7 @@ body { overflow: hidden; }
 div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .stage.expanded .record { display: none; }
 /* Both columns are always the full height, so dragging the bar between them moves nothing up or down. The canvas keeps the shape of a screen and sits in the middle of whatever its card has spare. */
-@media (min-width: 1101px) { .frame { height: 100cqh; } .frame > .canvas { flex: none; margin-block: auto; } }
+@media (min-width: 1101px), (min-width: 761px) and (orientation: landscape) { .frame { height: 100cqh; } .frame > .canvas { flex: none; margin-block: auto; } }
 /* Screens a request changed, one chip each: a joined pill that scrolls sideways before it crowds the bar. */
 .frame-bar .screens { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .frame-bar .screens > * { flex: none; white-space: nowrap; }
@@ -99,7 +108,7 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
    a small rounded pill in the middle of the bar: quiet until the bar is reached, then it darkens. */
 .splitter { flex: none; position: relative; width: var(--space-l); cursor: col-resize; touch-action: none; border-radius: var(--radius-xs); }
 .splitter > span { position: absolute; top: 50%; left: 50%; width: 4px; height: 40px; translate: -50% -50%; border-radius: var(--radius-full); background: var(--neutral-4); transition: background-color 150ms ease-out, height 150ms ease-out; }
-.splitter:hover > span { background: var(--neutral-6); height: 48px; }
+@media (hover: hover) and (pointer: fine) { .splitter:hover > span { background: var(--neutral-6); height: 48px; } }
 .splitter:active > span { background: var(--color-1); height: 48px; }
 .splitter:focus-visible { outline: 2px solid var(--color-1); outline-offset: -2px; }
 .splitter:focus-visible > span { background: var(--neutral-6); }
@@ -107,11 +116,13 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .splitter.hidden > span { background: var(--neutral-5); }
 @media (prefers-reduced-motion: reduce) { .splitter > span { transition: none; } }
 /* The canvas is a framed card: your app's address above it, where the work has got to below it. */
-.view { flex: 0 1 calc((100cqh - 2 * var(--bar)) * 1.6); min-width: 0; min-height: 0; container-type: size; display: grid; align-content: start; justify-items: center; }
-.frame { container: frame / inline-size; width: min(100cqw, calc((100cqh - 2 * var(--bar)) * 1.6)); display: flex; flex-direction: column; border-radius: var(--radius-m); box-shadow: 0 0 0 1px var(--neutral-4); overflow: hidden; }
+/* The older-turn ribbon is a third bar: the picture gives up its height, so nothing leaves the card. */
+.view:has(.frame-bar.older) { --bars: 3; }
+.view { flex: 0 1 calc((100cqh - var(--bars, 2) * var(--bar)) * 1.6); min-width: 0; min-height: 0; container-type: size; display: grid; align-content: start; justify-items: center; }
+.frame { container: frame / inline-size; width: min(100cqw, calc((100cqh - var(--bars, 2) * var(--bar)) * 1.6)); display: flex; flex-direction: column; border-radius: var(--radius-m); box-shadow: 0 0 0 1px var(--neutral-4); overflow: hidden; }
 .frame-bar { flex: none; height: var(--bar); display: flex; align-items: center; gap: var(--space-s); min-width: 0; padding: 0 var(--space-m); font-size: var(--size-s); line-height: var(--line-s); }
 .frame-bar .addr { display: inline-flex; align-items: center; gap: var(--space-xxs); color: var(--neutral-10); text-decoration: none; white-space: nowrap; }
-.frame-bar a.addr:hover { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) { .frame-bar a.addr:hover { text-decoration: underline; } }
 .frame-bar .addr svg { color: light-dark(var(--neutral-8), var(--neutral-7)); }
 .frame-bar .sync { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-s); min-width: 0; white-space: nowrap; color: light-dark(var(--neutral-8), var(--neutral-7)); }
 .frame-bar .sync #syncNow { color: var(--neutral-10); overflow: hidden; text-overflow: ellipsis; }
@@ -149,7 +160,7 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .frame-bar .page-tools > * { width: 28px !important; height: 28px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; justify-content: center; }
 /* Expand is the third of the set: the same quiet tone, no underline, and a small lift on hover like the others. */
 .frame-bar .page-tools > * { color: light-dark(var(--neutral-8), var(--neutral-7)); transition: background-color 150ms ease-out, color 150ms ease-out, scale 120ms ease-out; }
-.frame-bar .page-tools > *:hover:not(:disabled) { color: var(--neutral-10); background: var(--neutral-2); }
+@media (hover: hover) and (pointer: fine) { .frame-bar .page-tools > *:hover:not(:disabled) { color: var(--neutral-10); background: var(--neutral-2); } }
 .frame-bar .page-tools > *:active:not(:disabled) { scale: .97; }
 /* Under this width the canvas shows your app at less than four tenths of its size: too small to measure on. */
 @container frame (max-width: 560px) { .frame-bar .tools, .frame-bar .device, .frame-bar .measure { display: none; } }
@@ -227,8 +238,8 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .walk-bar .seg.end .rail { flex: none; width: var(--space-xl); }
 .walk-bar .name { flex: none; white-space: nowrap; }
 .walk-bar .rail { flex: 1 1 var(--space-l); min-width: var(--space-s); height: 6px; border-radius: var(--radius-full); background: var(--neutral-5); transition: background-color var(--motion-duration, 200ms) var(--motion-easing, ease-out); }
-.walk-bar .seg:hover { color: var(--neutral-10); }
-.walk-bar .seg:hover .rail { background: var(--neutral-7); }
+@media (hover: hover) and (pointer: fine) { .walk-bar .seg:hover { color: var(--neutral-10); } }
+@media (hover: hover) and (pointer: fine) { .walk-bar .seg:hover .rail { background: var(--neutral-7); } }
 .walk-bar .seg.seen .rail { background: var(--neutral-8); }
 .walk-bar .seg.here { color: var(--neutral-10); }
 .walk-bar .seg.here .rail { background: var(--color-1); }
@@ -277,13 +288,14 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .done .mark { color: var(--success); }
 .now-on .words { font-weight: var(--weight-body-heavy); }
 .todo .words { color: light-dark(var(--neutral-8), var(--neutral-7)); }
-/* Half a window: the canvas on top, the activity underneath, both in view. */
-@media (max-width: 1100px) {
+/* A window taller than it is wide (an iPad upright, half a desktop window) or a phone: the canvas on top at the full
+   width, the activity underneath. A wider window, an iPad on its side among them, keeps the two columns. */
+@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) {
   .stage { flex-direction: column; gap: var(--space-s); }
   .splitter { display: none; }
   /* The activity panel now holds the comment box too, so it takes the larger share. */
-  .view { flex: 1 1 44%; min-height: 0; }
-  .record { width: auto; flex: 1 1 56%; align-self: auto; height: auto; }
+  .view { flex: 0 0 min(calc(100cqw / 1.6 + var(--bars, 2) * var(--bar)), 56cqh); min-height: 0; }
+  .record { width: auto; flex: 1 1 0; align-self: auto; height: auto; }
 }
 
 /* The strip, laid out as a video player is: the track across the top, one row of controls under it. */
@@ -294,7 +306,7 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 /* A moment is a button: small to look at, with room round it to press. */
 #track button.dot { min-width: 0; min-height: 0; padding: 0; border: 0; cursor: pointer; transition: scale .15s ease-out; }
 #track button.dot::after { content: ''; position: absolute; inset: -8px; border-radius: var(--radius-full); }
-#track button.dot:hover { scale: 1.4; }
+@media (hover: hover) and (pointer: fine) { #track button.dot:hover { scale: 1.4; } }
 #track button.dot:focus-visible { outline: 2px solid var(--color-1); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { #track button.dot { transition: none; } }
 .moment-tip { display: grid; gap: 2px; max-width: 320px; }
@@ -318,6 +330,9 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .bar-slot { flex: 1 1 0; min-width: 0; align-self: stretch; position: relative; }
 .bar { position: absolute; z-index: 2; top: 50%; left: 50%; translate: -50% -50%; display: flex; gap: var(--space-s); align-items: center; width: max-content; max-width: 100%; box-sizing: border-box; padding: var(--space-xxs) var(--space-xxs) var(--space-xxs) var(--space-s); background: var(--neutral-2); box-shadow: 0 0 0 1px var(--neutral-4), 0 6px 20px color-mix(in oklch, black 18%, transparent); border-radius: var(--radius-m); font-size: var(--size-s); line-height: var(--line-s); text-wrap: pretty; }
 .bar[hidden] { display: none; }
+.top:has(.bar-slot.hold) { flex-wrap: wrap; }
+.bar-slot.hold { order: 1; flex-basis: 100%; }
+.bar-slot.hold .bar { position: static; translate: none; width: auto; max-width: 100%; justify-content: center; flex-wrap: wrap; }
 .bar > span:not(.pill-dot) { min-width: 0; padding-block: var(--space-xxs); }
 .bar > :is(button, a) { flex: none; }
 .bar:not(:has(.pill-dot))::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--warning); }
@@ -344,9 +359,10 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .composer .sends { display: flex; gap: var(--space-xs); flex: none; margin-left: auto; margin-right: -1px; }
 .composer .sends > button { height: 32px; min-height: 0; border-radius: calc(var(--radius-m) - var(--space-xs)); }
 /* In a narrow panel the tools keep their icons and lose their words (each still has a tooltip and a name). */
-@container (max-width: 360px) { .composer .aim .label { display: none; } .composer .aim svg { margin-right: 0; } }
+@container (max-width: 360px) { .composer .aim .label { display: none; } .composer .aim svg { margin-right: 0; } .composer .aim > button { width: 28px; padding-inline: 0 !important; justify-content: center; } }
 .composer .tools[data-tight] .aim .label { display: none; }
 .composer .tools[data-tight] .aim svg { margin-right: 0; }
+.composer .tools[data-tight] .aim > button { width: 28px; padding-inline: 0 !important; justify-content: center; }
 .composer #hint { padding: 0 var(--space-xs); color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-s); line-height: var(--line-s); text-wrap: pretty; }
 .composer #hint:empty { display: none; }
 .composer #sent:empty { display: none; }
@@ -365,7 +381,7 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .agents h3 small { display: inline; margin: 0; font: inherit; font-weight: var(--weight-body-regular); font-variant-numeric: tabular-nums; }
 .agents ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xxs); }
 .agents .agent { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: var(--space-s); row-gap: 1px; padding: var(--space-xs) var(--space-s); margin: 0 calc(-1 * var(--space-s)); border-radius: var(--radius-s); color: inherit; text-decoration: none; transition: background-color .15s ease-out; }
-.agents .agent:hover { background: var(--neutral-3); }
+@media (hover: hover) and (pointer: fine) { .agents .agent:hover { background: var(--neutral-3); } }
 .agents .agent[aria-current='true'] { background: var(--neutral-2); }
 .agents .agent:focus-visible { outline: 2px solid var(--color-1); outline-offset: 2px; }
 .agents .agent .mark { grid-row: 1 / span 3; display: grid; place-items: center; height: var(--line-m); }
@@ -395,14 +411,15 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 
 /* Below this the path and the buttons leave the request under 240px, so it takes a row of its own. */
 @media (max-width: 1000px) {
-  .top { flex-wrap: wrap; gap: var(--space-s); }
+  .top { gap: var(--space-s); }
+  .top:has(.request) { flex-wrap: wrap; }
   .top .request { order: 3; flex: 1 0 100%; }
 }
 @media (max-width: 760px) {
   .proj { display: none; }
 }
 @media (max-width: 640px) {
-  .graphical-theme > .screen { padding: var(--space-m); gap: var(--space-s); }
+  .graphical-theme > .screen { padding: max(var(--space-m), env(safe-area-inset-top)) max(var(--space-m), env(safe-area-inset-right)) max(var(--space-m), env(safe-area-inset-bottom)) max(var(--space-m), env(safe-area-inset-left)); gap: var(--space-s); }
   .time { display: none; }
 }
 
@@ -411,6 +428,8 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .ship p { margin: 0; }
 .ship .block { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); }
 .ship .block > button { align-self: stretch; }
+/* The release notes you are about to publish, as written, scrolling if long. */
+.ship .merge-notes { align-self: stretch; margin: 0; max-height: 30dvh; overflow: auto; white-space: pre-wrap; text-wrap: pretty; font-size: var(--size-s); line-height: var(--line-s); }
 .ship .muted { color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-s); line-height: var(--line-s); }
 .ship .block > b { font-size: var(--size-s); line-height: var(--line-s); color: light-dark(var(--neutral-8), var(--neutral-7)); font-weight: var(--weight-body-medium); }
 .ship .notes, .ship .also, .ship #shipVersion, .ship #shipStop, .ship #shipWhere > button { align-self: stretch; }
@@ -467,7 +486,7 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .clip .clip-track li { flex: none; margin: 0; }
 .tick { display: grid; place-items: center; width: 18px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; transition: width 150ms ease-out; }
 .tick::before { content: ''; width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--neutral-6); transition: width 150ms ease-out, background-color 150ms ease-out; }
-.tick:hover::before { background: var(--neutral-8); }
+@media (hover: hover) and (pointer: fine) { .tick:hover::before { background: var(--neutral-8); } }
 .tick.on { width: 30px; }
 .tick.on::before { width: 18px; background: var(--neutral-10); }
 .tick:focus-visible { outline: 2px solid var(--color-1); outline-offset: -4px; border-radius: var(--radius-full); }
@@ -478,13 +497,13 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 /* The note box and the request it answers are one card: the request and the way into the queue above, the box, and
    where the request stands below, each part set off by a hairline. */
 .notebox { flex: none; min-width: 0; margin-top: var(--space-xs); border-radius: var(--radius-m); background: var(--neutral-2); box-shadow: inset 0 0 0 1px var(--neutral-4); transition: box-shadow .15s ease-out; }
-.notebox:hover { box-shadow: inset 0 0 0 1px var(--neutral-5); }
+@media (hover: hover) and (pointer: fine) { .notebox:hover { box-shadow: inset 0 0 0 1px var(--neutral-5); } }
 .notebox:has(#text:focus-visible) { box-shadow: inset 0 0 0 1px var(--neutral-6); outline: 2px solid var(--color-1); outline-offset: 2px; }
 .queue { display: flex; align-items: center; gap: var(--space-xxs); min-width: 0; padding: var(--space-xxs); border-bottom: 1px solid var(--neutral-4); font-size: var(--size-s); line-height: var(--line-s); }
 /* Inside the card the corners follow it: its radius less its padding. */
 .queue .now { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: var(--space-xs); height: 28px; padding: 0 var(--space-xs); border-radius: calc(var(--radius-m) - var(--space-xxs)); background: var(--neutral-3); }
 .queue #nowReq.ui-button { flex: none; min-height: 20px; border-radius: var(--radius-xs); background: transparent; color: var(--neutral-10); font-weight: var(--weight-body-heavy); font-variant-numeric: tabular-nums; transition: background-color 150ms ease-out, scale 120ms ease-out; }
-.queue #nowReq.ui-button:hover { background: var(--neutral-4); }
+@media (hover: hover) and (pointer: fine) { .queue #nowReq.ui-button:hover { background: var(--neutral-4); } }
 .queue #nowReq.ui-button:active { scale: .97; }
 .queue .what { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: light-dark(var(--neutral-8), var(--neutral-7)); }
 .queue #queueBtn { flex: none; border-radius: calc(var(--radius-m) - var(--space-xxs)); }
@@ -502,9 +521,15 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .waiting .count { color: light-dark(var(--neutral-8), var(--neutral-7)); font-weight: var(--weight-body-regular); font-variant-numeric: tabular-nums; }
 .waiting .ask { text-wrap: pretty; white-space: pre-line; }
 .waiting .pick { margin-right: var(--space-xs); font-size: var(--size-s); line-height: var(--line-s); }
-.waiting .moves { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; }
-.waiting .moves .release { margin-left: auto; }
-.waiting .muted { margin: 0; color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-s); line-height: var(--line-s); }
+.waiting .acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xxs); margin-top: var(--space-xs); }
+/* Where it goes in the queue sits at the far end, apart from what happens to it. */
+.waiting .acts .order { display: flex; align-items: center; gap: var(--space-xxs); margin-left: auto; }
+.waiting .editing { display: block; margin-top: var(--space-xxs); }
+.waiting .editing textarea { width: 100%; }
+.waiting .editing .acts { justify-content: flex-end; }
+.waiting .steps > li + li { padding-top: var(--space-s); border-top: 1px solid var(--neutral-4); }
+@media (pointer: coarse) { .waiting .editing textarea { font-size: 16px; } }
+.waiting .muted { margin: 0; padding-top: var(--space-xs); border-top: 1px solid var(--neutral-4); color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-s); line-height: var(--line-s); }
 /* GitHub, without opening Ship: where things stand on the button, and a note when something lands. */
 .ship-wrap { position: relative; display: inline-flex; }
 .ship-state { margin-left: var(--space-xs); padding-left: var(--space-xs); box-shadow: -1px 0 0 var(--neutral-5); font-weight: var(--weight-body-regular); font-variant-numeric: tabular-nums; color: light-dark(var(--neutral-8), var(--neutral-7)); }
@@ -563,6 +588,11 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 /* A document needs more room than a question: wider than the theme's dialog. */
 .doc-dialog.ui-modal { width: min(640px, calc(100vw - 2 * var(--space-m))) !important; max-width: none !important; }
 .doc-dialog { max-height: calc(100dvh - 2 * var(--space-l)); display: flex; flex-direction: column; gap: var(--space-s); font-family: var(--font-body); }
+.doc-dialog.lightbox.ui-modal { width: min(960px, calc(100vw - 2 * var(--space-m))) !important; }
+.lightbox { z-index: 52 !important; }
+.lightbox .large { flex: 1 1 auto; min-height: 0; max-width: 100%; object-fit: contain; border-radius: var(--radius-s); }
+.lightbox .steps-row { display: flex; flex: none; justify-content: center; align-items: center; gap: var(--space-s); font-size: var(--size-s); line-height: var(--line-s); font-variant-numeric: tabular-nums; }
+.sent-pictures button:focus-visible { outline: 2px solid var(--color-1); outline-offset: 2px; }
 .doc-head { display: flex; flex: none; gap: var(--space-s); align-items: flex-start; justify-content: space-between; }
 .doc-head-words { display: flex; flex-direction: column; gap: var(--space-xxs); min-width: 0; }
 .doc-head-words > * { max-width: none; margin: 0; text-wrap: pretty; }
@@ -595,8 +625,13 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
    on every group. The theme's toggle is taller, so it is told. */
 .frame-bar .views, .frame-bar .outline { height: 28px; min-height: 0; }
 .frame-bar .views > *, .frame-bar .tools > *, .frame-bar .device > * { height: 24px; min-height: 0; padding-block: 0; }
+/* A button that is only an icon is a square, with the icon in its middle. */
+.frame-bar .tools > *, .frame-bar .device > * { width: 24px; min-width: 0; padding-inline: 0; justify-content: center; }
 .frame-bar .outline { padding-block: 0; border-radius: var(--radius-m); box-shadow: inset 0 0 0 1px var(--neutral-4); }
 .frame-bar .outline svg { display: none; flex: none; }
+/* Backstage running the chat itself, said under your app. A narrow card keeps the button and drops the words. */
+.frame-bar .ran { display: inline-flex; flex: none; align-items: center; gap: var(--space-s); color: light-dark(var(--neutral-8), var(--neutral-7)); }
+@container frame (max-width: 560px) { .frame-bar .ran .words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 /* A narrow frame: the switch and what is inside it come first. The words beside them go, and
    "Where it changed" keeps its place as a picture with its name on hover. */
 @container frame (max-width: 560px) {
@@ -608,8 +643,18 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .top .right .icon svg { flex: none; }
 /* The icon carries the dimming: the button writes its own colour inline. */
 #moreBtn svg { color: light-dark(var(--neutral-7), var(--neutral-6)); }
-#moreBtn:hover svg, #moreBtn[aria-expanded="true"] svg { color: var(--neutral-10); }
+@media (hover: hover) and (pointer: fine) { #moreBtn:hover svg { color: var(--neutral-10); } }
+#moreBtn[aria-expanded="true"] svg { color: var(--neutral-10); }
 .top .right #agentsBtn { gap: var(--space-xxs); }
+/* The shield is drawn small and pressed wide: the press reaches past what you see. */
+.top .right #privacyBadge { position: relative; justify-content: center; }
+.top .right #privacyBadge::after { content: ''; position: absolute; inset: calc(-1 * var(--space-xs)); }
+.top .right #privacyBadge.amber svg { color: var(--warning); }
+.panel.shield-card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); width: 300px; }
+.shield-card p, .shield-card dl, .shield-card dd { margin: 0; text-wrap: pretty; }
+.shield-card dl { display: grid; gap: var(--space-xxs); color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-s); line-height: var(--line-s); }
+.shield-card dl div { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.shield-card dt { font-weight: var(--weight-body-heavy); }
 #shipBtn[data-ready] .ship-state { color: inherit; box-shadow: -1px 0 0 currentColor; }
 .menu-foot #versionPill { font-family: var(--font-data); }
 .menu-foot { display: flex; align-items: center; gap: var(--space-xxs); padding: var(--space-xs) var(--space-s) var(--space-xxs); font-size: var(--size-xs); line-height: var(--line-s); color: light-dark(var(--neutral-8), var(--neutral-7)); white-space: nowrap; }
@@ -677,7 +722,7 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 /* The stages, named and set the same way here and under the timeline. */
 .trace h3 { margin: var(--space-l) 0 var(--space-xs); font-family: var(--font-display); font-weight: var(--weight-display-heavy); font-size: var(--size-m); line-height: var(--line-m); }
 .trace h3 .stage { border: 0; background: none; padding: 0; font: inherit; color: var(--neutral-10); cursor: pointer; }
-.trace h3 .stage:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .trace h3 .stage:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .trace h3 .stage:focus-visible { outline: 2px solid var(--color-1); outline-offset: 2px; }
 .trace li:first-child h3 { margin-top: 0; }
 /* Helpers' lines step in once, whichever thread they are on. Times stay lined up on the right. */
@@ -693,19 +738,19 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 /* Every pressable line in the chat answers a hand: the line lifts onto a soft ground on hover, sinks a little when
    pressed, and rings when reached by keyboard. Colour and scale only, so nothing around it moves. */
 .trace .jump { margin-inline: calc(-1 * var(--space-xxs)); padding-inline: var(--space-xxs); border-radius: var(--radius-s); transition: background-color 150ms ease-out, color 150ms ease-out, scale 120ms ease-out; }
-.trace .jump:hover { background: var(--neutral-2); color: var(--neutral-10); }
+@media (hover: hover) and (pointer: fine) { .trace .jump:hover { background: var(--neutral-2); color: var(--neutral-10); } }
 .trace .jump:active { scale: .98; }
 .trace h3 .stage { transition: opacity 150ms ease-out, scale 120ms ease-out; }
 .trace h3 .stage:active { opacity: .7; scale: .98; }
 button.chip { transition: background-color 150ms ease-out, scale 120ms ease-out; }
 button.chip:active { scale: .97; }
 .note .more, .activity .working-switch { transition: color 150ms ease-out; }
-.note .more:hover, .activity .working-switch:hover { color: var(--neutral-10); }
+@media (hover: hover) and (pointer: fine) { .note .more:hover, .activity .working-switch:hover { color: var(--neutral-10); } }
 /* Spotlight, Snap and Record are utilities for aiming a note, so they stay quiet: regular weight, muted, a lift on
    hover. Send is the one loud button, which is what makes it the next step. */
 /* The kit sets a button's text colour and weight inline, so these two need !important to calm the three utilities. */
 .composer .aim > button:not(.plus) .themed-button-label { color: light-dark(var(--neutral-8), var(--neutral-7)) !important; font-weight: var(--weight-body-medium) !important; transition: color 150ms ease-out; }
-.composer .aim > button:not(.plus):hover:not(:disabled) .themed-button-label { color: var(--neutral-10) !important; }
+@media (hover: hover) and (pointer: fine) { .composer .aim > button:not(.plus):hover:not(:disabled) .themed-button-label { color: var(--neutral-10) !important; } }
 /* Tools in the note box sink a little when pressed. */
 .composer .aim > button, .composer .sends > button { transition: background-color 150ms ease-out, scale 120ms ease-out; }
 .composer .aim > button:active:not(:disabled), .composer .sends > button:active:not(:disabled) { scale: .97; }
@@ -718,18 +763,24 @@ button.chip:active { scale: .97; }
 .trace li.here .what > .jump b { text-decoration: underline; text-underline-offset: 3px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 20px; padding: 0 var(--space-xs); border: 0; border-radius: var(--radius-s); background: var(--neutral-3); color: var(--neutral-10); font: var(--weight-body-medium) var(--size-xs) / var(--line-s) var(--font-body); overflow-wrap: anywhere; text-align: left; }
 button.chip { min-height: 24px; cursor: pointer; }
-button.chip:hover { background: var(--neutral-4); }
+@media (hover: hover) and (pointer: fine) { button.chip:hover { background: var(--neutral-4); } }
 .chip svg { flex: none; }
 .chip-tag { background: transparent; box-shadow: inset 0 0 0 1px var(--neutral-4); color: var(--neutral-8); }
 .chip-failed { background: var(--error-transparent, var(--neutral-3)); color: var(--error); }
+/* A failed step in its own words: one line, ending with "…" where the room does; pressed, all of it below. */
+.trace .went-wrong { flex: 1 0 100%; min-width: 0; }
+.trace .went-wrong .fail-line { display: flex; justify-content: flex-start; align-items: center; gap: var(--space-xxs); width: 100%; height: auto; min-height: 0; padding: var(--space-xxs) var(--space-xs); border: 0; border-radius: var(--radius-s); background: var(--error-transparent, var(--neutral-3)); color: var(--error); font: var(--weight-body-medium) var(--size-xs) / var(--line-s) var(--font-body); text-align: left; cursor: pointer; }
+.trace .went-wrong .fail-line svg { flex: none; }
+.trace .went-wrong .fail-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trace .went-wrong pre { margin: var(--space-xxs) 0 0; max-height: 30dvh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--weight-body-regular) var(--size-xs) / var(--line-s) var(--font-data); user-select: text; -webkit-user-select: text; }
 /* Your design system, contracts and decision log: the thing Backstage is here to show. */
 .chip-design, .chip-contracts, .chip-log { background: var(--color-1-transparent); }
 .also { color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-xs); }
 .note { margin: var(--space-xxs) 0 var(--space-xs) var(--indent, 0px); padding: 0 0 0 var(--space-s); box-shadow: inset 2px 0 0 var(--neutral-4); }
 .note-yours { padding: var(--space-xs) var(--space-s); background: var(--neutral-2); border-radius: var(--radius-s); box-shadow: none; }
 .sent-pictures { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-xs); }
-.sent-pictures a { display: block; border-radius: var(--radius-s); overflow: hidden; box-shadow: 0 0 0 1px var(--neutral-4); }
-.sent-pictures a:hover { box-shadow: 0 0 0 1px var(--neutral-7); }
+.sent-pictures button { display: block; padding: 0; border: 0; background: none; cursor: pointer; border-radius: var(--radius-s); overflow: hidden; box-shadow: 0 0 0 1px var(--neutral-4); }
+@media (hover: hover) and (pointer: fine) { .sent-pictures button:hover { box-shadow: 0 0 0 1px var(--neutral-7); } }
 .sent-pictures img { display: block; height: 56px; width: auto; max-width: 160px; object-fit: cover; }
 .composer #sent li .delete { flex: none; margin-left: auto; align-self: center; }
 .note-aside { margin-top: 0; padding: 0; box-shadow: none; }
@@ -897,7 +948,14 @@ ol.steps > li:not(:last-child)::after { content: ''; position: absolute; left: c
 .version.new { background: var(--success); color: var(--neutral-1); }
 
 /* A file Claude read, opened from its chip in the log: what it is, where it is, and the way to that moment. */
-.read-card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); width: 320px; }
+.read-card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); width: min(440px, calc(100vw - 2 * var(--space-m))); }
+.read-what { display: flex; flex-direction: column; gap: var(--space-xs); align-self: stretch; min-width: 0; font-size: var(--size-s); line-height: var(--line-s); }
+.read-what b { font-weight: var(--weight-body-heavy); }
+.read-what ul { display: grid; gap: var(--space-xxs); max-height: 160px; overflow: auto; overscroll-behavior: contain; }
+.read-what li { display: flex; gap: var(--space-xs); align-items: baseline; text-wrap: pretty; }
+.read-what li + li { margin-top: 0; }
+.read-what .id { flex: none; font-variant-numeric: tabular-nums; color: light-dark(var(--neutral-8), var(--neutral-7)); }
+.read-what pre { max-height: 180px; margin: var(--space-xxs) 0 0; overflow: auto; overscroll-behavior: contain; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--size-xs); line-height: var(--line-s); padding: var(--space-xs); border-radius: var(--radius-s); box-shadow: inset 0 0 0 1px var(--neutral-4); }
 .read-card p { margin: 0; color: light-dark(var(--neutral-9), var(--neutral-8)); font-size: var(--size-s); line-height: var(--line-s); text-wrap: pretty; }
 .read-path { max-width: 100%; overflow-wrap: anywhere; font-size: var(--size-xs); color: light-dark(var(--neutral-8), var(--neutral-7)); }
 .read-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-s); align-self: stretch; margin-top: var(--space-xxs); }
@@ -951,10 +1009,36 @@ code, kbd, samp, pre { font-family: var(--font-data); }
 .note ol.combined p { padding: 0; }
 .waiting .ask .combined { display: grid; gap: var(--space-xxs); margin-top: var(--space-xxs); font-weight: var(--weight-body-regular); }
 .waiting .ask .combined > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; }
-.waiting #usual { margin-top: var(--space-xs); }
 
 /* Send with nothing typed: the reason, directly under the box it is about. */
 .composer #empty { display: flex; align-items: center; gap: var(--space-xxs); margin: 0; padding: 0 var(--space-xs); color: var(--error); font-size: var(--size-s); line-height: var(--line-s); }
 .composer #empty svg { flex: none; }
 /* A long list of request numbers never widens the card. */
 .queue #nowReq.ui-button { max-width: 60%; overflow: hidden; white-space: nowrap; }
+
+/* One at a time (App.tsx, SINGLE): the request and the switch on top, then the screen or the log, and the note box
+   under either. The panel's own boxes step aside so the canvas can sit between them. */
+div.stage.single { flex-direction: column; gap: var(--space-s); }
+.stage.single > .splitter { display: none; }
+.stage.single > .record, .stage.single > .record > .record-tabs { display: contents; }
+.stage.single .record-head { order: -1; flex: none; }
+.stage.single > .view { order: 0; flex: 1 1 0; min-height: 0; align-content: center; }
+.stage.single > .record > .record-tabs > :not(.record-head) { order: 1; }
+.stage.single > .record > :not(.record-tabs) { order: 2; }
+.stage.single.on-log > .view { display: none; }
+.stage.single.on-canvas > .record > .record-tabs > :not(.record-head) { display: none; }
+
+/* At 1100 and under the card runs from one side of the window to the other. What is in it is as large as fits. */
+@media (max-width: 1100px) {
+  .view > .frame { width: 100cqw; height: 100cqh; }
+  .view > .frame > .canvas { flex: none; width: min(100%, calc((100cqh - var(--bars, 2) * var(--bar)) * 1.6)); margin: auto; }
+  .view > .frame > .canvas.fill { flex: 1 1 0; width: 100%; min-height: 0; aspect-ratio: auto; margin: 0; }
+}
+
+/* Touch: the app's own feel, not a web page's. */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+html, body { overscroll-behavior: none; }
+button, a, input, [role="button"] { touch-action: manipulation; }
+button, [role="button"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* A finger needs more than the thin bar to take hold of. */
+@media (pointer: coarse) { .splitter::before { content: ''; position: absolute; inset: 0 calc(-1 * var(--space-m)); } }
