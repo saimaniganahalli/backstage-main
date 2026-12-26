@@ -4,20 +4,29 @@
 
 ### What changes
 
-- The screen's shared stylesheet was rebuilt, so spacing, colours or states of existing controls may look slightly different.
-- The new version of the stylesheet was cut off, so I could not see exactly which rules changed.
-- Everything I could read points to styling of things people already use, not new abilities or removed ones.
+- The change is to the shared styling used across the screens, so spacing, colour and motion details may look slightly different.
+- The visible part of the diff is the old styling, and the new version was cut off, so I could not confirm exactly what changed.
+- If the cut-off part adds a new control or section, this should be raised to minor.
 
 ### Decided
 
+- The queue says only what differs from row to row (REQ-25)
+- Agent call: a wait shows from one minute on; the line running through the numbers is gone; your words stand out over the request number; Combine is quieter; usually about under a minute reads usually 
+- Kept: every control stays in view, so any request can still be moved or run now (§3.3, §7.1).
+- Popovers have three levels, and know when it is dark (REQ-24)
+- Cause: popovers hang off the page body, outside the element that declares the colour mode, so in the dark their quiet text took the light-mode grey (213 on a dark ground, next to white). The mode is n
+- Agent call: the levels. Title; what you came to read, in full ink; the words about it, quieter (7.2 to 1 against the popover). On the privacy popover the two facts are rows and Privacy and erase is a 
 - Connected is a button with words again; no dot stands alone (REQ-23)
 - Agent call: the address bar's dot went too. It only said an address was set.
 - Agent call: the branch name hides at 1000px and below. With the word back, at 820px it was cut to its icon and a full stop.
+- Popover: three levels
 - Status: said in words
 
 ### Asked for
 
 - Green dots mean nothing - I liked the Paired/connected button. it was very clear.
+- My problem with popovers - thers no hirearchy
+- Needs polish
 
 ## 0.2.0 (2026-12-25)
 

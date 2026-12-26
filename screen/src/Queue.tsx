@@ -128,7 +128,7 @@ export function Queue({ D, requests, open, paired, onToggle, onChoose, onChanged
               </div>
               <Steps>
                 {waiting.map((w, i) => (
-                  <Step key={w.id} n={i + 1} data-req={w.req} title={draft?.id === w.id ? <b>{tag(w.req)}</b> : <span className="ask"><b>{tag(w.req)}</b>{w.parts ? <span className="combined">{w.parts.map((words, k) => <span key={k}>{k + 1}. {words} </span>)}</span> : ` ${w.text}`}</span>} note={[w.parts ? `${w.parts.length} notes combined` : '', w.t ? `Waiting ${span(D.now - w.t)}` : '', w.hard ? 'May be hard to undo, so it waits for you' : ''].filter(Boolean).join(' · ') || undefined}>
+                  <Step key={w.id} n={i + 1} data-req={w.req} title={draft?.id === w.id ? <b>{tag(w.req)}</b> : <span className="ask"><b>{tag(w.req)}</b>{w.parts ? <span className="combined">{w.parts.map((words, k) => <span key={k}>{k + 1}. {words} </span>)}</span> : ` ${w.text}`}</span>} note={[w.parts ? `${w.parts.length} notes combined` : '', w.t && D.now - w.t >= 60000 ? `Waiting ${span(D.now - w.t)}` : '', w.hard ? 'May be hard to undo, so it waits for you' : ''].filter(Boolean).join(' · ') || undefined}>
                     {!!w.pictures?.length && <Pictures sid={D.sid} names={w.pictures} words={w.text} />}
                     {draft?.id === w.id ? (
                       <span className="editing">
@@ -167,7 +167,7 @@ export function Queue({ D, requests, open, paired, onToggle, onChoose, onChanged
                 ))}
               </Steps>
               {problem && <Alert tone="error" live>{problem}</Alert>}
-              <p className="muted">{busy ? <>{waiting.length > 1 ? 'These go together, in this order, when this work finishes' : 'Goes when this work finishes'}{usual !== null && <span id="usual">, usually about {span(usual)}</span>}.</> : `The agent is not working. ${waiting.length > 1 ? 'These go' : 'This goes'} after your next message.`}{waiting.some(w => w.hard) ? ' Hard-to-undo ones wait for Run now.' : ''}</p>
+              <p className="muted">{busy ? <>{waiting.length > 1 ? 'These go together, in this order, when this work finishes' : 'Goes when this work finishes'}{usual !== null && <span id="usual">, usually {usual < 60000 ? 'in' : 'about'} {span(usual)}</span>}.</> : `The agent is not working. ${waiting.length > 1 ? 'These go' : 'This goes'} after your next message.`}{waiting.some(w => w.hard) ? ' Hard-to-undo ones wait for Run now.' : ''}</p>
             </Popover.Popup>
           </Popover.Positioner>
         </Popover.Portal>
