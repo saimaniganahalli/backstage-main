@@ -44,3 +44,5 @@ A read of every state and call to action on the screen, by flight stage. Found b
 
 24. **`screen/src/History.tsx` draws a History panel nothing renders.** Only its `when` helper is used (`Bar.tsx`). Delete the component, or put the panel back.
 25. **X-ray names a themed part's private variable, not the token behind it.** Toggles, popover parts and other stylesheet-driven parts read `--ui-color` or `--ui-size / --ui-line`, because `swap` in `plugin/lib/live.mjs` stops at the first `var()` it finds. Follow the chain to the last named variable (2026-12-26, REQ-19).
+
+26. **`test/ship.mjs` can fail at the squashed-merge step.** It commits in a throwaway clone without checking that its `post` to open the pull request succeeded, so a busy Ship leaves nothing to commit (seen once, 2026-12-26).

@@ -23,8 +23,8 @@ Backstage is a Claude Code plugin that shows what the agent is doing on screen, 
 
 | | |
 |---|---|
-| Working on | "Connected" back in words (REQ-23), popovers with levels (REQ-24), a tidier queue (REQ-25). Built, waiting to be seen (§6.1). |
-| Last release | 0.0.72-m0.68 (2026-12-26). |
+| Working on | One press in Ship that also releases (REQ-26). |
+| Last release | 0.0.73-m0.69 (2026-12-26). |
 | Built, not released | "Try it" (2026-12-22). Its code is **not in this repository**: it is uncommitted in `~/conductor/workspaces/backstage-m0/conakry` (O-30). |
 | Where else to look | `roadmap.md` (order of work), `backlog.md` (gaps), `RELEASE.md` (releasing), `screen/DESIGN.md` (screen patterns). |
 
@@ -63,6 +63,12 @@ Undecided, and waiting on the user. Move an item into the log below once it's se
 ## 2026-12-26
 
 **Working on:** making setup from a terminal one command, then the screen on an iPad.
+
+### Released as 0.0.73-m0.69: "Connected", popover levels and the queue; Ship and release to be one press (REQ-26)
+**Decided.** Sai, 2026-12-26: "Release the new backstage - let's bind ship with release.", then in a dialog "Yes, release it" and, for how to bind them, "One press does both". Supersedes the "Not released" notes on the three entries below.
+- **Already on main:** Sai sent and added them with Ship (pull request 7, GitHub release v0.2.1). Ship does not raise the plugin's version or update the installed copy, so no Update button showed.
+- **Tests:** `sh scripts/verify/all.sh` on a frozen copy: every suite passed but `ship`, which failed once at a pretend commit in the test itself and passed when run again (backlog 26).
+- **Next, not in this release:** the release step in Ship, to be seen before it goes out (§6.1).
 
 ### The queue says only what differs from row to row (REQ-25)
 **Decided** (the ask). Sai, 2026-12-26, on the queue popover: "Needs polish". Not released (§6.1).

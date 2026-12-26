@@ -5,7 +5,7 @@ import path from 'node:path';
 
 export const HOST = '127.0.0.1';            // FR-49: loopback only, never 0.0.0.0 or ::
 export const DEFAULT_PORT = Number(process.env.BACKSTAGE_PORT || 47820);
-export const VERSION = '0.0.72-m0.68';
+export const VERSION = '0.0.73-m0.69';
 // 0.0.N-m0.M: N first, then M. Anything else ('old', nothing) is older than any version that can be read.
 export function compareVersions(a, b) {
   const read = v => /^0\.0\.(\d+)-m0\.(\d+)$/.exec(String(v))?.slice(1).map(Number) || [-1, -1];
