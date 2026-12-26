@@ -39,7 +39,8 @@ try {
   await sleep(1500);
   check(true, 'the screen, your app and the note box are up');
   const sync = await v.locator('#syncChip').boundingBox(), top = await v.locator('.top').boundingBox();
-  check(sync.y >= top.y && sync.y + sync.height <= top.y + top.height, 'the Connected dot sits in the top bar, over nothing of yours', JSON.stringify(sync));
+  check(sync.y >= top.y && sync.y + sync.height <= top.y + top.height && (await v.locator('#syncChip').innerText()) === 'Connected' && sync.width > 60,
+    'the top bar says Connected in words, over nothing of yours', JSON.stringify(sync));
 
   await v.keyboard.press('Shift+?');
   await v.locator('#keys').waitFor({ timeout: 5000 });
@@ -74,6 +75,8 @@ try {
   const says = await card.innerText();
   check(/Local only\./.test(says) && /127\.0\.0\.1 only and deletes kept data after 30 days\./.test(says) && /Outbound\s*none/.test(says) && /Decision trails\s*off/.test(says), 'Enter opens it, and it says what is so', says.replace(/\s+/g, ' '));
   check((await badge.getAttribute('aria-expanded')) === 'true' && (await badge.getAttribute('aria-controls')) === 'privacyCard', 'it is marked open and tied to its card');
+  const ink = await card.evaluate(c => ({ scheme: getComputedStyle(document.documentElement).colorScheme, title: getComputedStyle(c.querySelector('.ui-title')).color, words: getComputedStyle(c.querySelector('p')).color }));
+  check(ink.scheme === 'light dark' && ink.title !== ink.words, 'a popover knows it is dark, and its words are quieter than its title', JSON.stringify(ink));
   if (shots) { await sleep(600); await v.screenshot({ path: path.join(shots, 'shield-local.png') }); }
   await v.keyboard.press('Escape');
   check(await gone(card) && await v.evaluate(() => document.activeElement?.id === 'privacyBadge'), 'Escape closes it and focus goes back to the shield');

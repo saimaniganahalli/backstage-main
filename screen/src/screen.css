@@ -50,7 +50,6 @@ body { overflow: hidden; }
 .proj .branch { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; font-weight: var(--weight-body-regular); color: light-dark(var(--neutral-8), var(--neutral-7)); }
 .proj .branch .lucide { display: inline-block; vertical-align: -2px; margin-right: var(--space-xxs); }
 .proj .chip { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 24px; margin-left: var(--space-xxs); padding: 0 var(--space-s); border: 0; border-radius: var(--radius-full); background: transparent; color: var(--neutral-10); font: inherit; font-size: var(--size-s); line-height: var(--line-s); box-shadow: inset 0 0 0 1px var(--neutral-4); cursor: pointer; transition: background-color .15s ease-out, scale .15s ease-out; }
-.proj .chip.quiet { width: var(--space-xxl); justify-content: center; padding: 0; box-shadow: none; }
 .proj .chip::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: var(--radius-full); background: var(--success); }
 .proj .chip.off::before { background: var(--error); }
 @media (hover: hover) and (pointer: fine) { .proj .chip:hover { background: var(--neutral-2); } }
@@ -341,6 +340,14 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 
 /* The two panels under the header. Their surface, corners and shadow are the theme's popover. */
 .panel { width: 360px; max-width: calc(100vw - 2 * var(--space-m)); max-height: calc(100dvh - 90px); overflow: auto; font-family: var(--font-body); }
+/* Popovers, menus and dialogs hang off the page itself, outside the theme's element. Without this their
+   `light-dark()` colours take the light value in the dark, and quiet text comes out nearly white. */
+:root { color-scheme: light dark; }
+/* Three levels in every popover: its title; what you came to read, in full ink; and the words about it,
+   regular and quieter. `:where` keeps these weak, so a popover's own rules still win. */
+.panel .ui-title { color: var(--neutral-10); font-weight: var(--weight-body-heavy); }
+:where(.panel) :is(p, label) { color: light-dark(var(--neutral-8), var(--neutral-7)); }
+:where(.panel) :is(b, strong, h3) { color: var(--neutral-10); font-weight: var(--weight-body-heavy); }
 .panel form, #history { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-s); }
 /* The comment box, docked at the foot of the activity panel, with what is waiting just above it. */
 /* The log fades out above them, so nothing is cut mid-line and no rule is needed. */
@@ -414,6 +421,8 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
   .top { gap: var(--space-s); }
   .top:has(.request) { flex-wrap: wrap; }
   .top .request { order: 3; flex: 1 0 100%; }
+  /* Cut to an icon and a dot it says nothing, so the branch steps aside whole. */
+  .proj .branch { display: none; }
 }
 @media (max-width: 760px) {
   .proj { display: none; }
@@ -520,14 +529,20 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .waiting .queue-head > :first-child { margin: 0; }
 .waiting .count { color: light-dark(var(--neutral-8), var(--neutral-7)); font-weight: var(--weight-body-regular); font-variant-numeric: tabular-nums; }
 .waiting .ask { text-wrap: pretty; white-space: pre-line; }
-.waiting .pick { margin-right: var(--space-xs); font-size: var(--size-s); line-height: var(--line-s); }
+/* Your words are what you read; the number is how to point at them. */
+.waiting .ask > b { margin-right: var(--space-xxs); color: light-dark(var(--neutral-8), var(--neutral-7)); font-weight: var(--weight-body-regular); font-variant-numeric: tabular-nums; }
+.waiting .pick { margin-right: var(--space-xs); color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-s); line-height: var(--line-s); }
 .waiting .acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xxs); margin-top: var(--space-xs); }
 /* Where it goes in the queue sits at the far end, apart from what happens to it. */
 .waiting .acts .order { display: flex; align-items: center; gap: var(--space-xxs); margin-left: auto; }
 .waiting .editing { display: block; margin-top: var(--space-xxs); }
 .waiting .editing textarea { width: 100%; }
 .waiting .editing .acts { justify-content: flex-end; }
+.waiting .steps > li { padding-bottom: var(--space-s); }
+.waiting .steps > li:last-child { padding-bottom: 0; }
 .waiting .steps > li + li { padding-top: var(--space-s); border-top: 1px solid var(--neutral-4); }
+/* A rule already parts the rows: a second line running down through the numbers only crosses it. */
+.waiting ol.steps > li:not(:last-child)::after { content: none; }
 @media (pointer: coarse) { .waiting .editing textarea { font-size: 16px; } }
 .waiting .muted { margin: 0; padding-top: var(--space-xs); border-top: 1px solid var(--neutral-4); color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-s); line-height: var(--line-s); }
 /* GitHub, without opening Ship: where things stand on the button, and a note when something lands. */
@@ -652,9 +667,10 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .top .right #privacyBadge.amber svg { color: var(--warning); }
 .panel.shield-card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); width: 300px; }
 .shield-card p, .shield-card dl, .shield-card dd { margin: 0; text-wrap: pretty; }
-.shield-card dl { display: grid; gap: var(--space-xxs); color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-s); line-height: var(--line-s); }
-.shield-card dl div { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
-.shield-card dt { font-weight: var(--weight-body-heavy); }
+.shield-card dl { align-self: stretch; display: grid; margin-block: var(--space-xxs); font-size: var(--size-s); line-height: var(--line-s); }
+.shield-card dl div { display: flex; justify-content: space-between; gap: var(--space-m); padding-block: var(--space-xs); box-shadow: 0 -1px 0 var(--neutral-4); }
+.shield-card dt { color: light-dark(var(--neutral-8), var(--neutral-7)); }
+.shield-card dd { font-weight: var(--weight-body-heavy); text-align: right; }
 #shipBtn[data-ready] .ship-state { color: inherit; box-shadow: -1px 0 0 currentColor; }
 .menu-foot #versionPill { font-family: var(--font-data); }
 .menu-foot { display: flex; align-items: center; gap: var(--space-xxs); padding: var(--space-xs) var(--space-s) var(--space-xxs); font-size: var(--size-xs); line-height: var(--line-s); color: light-dark(var(--neutral-8), var(--neutral-7)); white-space: nowrap; }

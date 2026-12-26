@@ -8,6 +8,18 @@ Components use semantic tokens (`--space-s`, `--neutral-4`, `--warning-transpare
 
 The theme names its tokens, and the built styles keep the names: `var(--space-l, 17px)`, so X-ray can read them (`namedValue` in `lib/theme-model.ts`). The `design-toggle` and popover parts still report their private `--ui-*` names (backlog 25).
 
+## Popover: three levels
+
+A popover reads in this order: its title (`Popover.Title`); what you came to read, in full ink (`b`, `h3`, values); and the words about it, regular and quieter (`p`, `label`, `.muted`). `.panel` sets this, so a popover does not set its own. Facts with values are rows with a hairline above each, label quiet and value at the end. What you can do next is a button, never bold text.
+
+In a list of rows, say only what differs between them: the queue gives a wait from one minute on, not "under a minute" five times. One rule parts the rows; do not also run a line down through their numbers.
+
+Popovers hang off the page, so the colour mode is declared on `:root`. Keep it there, or `light-dark()` takes the light value in the dark.
+
+## Status: said in words
+
+A coloured dot never stands alone: it sits beside the word it colours ("Connected", "Latest", "Agent idle"). Healthy is not a reason to drop the word.
+
 ## Icon buttons: a square
 
 A button that is only an icon is as wide as it is tall, so the space is the same on every side. A theme button writes its padding on the element, so set it with `style`, not in `screen.css`. `test/guard-smoke.mjs` checks it.

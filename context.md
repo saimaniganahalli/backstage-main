@@ -23,7 +23,7 @@ Backstage is a Claude Code plugin that shows what the agent is doing on screen, 
 
 | | |
 |---|---|
-| Working on | Nothing under way. 0.0.72-m0.68 is released; the open items are below. |
+| Working on | "Connected" back in words (REQ-23), popovers with levels (REQ-24), a tidier queue (REQ-25). Built, waiting to be seen (§6.1). |
 | Last release | 0.0.72-m0.68 (2026-12-26). |
 | Built, not released | "Try it" (2026-12-22). Its code is **not in this repository**: it is uncommitted in `~/conductor/workspaces/backstage-m0/conakry` (O-30). |
 | Where else to look | `roadmap.md` (order of work), `backlog.md` (gaps), `RELEASE.md` (releasing), `screen/DESIGN.md` (screen patterns). |
@@ -63,6 +63,21 @@ Undecided, and waiting on the user. Move an item into the log below once it's se
 ## 2026-12-26
 
 **Working on:** making setup from a terminal one command, then the screen on an iPad.
+
+### The queue says only what differs from row to row (REQ-25)
+**Decided** (the ask). Sai, 2026-12-26, on the queue popover: "Needs polish". Not released (§6.1).
+- **Agent call:** a wait shows from one minute on; the line running through the numbers is gone; your words stand out over the request number; "Combine" is quieter; "usually about under a minute" reads "usually in under a minute".
+- **Kept:** every control stays in view, so any request can still be moved or run now (§3.3, §7.1).
+
+### Popovers have three levels, and know when it is dark (REQ-24)
+**Decided** (the ask). Sai, 2026-12-26: "My problem with popovers - thers no hirearchy". Not released (§6.1).
+- **Cause:** popovers hang off the page body, outside the element that declares the colour mode, so in the dark their quiet text took the light-mode grey (213 on a dark ground, next to white). The mode is now declared on `:root`, which also corrects menus, dialogs and hints.
+- **Agent call: the levels.** Title; what you came to read, in full ink; the words about it, quieter (7.2 to 1 against the popover). On the privacy popover the two facts are rows and "Privacy and erase" is a button.
+
+### "Connected" is a button with words again; no dot stands alone (REQ-23)
+**Decided** (the ask). Sai, 2026-12-26: "Green dots mean nothing - I liked the Paired/connected button. it was very clear." Supersedes the redline "demote `Connected` when healthy" (serif redlines, item 1) in the entries below. Not released (§6.1).
+- **Agent call: the address bar's dot went too.** It only said an address was set.
+- **Agent call: the branch name hides at 1000px and below.** With the word back, at 820px it was cut to its icon and a full stop.
 
 ### Released as 0.0.72-m0.68: the polish PRD, its redlines and the day's screen notes
 **Decided.** Sai, 2026-12-26, after being given the preview to look at: "Release, please and thank you!" (§6.1). Supersedes the "Not released" and "Built, waiting to be seen" notes on today's entries below.

@@ -52,7 +52,7 @@ export function Shield({ sid, open, onToggle, onMore }: {
                 </dl>
               </>
             )}
-            <Button variant="ghost" id="privacyMore" style={small} onClick={() => onMore(button.current)}>Privacy and erase</Button>
+            <Button variant="secondary" id="privacyMore" style={small} onClick={() => onMore(button.current)}>Privacy and erase</Button>
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>

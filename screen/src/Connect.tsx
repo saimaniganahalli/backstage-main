@@ -57,10 +57,9 @@ export function Connect({ D, connected, address, open, paired, onToggle, onChang
 
   return (
     <>
-      {/* Healthy, it is a dot: there is nothing to read. Not connected, it says so in words. */}
-      <button type="button" ref={chip} className={connected ? 'chip quiet' : 'chip off'} id="syncChip" aria-expanded={open}
+      <button type="button" ref={chip} className={connected ? 'chip' : 'chip off'} id="syncChip" aria-expanded={open}
         title={connected ? `Backstage is connected to your app${address ? ` at ${address}` : ''}.` : 'Your app is not connected. Press to connect it.'}
-        onClick={() => onToggle(!open)}>{connected ? <span className="sr">Connected</span> : 'Not connected'}</button>
+        onClick={() => onToggle(!open)}>{connected ? 'Connected' : 'Not connected'}</button>
       <Popover.Root open={open} onOpenChange={dismissing(onToggle, chip)}>
         <Popover.Portal>
           <Popover.Positioner anchor={chip} side="bottom" align="start" sideOffset={8} collisionPadding={12}>
