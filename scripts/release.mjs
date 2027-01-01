@@ -68,9 +68,11 @@ function release() {
 
 /** Bring the installed copy to main. Unsaved work there is kept; where it cannot be, nothing is changed. */
 export function update(at) {
-  git(at, 'fetch', '--quiet', 'origin', 'main');
+  // The copy says where its updates come from, and that is not always "origin".
+  const remote = git(at, 'config', '--get', 'branch.main.remote'), latest = `${remote}/main`;
+  git(at, 'fetch', '--quiet', remote, 'main');
   const unsaved = git(at, 'diff', '--name-only', 'HEAD').split('\n').filter(Boolean);
-  const coming = new Set(git(at, 'diff', '--name-only', 'HEAD', 'origin/main').split('\n'));
+  const coming = new Set(git(at, 'diff', '--name-only', 'HEAD', latest).split('\n'));
   const both = unsaved.filter(f => coming.has(f));
   // Two sets of additions to a list of notes can both be kept. Code cannot be joined by guessing.
   const code = both.filter(f => !f.endsWith('.md'));
@@ -78,12 +80,16 @@ export function update(at) {
   const kept = both.map(file => ({ file, theirs: fs.readFileSync(path.join(at, file), 'utf8'), base: run(at, 'git', ['show', `HEAD:${file}`]) }));
   const putBack = () => kept.forEach(k => fs.writeFileSync(path.join(at, k.file), k.theirs));
   if (both.length) git(at, 'checkout', '--quiet', '--', ...both);
-  try { git(at, 'merge', '--quiet', '--ff-only', 'origin/main'); } catch (e) { putBack(); throw e; }
+  try { git(at, 'merge', '--quiet', '--ff-only', latest); } catch (e) { putBack(); throw e; }
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'bs-keep-'));
   for (const { file, theirs, base } of kept) {
     const full = path.join(at, file), was = path.join(scratch, 'base'), own = path.join(scratch, 'theirs');
     fs.writeFileSync(was, base); fs.writeFileSync(own, theirs);
+    const now = new Set(fs.readFileSync(full, 'utf8').split('\n'));
+    // Where the release changed a line beside an unsaved one, keeping both would bring the old line back.
+    const gone = new Set(base.split('\n').filter(line => !now.has(line)));
     run(at, 'git', ['merge-file', '--union', full, was, own]);
+    fs.writeFileSync(full, fs.readFileSync(full, 'utf8').split('\n').filter(line => !gone.has(line)).join('\n'));
   }
   fs.rmSync(scratch, { recursive: true, force: true });
 }
