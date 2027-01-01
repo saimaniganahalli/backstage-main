@@ -23,9 +23,9 @@ Backstage is a Claude Code plugin that shows what the agent is doing on screen, 
 
 | | |
 |---|---|
-| Working on | Borrowing from Dia: built and tested on branch `dia-borrowings` (`.context/tmp/dia/work`, uncommitted), **not yet merged into this folder**: merge once the other chat here is done. Pairing in the browser app is built too. Neither is released (§6.1). |
-| Last release | 0.0.74-m0.70 (2027-01-01). |
-| Built, not released | "Try it" (2026-12-22). Its code is **not in this repository**: it is uncommitted in `~/conductor/workspaces/backstage-m0/conakry` (O-30). |
+| Working on | Nothing in flight. The Dia borrowings, the screen states work and pairing in the browser app are released. |
+| Last release | 0.0.75-m0.71 (2027-01-02). |
+| Built, not released | Nothing. |
 | Where else to look | `roadmap.md` (order of work), `backlog.md` (gaps), `RELEASE.md` (releasing), `screen/DESIGN.md` (screen patterns). |
 
 Direction to build on, each with its entry or clause: steer while it works, do not gate each edit (§3.1); plain and human (§2.1); works in any project (§4.1); seen before released (§6.1); wording draws on the theatre but stays plain (2026-12-18); becoming a browser app (2026-12-21); trust and privacy run through the roadmap (2026-12-21).
@@ -55,6 +55,17 @@ Undecided, and waiting on the user. Move an item into the log below once it's se
 | O-6 | Is "a change you can see, on the page you asked about" what you mean by a key moment? | 2026-12-14 | Built that way. Other readings Sai may have meant: one moment per request (only the end result), or only changes inside the area the comment marked. Either is a small change in `screen/src/story.ts` (`visible`). |
 
 ---
+
+## 2027-01-02
+
+**Working on:** releasing the Dia borrowings with the screen states work and the browser-app pairing.
+
+### Released as 0.0.75-m0.71: the Summary leads, Try it acts out the change, and stuck states have a way out
+**Decided.** Sai, 2027-01-01, to the chat that built the Dia borrowings: "merge, and release". Supersedes the "Not released" notes in the 2027-01-01 entries for the Summary lead, Try it, saved notes, the controls and stuck states, and pairing in the browser app.
+- **In:** both chats' work in this folder. Dia: the Summary lead, Try it with "Show me", and notes saved to use again with "/". The other chat's, finished before the merge: hover and focus, thirteen stuck states, narrow phones, and the browser app pairing its own window.
+- **Merged by hand:** `screen/src/screen.css` and `scripts/verify/suites.mjs`, where both had added to the end; both are kept.
+- **Tests:** on the merged code, `sh scripts/verify/all.sh` passed all 46 suites in 308s.
+- **Not checked:** "Show me" on a real or signed-in app; the "error on the page" and "another page changed" lines of the Summary seen on screen; Safari and a real phone. The merged screen was not shown again before release.
 
 ## 2027-01-01
 

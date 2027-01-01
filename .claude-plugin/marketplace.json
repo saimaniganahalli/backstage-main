@@ -8,7 +8,7 @@
     {
       "name": "aloi-backstage",
       "description": "Backstage: watch a coding agent build UI, frame by frame, on 127.0.0.1 only.",
-      "version": "0.0.74-m0.70",
+      "version": "0.0.75-m0.71",
       "source": "./plugin"
     }
   ]
