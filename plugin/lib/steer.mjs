@@ -12,6 +12,7 @@ import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { number } from './turns.mjs';
 import { linkFor } from './gate.mjs';
+import { addPairKey } from './common.mjs';
 
 const EDIT = /^(Edit|Write|MultiEdit)$/;
 const PAIR_MS = 60000;
@@ -358,9 +359,7 @@ export function createSteer({ p, S, session, addRow, save, readJSON, writeJSON, 
   function pairFinish(c) {
     const x = codes.get(c); codes.delete(c);
     if (!x || x.until < Date.now()) return null;
-    const key = crypto.randomBytes(32).toString('hex');
-    writeJSON(p('pair.json'), { keys: [...hashes(), sha(key)].slice(-5) });
-    return { key, sid: x.sid };
+    return { key: addPairKey(), sid: x.sid };
   }
 
   mark();

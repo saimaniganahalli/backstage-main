@@ -172,7 +172,7 @@ export function ThemedCheckbox({
           .join(' ')
       }
       onFocus={(event) => {
-        setFocused(true);
+        setFocused(event.target.matches(':focus-visible'));
         onFocus?.(event);
       }}
       onBlur={(event) => {
@@ -287,7 +287,7 @@ export function ThemedSwitch({
           .join(' ')
       }
       onFocus={(event) => {
-        setFocused(true);
+        setFocused(event.target.matches(':focus-visible'));
         onFocus?.(event);
       }}
       onBlur={(event) => {

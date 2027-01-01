@@ -33,9 +33,9 @@ const ASK: Record<Scope, { button: string; title: string; says: (about: About | 
   },
 };
 
-export function Privacy({ open, onOpenChange, sid, paired, onPair, onErased, onUnpaired, back }: {
+export function Privacy({ open, onOpenChange, sid, paired, onPair, asked: pairingAsked, onErased, onUnpaired, back }: {
   open: boolean; onOpenChange: (open: boolean) => void; sid?: string; paired: boolean;
-  onPair: () => void; onErased: () => void; onUnpaired: () => void; back: RefObject<HTMLButtonElement | null>;
+  onPair: () => void; /** A pairing link has been sent to your browser. */ asked: boolean; onErased: () => void; onUnpaired: () => void; back: RefObject<HTMLButtonElement | null>;
 }) {
   const [about, setAbout] = useState<About | null>(null);
   const [asking, setAsking] = useState<Scope | null>(null);
@@ -84,7 +84,7 @@ export function Privacy({ open, onOpenChange, sid, paired, onPair, onErased, onU
             ) : <p className="muted">Nothing listed in the last {about.days} days.</p>)}
           </div>
           {said && <p className={said === 'Erased.' ? 'muted' : 'warn'} role="status">{said}</p>}
-          {!paired && <p className="muted">Pair this screen to erase.</p>}
+          {!paired && <p className="muted" role="status">{pairingAsked ? 'Pairing opened in your browser. Finish it there.' : 'Pair this screen to erase.'}</p>}
           <div className="doc-foot">
             {(['chat', 'project', 'all'] as const).map(scope => (
               <Button key={scope} variant="secondary" id={'erase-' + scope} disabled={!paired || (scope !== 'all' && !sid)} onClick={() => setAsking(scope)}>{ASK[scope].button}</Button>

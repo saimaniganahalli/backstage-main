@@ -25,7 +25,9 @@ fs.writeFileSync(path.join(home, 'config.json'), JSON.stringify({ workspaces: { 
 fs.writeFileSync(path.join(home, 'optin.list'), ws + '\n');
 fs.writeFileSync(path.join(ws, 'index.html'), '<!doctype html><h1>Pricing</h1><p>Plans for everyone.</p>');
 execFileSync('git', ['init', '-q'], { cwd: ws });
-const env = { ...process.env, BACKSTAGE_HOME: home, BACKSTAGE_PORT: String(PORT), CLAUDE_PROJECT_DIR: ws, BACKSTAGE_BROWSER_WATCH_MS: '1000' };
+// A pairing link would be written here instead of opening in your own browser. In the app none should be made.
+const pairLink = path.join(root, 'pair-link');
+const env = { ...process.env, BACKSTAGE_HOME: home, BACKSTAGE_PORT: String(PORT), CLAUDE_PROJECT_DIR: ws, BACKSTAGE_BROWSER_WATCH_MS: '1000', BACKSTAGE_PAIR_FILE: pairLink };
 delete env.CONDUCTOR_PORT; delete env.ELECTRON_RUN_AS_NODE;
 const server = spawn(process.execPath, ['-e', "require('http').createServer((q,r)=>{r.writeHead(200,{'content-type':'text/html'});r.end(require('fs').readFileSync('index.html'))}).listen(0,'127.0.0.1')"], { cwd: ws, stdio: 'ignore' });
 let failed = 0;
@@ -66,7 +68,8 @@ try {
   check((await health())?.version === v1, 'the daemon is running the plugin copy', JSON.stringify(await health()));
 
   console.log('== it shows the release');
-  app = spawn(electron, [`--remote-debugging-port=${CDP}`, path.join(plugin, 'browser/main.js'), 'one'], { env, stdio: 'ignore' });
+  // Its own settings folder: a Backstage window you have open would otherwise swallow this one.
+  app = spawn(electron, [`--remote-debugging-port=${CDP}`, `--user-data-dir=${path.join(root, 'electron')}`, path.join(plugin, 'browser/main.js'), 'one'], { env, stdio: 'ignore' });
   let page = await attach();
   check(!!page, 'the browser opens a window');
   await page.waitForSelector('#app', { state: 'attached', timeout: 40000 });
@@ -99,6 +102,20 @@ try {
   await other.close();
   check(typeof diff.pixels === 'number' && diff.pixels < 0.02, 'it looks like the viewer in an ordinary browser (under 2 percent of pixels differ)', JSON.stringify(diff));
 
+  console.log('== pairing happens in this window');
+  const note = () => page.evaluate(async () => (await fetch('/note', { method: 'POST', headers: { 'content-type': 'application/json', 'x-backstage': '1', 'x-backstage-key': localStorage.getItem('backstage-key') || '' }, body: JSON.stringify({ sid: 'one', text: 'Warmer headline' }) })).status);
+  check(await note() === 403, 'before pairing, a note from the window is refused');
+  // Your app, in its frame, must not be able to ask for a key.
+  const yours = page.frames().find(f => f !== page.mainFrame());
+  const reach = await yours.evaluate(() => { let up; try { up = typeof parent.backstageWindow; } catch { up = 'blocked'; } return [typeof window.backstageWindow, up]; });
+  check(reach[0] === 'undefined' && reach[1] !== 'object', 'your app, shown inside it, has no way to pair', reach.join(','));
+  await page.getByRole('button', { name: 'Pair this screen' }).first().click();
+  await page.getByRole('button', { name: 'Pair this screen' }).first().waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
+  check(await page.getByRole('button', { name: 'Pair this screen' }).count() === 0, 'one press and the window is paired');
+  check(!fs.existsSync(pairLink), 'no link was sent to another browser');
+  check(await note() === 200, 'and a note from the window is accepted');
+  if (shots) { await sleep(1500); fs.writeFileSync(path.join(shots, 'browser-paired.png'), await page.screenshot()); }
+
   console.log('== it updates when the plugin does');
   const css = path.join(plugin, 'lib/screen/screen.css');
   fs.appendFileSync(css, '\n/* the next release */\n');
@@ -115,6 +132,8 @@ try {
   const after = await served();
   check(Object.values(after).some(t => t.includes('the next release')), 'and it shows the new release\'s screen', Object.keys(after).join(','));
   check(page.url() === `http://127.0.0.1:${PORT}/s/one`, 'on the same chat', page.url());
+  await sleep(1500);
+  check(await page.getByRole('button', { name: 'Pair this screen' }).count() === 0, 'and still paired');
 } finally {
   await browser?.close().catch(() => {});
   // The browser starts itself again after an update, so stop it twice, a moment apart.

@@ -57,7 +57,7 @@ function useMedia(query: string) {
 
 export function App() {
   const feed = useFeed();
-  const { D, offline, requests, steps, at } = feed;
+  const { D, offline, missing, requests, steps, at } = feed;
   const step = steps[at];
 
   const [wantLive, setWantLive] = useState(true);
@@ -326,7 +326,7 @@ export function App() {
   const foot = (
     <>
       <Queue D={D} requests={requests} open={panel === 'queue'} paired={!!pairing.paired} onChanged={feed.refresh}
-        onToggle={open => { setPick(null); setPanel(open ? 'queue' : null); }}
+        onToggle={open => { setPick(null); setPanel(open ? 'queue' : null); }} onKeep={words => { setDraft(words); setPanel('comment'); }}
         hintRef={setHintSlot} onChoose={id => { setPick(null); setShots([]); setViewing(null); feed.choose(id); }}>
       <Comment D={D} hintSlot={hintSlot} said={queueShows(D, requests)} open={panel === 'comment'} paired={!!pairing.paired} onPair={pairing.pair} pick={pick} live={live} appPath={app.path}
         onPickChange={setPick}
@@ -398,7 +398,7 @@ export function App() {
             onToggle={open => { setPick(null); setPanel(open ? 'design' : null); }} onChanged={() => feed.refresh()} found={app.designFound} all={app.designAll} />}
         </span>
         {expanded && !single && request}
-        <Bar away={single && !onCanvas} D={D} held={!!held} until={held?.deadline} offline={offline} viewing={viewing} recording={app.recording} onStop={endRecording} unpaired={pairing.paired === false} asked={pairing.asked} onPair={pairing.pair} onDecide={decide} onBack={toNow} />
+        <Bar away={single && !onCanvas} D={D} held={!!held} until={held?.deadline} offline={offline} missing={missing} viewing={viewing} recording={app.recording} onStop={endRecording} unpaired={pairing.paired === false} asked={pairing.asked} onPair={pairing.pair} onDecide={decide} onBack={toNow} />
         <span className="right">
           {/* Opened by hovering too, so it leaves your pinned spot and your draft as they are. */}
           <Shield sid={D?.sid} open={panel === 'privacy'} onToggle={open => setPanel(now => open ? 'privacy' : now === 'privacy' ? null : now)}
@@ -437,7 +437,7 @@ export function App() {
         moments={moments} onMoments={() => { track('timeline'); flipMoments(); }}
         onPlay={() => { see(); track('timeline'); playWalk(); }} onStep={n => { see(); track('timeline'); toStep(n); }} onWalk={n => { see(); if (!walking) track('timeline'); startWalk(n); }} onNow={() => { see(); toNow(); }} />
       <Keys open={help} onOpenChange={setHelp} />
-      <Privacy open={privacy} onOpenChange={setPrivacy} sid={D?.sid} paired={!!pairing.paired} onPair={pairing.pair} back={privacyBack}
+      <Privacy open={privacy} onOpenChange={setPrivacy} sid={D?.sid} paired={!!pairing.paired} onPair={pairing.pair} asked={pairing.asked} back={privacyBack}
         onErased={feed.forget} onUnpaired={pairing.check} />
     </div>
     </ChatPictures.Provider>

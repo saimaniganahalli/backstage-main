@@ -20,6 +20,18 @@ Popovers hang off the page, so the colour mode is declared on `:root`. Keep it t
 
 A coloured dot never stands alone: it sits beside the word it colours ("Connected", "Latest", "Agent idle"). Healthy is not a reason to drop the word.
 
+## States: one way for every control
+
+| State | How it looks | Where it is set |
+|---|---|---|
+| Hover | the fill one step darker; text-like controls go to full ink | the system; `screen.css` uses `--neutral-3` on a bare ground, `--neutral-4` on a tint |
+| Keyboard focus | the system's ring, flush with the control | the system; hand-made controls share one rule at the end of `screen.css` |
+| Pressed | sinks by `--motion-press-distance` | the same two places |
+
+- A mouse click never leaves a control looking focused or hovered. Focus shows for the keyboard only; text fields are the exception, since you are typing in them.
+- A new hand-made control is added to the shared rule at the end of `screen.css`, not given its own ring or press. Better still, use the system's `Button` (§1.4).
+- `test/states.mjs` checks this.
+
 ## Icon buttons: a square
 
 A button that is only an icon is as wide as it is tall, so the space is the same on every side. A theme button writes its padding on the element, so set it with `style`, not in `screen.css`. `test/guard-smoke.mjs` checks it.

@@ -11,9 +11,9 @@ import { spawn, execFileSync } from 'node:child_process';
 const SUITES = ['any-project', 'design-find', 'hash-pages', 'snap', 'steer', 'timeline', 'jev', 'jev-design', 'models', 'usage', 'fab', 'ui-sdk', 'keys',
   'resize-working', 'walk', 'trace', 'sees', 'private', 'stand', 'pictures', 'proof', 'ship', 'devtools', 'spread', 'words', 'error-line', 'tokens', 'start',
   'patch-auth', 'patch-proxy', 'patch-privacy', 'patch-retain', 'patch-feed', 'patch-daemon', 'patch-dialog', 'patch-states', 'terminal',
-  'guard-security-headers', 'guard-local-only', 'guard-labels', 'guard-smoke'];
+  'guard-security-headers', 'guard-local-only', 'guard-labels', 'guard-smoke', 'browser', 'states'];
 // Longest first, so a slow one is not left running alone at the end.
-const SLOW = ['timeline', 'snap', 'keys', 'any-project', 'steer', 'sees', 'walk', 'resize-working', 'hash-pages', 'error-line', 'pictures', 'ship', 'proof'];
+const SLOW = ['timeline', 'snap', 'keys', 'any-project', 'steer', 'sees', 'walk', 'resize-working', 'hash-pages', 'error-line', 'pictures', 'ship', 'proof', 'states'];
 
 const root = path.resolve(import.meta.dirname, '..', '..');
 const logs = path.join(root, '.context', 'tmp', 'verify');
@@ -63,7 +63,13 @@ const run = t => new Promise(done => {
   // any-project runs from outside the repository, or a running preview makes it fail.
   const away = t === 'any-project';
   const child = spawn(process.execPath, [away ? path.join(root, 'test', `${t}.mjs`) : `test/${t}.mjs`], { cwd: away ? os.tmpdir() : root, stdio: ['ignore', log, log] });
-  child.on('close', code => { fs.closeSync(log); if (code) fail(t, `.context/tmp/verify/${t}.log`); else console.log(`PASS  ${t}`); done(); });
+  child.on('close', code => {
+    fs.closeSync(log);
+    // A suite that could not run says SKIP, and that is not a pass.
+    const skip = !code && /^SKIP +(.*)/m.exec(fs.readFileSync(path.join(logs, `${t}.log`), 'utf8'));
+    if (code) fail(t, `.context/tmp/verify/${t}.log`); else console.log(skip ? `SKIP  ${t}  (${skip[1]})` : `PASS  ${t}`);
+    done();
+  });
 });
 
 while (waiting.length || running.size) {

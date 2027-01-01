@@ -339,7 +339,7 @@ function SelectTrigger({
         onPointerLeave?.(event);
       }}
       onFocus={(event) => {
-        setFocused(true);
+        setFocused(event.target.matches(':focus-visible'));
         onFocus?.(event);
       }}
       onBlur={(event) => {

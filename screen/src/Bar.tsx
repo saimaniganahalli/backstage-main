@@ -25,8 +25,8 @@ export function Ran({ D }: { D: Feed | null }) {
   );
 }
 
-export function Bar({ away, D, held, until, offline, viewing, recording, onStop, unpaired, asked, onPair, onDecide, onBack }: {
-  /** The card under your app is not showing. */ away?: boolean; D: Feed | null; held: boolean; /** When a held edit is undone if nobody answers. */ until?: number; /** Backstage cannot be reached. */ offline?: boolean; viewing: Viewing | null; recording: number | null; onStop: () => void; unpaired: boolean; asked: boolean; onPair: () => void; onDecide: (d: 'approve' | 'reject') => void; onBack: () => void;
+export function Bar({ away, D, held, until, offline, missing, viewing, recording, onStop, unpaired, asked, onPair, onDecide, onBack }: {
+  /** The card under your app is not showing. */ away?: boolean; D: Feed | null; held: boolean; /** When a held edit is undone if nobody answers. */ until?: number; /** The chat in the address is not one Backstage has. */ missing: boolean; /** Backstage cannot be reached. */ offline?: boolean; viewing: Viewing | null; recording: number | null; onStop: () => void; unpaired: boolean; asked: boolean; onPair: () => void; onDecide: (d: 'approve' | 'reject') => void; onBack: () => void;
 }) {
   const clash = clashIn(D?.rows);
   const link = (sid: string) => <a className="link" href={`/s/${encodeURIComponent(sid)}`}>Open chat</a>;
@@ -53,6 +53,8 @@ export function Bar({ away, D, held, until, offline, viewing, recording, onStop,
       </span>
       <StopRun sid={D.sid} label={D.wake.twice ? 'Stop Backstage’s copy' : undefined} />
     </>
+  ) : missing ? (
+    <><span id="missing">Nothing is kept for this chat. It may have been erased.</span><a className="link" href="/">Go to your latest chat</a></>
   ) : held && unpaired ? (
     // Only a paired screen can answer, so offer that in place of two buttons that would be refused.
     <>

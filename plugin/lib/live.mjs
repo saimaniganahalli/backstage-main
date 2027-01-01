@@ -823,7 +823,7 @@ export function createLive({ diag, viewerPort }) {
           res.writeHead(up.statusCode, headers); res.end(body);
         });
       });
-      out.on('error', () => { if (!res.headersSent) res.writeHead(502, { 'content-type': 'text/plain' }); res.end('Your dev server is not answering.'); });
+      out.on('error', () => { if (!res.headersSent) res.writeHead(502, { 'content-type': 'text/html; charset=utf-8' }); res.end('<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="3"><p>Your dev server is not answering. This tries again by itself.</p>'); });
       req.pipe(out);
     });
     // Hot reload runs over a websocket: pass the bytes both ways.

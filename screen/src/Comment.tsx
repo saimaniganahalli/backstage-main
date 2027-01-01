@@ -108,6 +108,10 @@ export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickCh
     return () => watch.disconnect();
   });
 
+  // What you have typed lasts through a reload, such as pressing Update. Kept by this tab only, and gone with it.
+  const keptAs = D?.sid ? `backstage-draft:${D.sid}` : '';
+  useEffect(() => { const was = keptAs && sessionStorage.getItem(keptAs); if (was) setText(t => t || was); }, [keptAs]);
+  useEffect(() => { if (!keptAs) return; if (text) sessionStorage.setItem(keptAs, text); else sessionStorage.removeItem(keptAs); }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
   // Words handed over from elsewhere join what is typed, and you are left at the end of them.
   useEffect(() => {
     if (draft === null) return;
@@ -157,6 +161,7 @@ export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickCh
     if (blocked || going.current) return;
     if (!words) { setFailure(EMPTY); field.current?.focus(); return; }
     going.current = true; setSending(true);
+    const sent = text;
     const sized = any(measured) ? { measure: { path: measured.path, view: measured.view, items: measured.items, guides: measured.guides } } : {};
     const spot = pick?.live ? { live: pick.live } : any(measured) ? { live: { path: measured.path } } : pick ? { pick: { sid: pick.sid, file: pick.file, layer: pick.layer } } : shots[0]?.path ? { live: { path: shots[0].path } } : live ? { live: { path: appPath || '/' } } : {};
     const picture = shots.length ? { images: shots.map(s => ({ image: s.image, region: s.region, view: s.view, scroll: s.scroll, ...(s.note?.trim() ? { note: s.note.trim() } : {}) })) } : {};
@@ -165,15 +170,17 @@ export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickCh
     try {
       const r = await tryPost('/note', { sid: D!.sid, text: words, now, ...(inline.length ? { skills: inline } : {}), ...spot, ...picture, ...sized, ...seen, ...(clip.length ? { clip } : {}) }, { 'x-backstage-key': pairKey() });
       if (!r.ok) { setFailure(r.say); return; }
-      setFailure(null); setText(''); onPickChange(null); onShots([]); onClip([]); onSent();
+      // What you typed while it was going is not part of what went, so it stays.
+      setFailure(null); setText(now => now === sent ? '' : now); onPickChange(null); onShots([]); onClip([]); onSent();
     } finally { going.current = false; setSending(false); }
   };
 
   // A screenshot you pasted or dropped goes along the same way as one you snapped.
   const attach = (files?: FileList) => {
     const file = [...(files || [])].find(f => f.type.startsWith('image/'));
-    if (!file) return false;
-    fromFile(file).then(image => onShots([...shots, { image }]), () => {});
+    // Any other file is still taken, so that dropping one does not leave this screen to open it.
+    if (!file) { if (files?.length) setFailure('Only pictures can go with a note.'); return !!files?.length; }
+    fromFile(file).then(image => onShots([...shots, { image }]), () => setFailure('That picture could not be read. Try a PNG or JPEG.'));
     return true;
   };
 

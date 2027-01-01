@@ -1,5 +1,5 @@
 // Which request the agent is on, and what is waiting behind it.
-import { Fragment, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Pencil } from 'lucide-react';
 import { Button, Checkbox, Popover } from '../components/graphical';
 import { dismissing } from './panel';
@@ -32,20 +32,26 @@ const press = { height: 28, minHeight: 0, padding: '0 var(--space-s)', fontSize:
  *  under it does not say it a second time. */
 export const queueShows = (D: Feed | null, requests: Request[]) => !!D && !!requests.length && (D.idle === false || !!D.queue?.length);
 
-export function Queue({ D, requests, open, paired, onToggle, onChoose, onChanged, children, hintRef }: {
+export function Queue({ D, requests, open, paired, onToggle, onChoose, onChanged, onKeep, children, hintRef }: {
   D: Feed | null; requests: Request[]; open: boolean; paired: boolean;
   /** The note box. It sits inside this card, between the request it is answering and where that request stands. */
   children: ReactNode;
   /** Where the box may put a short line beside the state, such as "This waits its turn". */
   hintRef?: (el: HTMLElement | null) => void;
-  onToggle: (open: boolean) => void; onChoose: (id: number) => void; onChanged: () => void;
+  onToggle: (open: boolean) => void; onChoose: (id: number) => void; onChanged: () => void; /** Words that no longer have a waiting note to go to. */ onKeep: (words: string) => void;
 }) {
   const button = useRef<HTMLButtonElement>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [ticked, setTicked] = useState<number[]>([]);
   const waiting = D?.queue || [];
   // The comment being rewritten, and the words so far. One at a time.
-  const [draft, setDraft] = useState<{ id: number; text: string } | null>(null);
+  const [draft, setDraft] = useState<{ id: number; text: string; was: string } | null>(null);
+  // The agent took the note while you were rewriting it: your new words go to the note box rather than being lost.
+  const gone = !!draft && !waiting.some(w => w.id === draft.id);
+  useEffect(() => { if (!gone || !draft) return; if (draft.text.trim() && draft.text !== draft.was) onKeep(draft.text); setDraft(null); }, [gone]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The queue closes with its last item, so the keys are not left waiting on a list nobody can see.
+  const empty = open && !!D && !waiting.length;
+  useEffect(() => { if (empty) onToggle(false); }, [empty]); // eslint-disable-line react-hooks/exhaustive-deps
   // Ticked to be combined, less any that have gone to the agent since.
   const chosen = waiting.filter(w => ticked.includes(w.id)).map(w => w.id);
   const current = requests.at(-1);
@@ -132,7 +138,7 @@ export function Queue({ D, requests, open, paired, onToggle, onChoose, onChanged
                     {!!w.pictures?.length && <Pictures sid={D.sid} names={w.pictures} words={w.text} />}
                     {draft?.id === w.id ? (
                       <span className="editing">
-                        <Textarea autoFocus aria-label={`New words for ${tag(w.req)}`} maxLength={5000} value={draft.text} onChange={(e: { target: { value: string } }) => setDraft({ id: w.id, text: e.target.value })}
+                        <Textarea autoFocus aria-label={`New words for ${tag(w.req)}`} maxLength={5000} value={draft.text} onChange={(e: { target: { value: string } }) => setDraft({ ...draft, text: e.target.value })}
                           onKeyDown={(e: KeyboardEvent) => {
                             // Escape leaves the words as they were and keeps the queue open.
                             if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setDraft(null); }
@@ -149,7 +155,7 @@ export function Queue({ D, requests, open, paired, onToggle, onChoose, onChanged
                         <Button variant="secondary" className="release" style={press} disabled={!paired} onClick={() => change('/note/release', { id: w.id })}>Run now</Button>
                         {w.parts
                           ? <Button variant="ghost" className="apart" style={press} disabled={!paired} onClick={() => change('/note/split', { id: w.id })}>Take apart</Button>
-                          : <Button variant="ghost" className="edit" style={square} disabled={!paired} aria-label={`Edit ${tag(w.req)}`} title="Edit" onClick={() => { setProblem(null); setDraft({ id: w.id, text: w.text }); }}><Pencil size={14} aria-hidden="true" /></Button>}
+                          : <Button variant="ghost" className="edit" style={square} disabled={!paired} aria-label={`Edit ${tag(w.req)}`} title="Edit" onClick={() => { setProblem(null); setDraft({ id: w.id, text: w.text, was: w.text }); }}><Pencil size={14} aria-hidden="true" /></Button>}
                         <Delete what={tag(w.req)} disabled={!paired} onDelete={() => change('/note/delete', { id: w.id })} />
                         {waiting.length > 1 && (
                           <span className="order">

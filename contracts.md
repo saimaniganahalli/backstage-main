@@ -98,14 +98,14 @@ Everything you must not do here. Clauses are law: they are not weighed against c
 **§5.7 No background runs in the preview or demo.** Backstage MUST NOT run a chat itself from the preview or the demo.
 *Source: as §5.5. Draft.*
 
-**§5.8 No open, stale or unerasable records.** What Backstage records about the user's work (pictures, saved copies of pages, chat rows, notes) MUST NOT be readable by anyone but its owner, kept more than 30 days, or impossible to erase from the screen. The 30 days do not cover versions the user saves or what Backstage has learned to check (§5.10): those MUST NOT expire before the user removes them.
+**§5.8 No open, stale or unerasable records.** What Backstage records about the user's work (pictures, saved copies of pages, chat rows, notes) MUST NOT be readable by anyone but its owner, kept more than 30 days, or impossible to erase from the screen. The 30 days do not cover versions the user saves, notes the user saves to use again, or what Backstage has learned to check (§5.10): those MUST NOT expire before the user removes them.
 *Source: the user, 2026-12-21: "Trust, privacy and security is very important part to humans. How do we reassure?", then "yes" to adding the clause and to 30 days. The wording is an agent's; the exemption for saved versions is an agent call.*
 
 **§5.9 Nothing leaves unseen.** Anything sent off this computer other than to Claude MUST NOT go before the user has seen it, or go unlisted afterwards. A button that says where it goes (Ship, Start my app) counts as showing it.
 *Source: as §5.8.*
 
-**§5.10 No other use of a note.** What a note carries MUST NOT be used except to deliver it, show it back, and learn what to check in your work. What is learned MUST NOT leave this computer (§5.8), be hidden from the screen, or be impossible to remove there. A note, or what was learned from it, MUST NOT be sent to anyone but Claude.
-*Source: as §5.8, amended 2026-12-22 by the user: "Yes on 5.10, let's work through what you suggested", after being told that adapting what is checked to what you catch needs it. The wording and its limits (this computer, shown, removable, Claude only) are an agent's.*
+**§5.10 No other use of a note.** What a note carries MUST NOT be used except to deliver it, show it back, learn what to check in your work, and, only when the user presses to save it, offer it to them to use again. What is learned or saved MUST NOT leave this computer (§5.8) except to Claude, be hidden from the screen, or be impossible to remove there. A note, or what was learned from it, MUST NOT be sent to anyone but Claude.
+*Source: as §5.8, amended 2027-01-01 by the user, in a dialog about saving notes to use again: "Yes, only ones I save". Amended 2026-12-22 by the user: "Yes on 5.10, let's work through what you suggested", after being told that adapting what is checked to what you catch needs it. The wording and its limits (this computer, shown, removable, Claude only) are an agent's.*
 
 ---
 
@@ -205,3 +205,4 @@ Code that predates a clause and does not yet meet it. Each is a debt, not a prec
 | 2026-12-25 | §7.7 | Drafted: the browser app matches the release. | — | Draft |
 | 2026-12-25 | All | Reworded as MUST NOT, with shorter headings. Nothing more or less is forbidden. Draft clauses stay Draft. | The user: "Let's clean up all rules. Dedup and make it better." | Amended |
 | 2026-12-25 | §7.2, §1.4 | §7.2 merged into §1.4 and struck. That part of §1.4 stays Draft. | As above. | Amended |
+| 2027-01-01 | §5.8, §5.10 | A note you press to save may be kept until you remove it and offered to use again. It stays on this computer and goes to nobody but Claude. | The user, in a dialog that named both clauses: "Yes, only ones I save". | Amended |

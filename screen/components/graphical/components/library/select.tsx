@@ -52,7 +52,7 @@ export function ThemedSelect<Value extends string>({
           }
           onPointerEnter={() => setHovered(true)}
           onPointerLeave={() => setHovered(false)}
-          onFocus={() => setFocused(true)}
+          onFocus={(event) => setFocused(event.target.matches(':focus-visible'))}
           onBlur={() => setFocused(false)}
           aria-description={description}
         >

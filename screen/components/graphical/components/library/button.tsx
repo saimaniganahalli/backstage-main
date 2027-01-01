@@ -35,10 +35,10 @@ export function ThemedButton({
           appearances[
             state.disabled
               ? 'disabled'
-              : focused
-                ? 'focus'
-                : hovered
-                  ? 'hover'
+              : hovered
+                ? 'hover'
+                : focused
+                  ? 'focus'
                   : 'rest'
           ],
         ),
@@ -53,7 +53,8 @@ export function ThemedButton({
         onPointerLeave?.(event);
       }}
       onFocus={(event) => {
-        setFocused(true);
+        // A mouse click focuses too. Only keyboard focus looks focused, or a pressed button stays lit.
+        setFocused(event.target.matches(':focus-visible'));
         onFocus?.(event);
       }}
       onBlur={(event) => {

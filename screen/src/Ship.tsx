@@ -89,15 +89,17 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
   const fromNews = useRef(false);
   const sid = D?.sid;
 
+  const lookFailed = useRef(false);
   const load = useCallback(async (fetchRemote = false) => {
     if (!sid) return;
     try {
       const r = await fetch(`/api/ship?s=${encodeURIComponent(sid)}&exclude=${encodeURIComponent(JSON.stringify(exclude))}${fetchRemote ? '&fetch=1' : ''}`, { headers: { 'x-backstage-key': pairKey() } });
       const j = await r.json();
-      if (!r.ok) { fail(j.error, j.detail); setS(null); return; }
-      fail(null);
+      if (!r.ok) { lookFailed.current = true; fail(j.error, j.detail); setS(null); return; }
+      // A good look clears only what a look said. Why a press was refused stays until the next press.
+      if (lookFailed.current) { lookFailed.current = false; fail(null); }
       setS(j);
-    } catch { fail(DOWN); }
+    } catch { lookFailed.current = true; fail(DOWN); }
   }, [sid, exclude]);
 
   // "Released" is for the moment after merging. Closed, the button goes back to saying where things stand.
@@ -105,7 +107,7 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
   // Fresh when opened, then every few seconds while it is open: checks on GitHub finish on their own.
   useEffect(() => {
     // Closed, it forgets what it saw: reopened, it must not show an old answer while it looks again.
-    if (!open) { fromNews.current = false; setConfirming(false); setS(null); setPart(null); setMore(false); setDetails(keptDetails()); setEditing(false); return; }
+    if (!open) { fromNews.current = false; fail(null); setConfirming(false); setS(null); setPart(null); setMore(false); setDetails(keptDetails()); setEditing(false); return; }
     load(true);
     const timer = setInterval(() => load(), 6000);
     return () => clearInterval(timer);
@@ -186,8 +188,8 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
   const verb = guided ? 'Add' : 'Merge';
   const adds = publishes.length && S?.step ? `${verb}, publish and release` : publishes.length ? `${verb} and publish` : S?.step ? `${verb} and release` : guided ? 'Add it' : 'Merge';
   const releasing = S?.stepRun?.state === 'running';
-  // A finished run is news only for the press that started it; a failure stays for a day.
-  const stepSays = S?.stepRun && (releasing || (S.stepRun.state === 'done' ? !!done : Date.now() - S.stepRun.t < 86400000)) ? S.stepRun.state : null;
+  // A finished run is news for an hour, so closing this does not lose it; a failure stays for a day.
+  const stepSays = S?.stepRun && (releasing || Date.now() - S.stepRun.t < (S.stepRun.state === 'done' ? 3600000 : 86400000)) ? S.stepRun.state : null;
   const released = done?.release ? done.version : null;
   const label = done ? (released ? `Released v${released}` : 'Merged') : 'Ship';
   // Where things stand, on the button itself, so you need not open it to find out.
