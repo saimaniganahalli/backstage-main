@@ -16,6 +16,7 @@ const SENT: Record<string, string> = {
   'ship refresh': 'Checked your branch on GitHub',
   'ship pr': 'Sent your work to GitHub for review',
   'ship merge': 'Added your work to the project on GitHub',
+  'release step': 'Ran your release step',
 };
 const worked = (outcome: string) => outcome === 'sent' || outcome === 'done';
 const when = (t: string) => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

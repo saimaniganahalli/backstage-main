@@ -26,6 +26,8 @@ type Status = {
   target: { remote: string; repo: string | null; branch: string; main: string; stop: 'pr' | 'branch'; own: boolean };
   version: { current: string; from: string; suggested: Level; reasons: string[]; next: Record<'patch' | 'minor' | 'major', string> };
   title: string; decided: string[]; asked: string[]; workflows: { name: string; publishes: boolean }[];
+  /** Your release step, if you set one with `/backstage release`, and how its last run went. */
+  step: string | null; stepRun: { state: 'running' | 'done' | 'failed'; t: number } | null;
 };
 type Done = { version: string | null; release: string | null; url: string; warning: string | null };
 // Two ways to see Ship, remembered. Guided says what each step is and does, and is where everyone starts. Compact is the
@@ -180,6 +182,12 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
   const version = S && chosen !== 'none' && !onlyBranch ? S.version.next[chosen] : null;
   const toShip = !!S && (S.chosen > 0 || (S.ahead > 0 && !S.pr));
   const publishes = S?.workflows.filter(w => w.publishes) || [];
+  // What the one press does beyond adding your work, for the button that does it.
+  const verb = guided ? 'Add' : 'Merge';
+  const adds = publishes.length && S?.step ? `${verb}, publish and release` : publishes.length ? `${verb} and publish` : S?.step ? `${verb} and release` : guided ? 'Add it' : 'Merge';
+  const releasing = S?.stepRun?.state === 'running';
+  // A finished run is news only for the press that started it; a failure stays for a day.
+  const stepSays = S?.stepRun && (releasing || (S.stepRun.state === 'done' ? !!done : Date.now() - S.stepRun.t < 86400000)) ? S.stepRun.state : null;
   const released = done?.release ? done.version : null;
   const label = done ? (released ? `Released v${released}` : 'Merged') : 'Ship';
   // Where things stand, on the button itself, so you need not open it to find out.
@@ -229,6 +237,9 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
                   <a href={done.release || done.url} target="_blank" rel="noopener">{released ? `View release v${released}` : 'View the pull request'} <ExternalLink size={13} aria-hidden="true" /></a>
                 </div>
               )}
+              {stepSays === 'running' && <p className="muted" id="stepRun" role="status">Release step running. It can take a while, and you can close this.</p>}
+              {stepSays === 'done' && <p id="stepRun" role="status">Release step finished.</p>}
+              {stepSays === 'failed' && <Alert tone="warning" id="stepRun">Your release step failed. Ask the agent in the chat to run <code>backstage release</code> and read its log.</Alert>}
               {!S && !problem && (
                 <div className="loading" id="shipLoading" role="status">
                   <p>Looking at your changes…</p>
@@ -448,9 +459,10 @@ export function Ship({ D, hub, open, quiet, onToggle }: { D: Feed | null; hub: R
                   <p className="merge-notes" id="mergeNotes" tabIndex={0}>{S.pr.notes || 'No release notes'}</p>
                   {guided && <p id="mergeMeans">Your changes join “{S.main}”, the version everyone works from. Taking them out again means making another change.</p>}
                   {publishes.length > 0 && <Alert tone="warning" id="publishes">Publishes on merge: {publishes.map(w => w.name).join(', ')}.</Alert>}
+                  {S.step && <p id="releaseStep">Then runs your release step: <code>{S.step}</code></p>}
                   <div className="go">
                     <Button variant="secondary" disabled={!!doing} onClick={() => setConfirming(false)}>Cancel</Button>
-                    <Button id="confirmMerge" disabled={!!doing} onClick={() => act('Merging…', '/ship/merge', { number: S.pr!.number })}>{publishes.length ? (guided ? 'Add and publish' : 'Merge and publish') : guided ? 'Add it' : 'Merge'}</Button>
+                    <Button id="confirmMerge" disabled={!!doing || releasing} title={releasing ? 'The last release step is still running' : undefined} onClick={() => act('Merging…', '/ship/merge', { number: S.pr!.number })}>{adds}</Button>
                   </div>
                 </div>
               )}

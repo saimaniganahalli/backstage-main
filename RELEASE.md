@@ -7,6 +7,14 @@ wait; the word "release" only counts once he has seen it.
 The end state he must see: **the open Backstage screen shows the "new version available" notice with an Update
 button.** If it does not, the release is not done.
 
+## From Ship, in one press
+
+With `/backstage release node scripts/release.mjs` set in this project, Ship's "Add and release" runs
+`scripts/release.mjs` once the work is on `main`: the next version, the full suite, the merge, the install and the
+health check, as below. That press is the approval §6.1 asks for, so see the change first. Ship writes the
+`CHANGELOG.md` entry; there is no `context.md` entry for such a release. `node scripts/release.mjs --dry-run`
+tries it without pushing. If it fails, `/backstage release` says where its log is.
+
 ## 1. Look first
 
 ```sh
@@ -26,7 +34,11 @@ sh scripts/verify/all.sh        # docs shape, typecheck, build (writes plugin/li
 Run it in the background and look in every minute or less. Several chats share this folder, so a failure may be
 another chat's half-done work: read the failing line in `.context/tmp/verify/` before blaming either. `test/qa-point.mjs`
 has a known timing flake ("Failed to fetch") and is not part of the gate. Any other failure stops the release; tell Sai
-what failed. The list of suites lives in the script.
+what failed. The list of suites lives in `scripts/verify/suites.mjs`.
+
+The suites run side by side, about five minutes. Code that has passed is not tested again for a day, whatever its
+version number says, so run it once when the work is done and the release itself takes about a minute. `--again`
+forces a full run; `JOBS=1` runs one at a time, when a failure looks like the machine being busy.
 
 ## 3. Version
 

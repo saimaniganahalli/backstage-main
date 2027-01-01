@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { createUsage, usageLines } from './usage.mjs';
 import { p, readJSON, writeJSON, ensureHome, loadConfig, saveConfig, daemonInfo, alive, viewerUrl, DEFAULT_PORT, diag, VERSION, compareVersions, HOLD_DEFAULT_MIN, HOLD_MAX_MIN, normWs, wsConfig, rotate } from './common.mjs';
 import { leftInProject } from './retain.mjs';
+import { releaseState } from './releasestep.mjs';
 import { launchBrowser, installBrowser } from './browser.mjs';
 import { docsOf, designLink, designAddress } from './gate.mjs';
 import { jevKey } from './jev.mjs';
@@ -90,11 +91,12 @@ function openPage(url) {
   spawn(process.platform === 'darwin' ? 'open' : 'xdg-open', [url], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
 }
 
-const COMMANDS = ['start', 'resume', 'pair', 'status', 'pause', 'stop', 'url', 'allow', 'hold', 'hold-timeout', 'jev', 'browser', 'trails', 'design', 'checks', 'wake', 'diag', 'usage', 'hooks'];
+const COMMANDS = ['start', 'resume', 'pair', 'status', 'pause', 'stop', 'url', 'allow', 'release', 'hold', 'hold-timeout', 'jev', 'browser', 'trails', 'design', 'checks', 'wake', 'diag', 'usage', 'hooks'];
 const HELP = `Run this in the folder where you start claude.
   backstage          turn Backstage on here and open its screen, paired the first time
   backstage pair     pair another browser
   backstage status   check the setup
+  backstage release  run a script after Ship adds your work (release off to stop)
   backstage pause    stop capturing here for now (stop turns it off)`;
 
 // The skill passes --project and --session from Claude Code's string substitutions.
@@ -152,6 +154,19 @@ async function main() {
     if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(h)) { console.log(`Allowed outside hosts for ${ws}: ${(w.allow || []).join(', ') || 'none'}. Use /backstage allow fonts.gstatic.com to add one.`); return; }
     w.allow = [...new Set([...(w.allow || []), h])]; saveConfig(c); diag('command', { cmd, ws, host: h });
     console.log(`The screenshot browser may now load from ${h} for ${ws}.`);
+    return;
+  }
+  if (cmd === 'release') {
+    const step = args.slice(1).join(' ').trim();
+    if (!step) {
+      const last = releaseState(ws);
+      console.log(w.release ? `After Ship adds your work, ${ws} runs: ${w.release}` : 'No release step. Use /backstage release <script> to run one after Ship adds your work.');
+      if (last) console.log(`The last run ${last.state === 'running' ? 'is still going' : last.state === 'done' ? 'finished' : 'failed'}. Its log: ${last.log}`);
+      return;
+    }
+    if (step === 'off') delete w.release; else w.release = step;
+    saveConfig(c); diag('command', { cmd, ws, on: !!w.release });
+    console.log(w.release ? `From now on, adding to the project in Ship also runs: ${w.release}` : `Ship no longer runs a release step for ${ws}.`);
     return;
   }
   if (cmd === 'hold') {

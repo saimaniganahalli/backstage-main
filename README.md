@@ -12,7 +12,7 @@ The smallest version of Backstage that answers the M0 questions in PRD section 1
 | `plugin/scripts/hook.sh` | Exits at once unless the workspace is on the opt-in list; otherwise hands over to Node |
 | `plugin/scripts/node.sh` | Finds Node 20+ (PATH, Homebrew, nvm, Volta, fnm) when Claude Code was opened from the Dock |
 | `plugin/node_modules/playwright-core` | Bundled (1.65.2), so `/plugin install` is all it takes. Browser: Google Chrome, else Playwright's headless shell |
-| `plugin/skills/backstage/SKILL.md` | `/backstage` (turns capture on and runs the setup check), `/backstage pause`, `resume`, `stop`, `status`, `diag`, `hold on`, `hold off`, `hold-timeout N`, `url <dev server>`, `allow <host>` |
+| `plugin/skills/backstage/SKILL.md` | `/backstage` (turns capture on and runs the setup check), `/backstage pause`, `resume`, `stop`, `status`, `diag`, `hold on`, `hold off`, `hold-timeout N`, `url <dev server>`, `allow <host>`, `release <script>` (Ship runs it after adding your work) |
 | `plugin/lib/daemon.mjs` | Listens on 127.0.0.1 only; every POST needs the `x-backstage` header and every request a loopback Host header. Queues captures, finds the dev server (config, then a server running from the workspace folder, then `CONDUCTOR_PORT` to `+9`), blocks requests that leave the machine, waits for the DOM to settle, takes a WebP screenshot with system Chrome, detects Next.js and Vite error overlays, tails the transcript and joins narration by `tool_use_id`, writes decisions JSON, serves the viewer |
 | `plugin/lib/target.mjs` | Finds the listening process whose working folder is inside the workspace |
 | `plugin/lib/start.mjs` | Starts the app when it is not running, on a press of **Start my app** from a paired screen: the project's own `dev`, `start` or `serve` script, with the package manager its lock file names, in the project's folder. Nothing is taken from the screen, a preview starts nothing, and the app outlives a restart of Backstage |
@@ -29,6 +29,7 @@ The smallest version of Backstage that answers the M0 questions in PRD section 1
 | `plugin/lib/fab.mjs` | A small Backstage button for your own pages, put there by a bookmark served at `/fab`; it opens that page in Backstage |
 | `plugin/lib/skills.mjs` | The skills a note can name with "/" |
 | `test/keys.mjs`, `test/fab.mjs`, `test/jev.mjs`, `test/jev-design.mjs`, `test/qa.mjs`, `test/qa-point.mjs` | Keys, hints, panels and the bar between the columns; the page button; Jev; and QA mode (`npm run qa`) |
+| `plugin/lib/releasestep.mjs` | Your release step: set with `/backstage release <script>`, kept in Backstage's config, shown on Ship's confirm screen and run after the merge. Backstage's own is `node scripts/release.mjs` |
 | `plugin/lib/usage.mjs` | How much each feature is used: a closed list of names and a count a day, on this computer only; shown at `/usage` and by `/backstage usage` |
 | `plugin/lib/steer.mjs` | Design notes from a paired browser, delivered to the agent while it works (M0.5) |
 | `plugin/lib/layers.mjs` | The elements in each screenshot, so you can point at one and send a note about it |

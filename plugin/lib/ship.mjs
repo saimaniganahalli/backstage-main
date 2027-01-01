@@ -7,6 +7,7 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { judge, parse, compare, bump, suggest, productFiles } from './semver.mjs';
 import { outbound } from './common.mjs';
+import { releaseCommand, releaseState, startRelease } from './releasestep.mjs';
 
 const SECRET_NAME = /(^|\/)(\.env(\.(?!example|sample|template)[\w.-]+)?|\.npmrc|id_(rsa|ed25519)|[^/]*\.(pem|key|p12|pfx)|[^/]*(credentials|service[-_]account|secrets?)[^/]*\.(json|ya?ml|txt|env))$/i;
 const SECRET_TEXT = /sk-ant-[A-Za-z0-9_-]{20}|ghp_[A-Za-z0-9]{30}|github_pat_[A-Za-z0-9_]{40}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|xox[bp]-[0-9A-Za-z-]{20}/;
@@ -403,6 +404,7 @@ export function createShip({ diag, asked, prefs = { get: () => null, set() {} } 
       branches: hub.branches.map(b => b.name).filter(n => n !== main),
       version: { current: was.version, from: was.from, suggested: level, reasons: verdict.reasons, next: { patch: bump(was.version, 'patch'), minor: bump(was.version, 'minor'), major: bump(was.version, 'major') } },
       title: verdict.title, decided, asked: requests, workflows: workflows(root, main),
+      step: releaseCommand(ws), stepRun: releaseState(ws),
     };
   }
 
@@ -535,6 +537,7 @@ export function createShip({ diag, asked, prefs = { get: () => null, set() {} } 
       const pr = await openPr(root, T);
       if (!pr || pr.number !== Number(number)) throw new Plain('That pull request is not the one for this branch any more. Reopen Ship.');
       if (pr.blocked) throw new Plain(pr.blocked);
+      if (releaseState(ws)?.state === 'running') throw new Plain('The last release step is still running. Add this when it finishes.');
       const allowed = JSON.parse(await run(root, 'gh', ['repo', 'view', ...(T.repo ? [T.repo] : []), '--json', 'mergeCommitAllowed,squashMergeAllowed,rebaseMergeAllowed']));
       const how = allowed.mergeCommitAllowed ? '--merge' : allowed.squashMergeAllowed ? '--squash' : '--rebase';
       const notes = JSON.parse(await run(root, 'gh', ['pr', 'view', String(pr.number), ...T.R, '--json', 'body'])).body.replace(MARK, '').trim();
@@ -547,7 +550,9 @@ export function createShip({ diag, asked, prefs = { get: () => null, set() {} } 
       }
       await maybe(git(root, 'fetch', '--quiet', '--tags', T.remote, pr.base));
       forget(root);
-      diag('ship_merge', { version: pr.version, released: !!release });
+      // The press that added it also releases it, where you have set a release step.
+      const step = startRelease(ws, root, { BACKSTAGE_PR: String(pr.number), BACKSTAGE_SHIP_VERSION: pr.version || '', BACKSTAGE_MAIN: pr.base });
+      diag('ship_merge', { version: pr.version, released: !!release, step: !!step });
       return { ok: true, version: pr.version, release, url: pr.url, warning };
     });
   }
