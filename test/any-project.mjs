@@ -20,7 +20,7 @@ fs.mkdirSync(home); if (shots) fs.mkdirSync(shots, { recursive: true });
 // Deciding a held edit needs a paired screen (§5.3): this stands in for one.
 const KEY = 'a1'.repeat(32);
 fs.writeFileSync(path.join(home, 'pair.json'), JSON.stringify({ keys: [crypto.createHash('sha256').update(KEY).digest('hex')] }));
-const PORT = 47990;
+const PORT = 48890; // its own block of ten: it stops whatever listens there
 const base = { ...process.env, BACKSTAGE_HOME: home, BACKSTAGE_PORT: String(PORT), NEXT_TELEMETRY_DISABLED: '1' };
 delete base.CONDUCTOR_PORT; delete base.BACKSTAGE_CHROME; delete base.CLAUDE_PROJECT_DIR;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -45,8 +45,8 @@ const decide = async (id, decision) => {
   const r = await fetch(`http://127.0.0.1:${daemon().port}/hold/${id}`, { method: 'POST', headers: { 'x-backstage': '1', 'x-backstage-key': KEY, 'content-type': 'application/json' }, body: JSON.stringify({ decision }) });
   if (!r.ok) throw new Error(`${decision} of ${id} was refused: ${r.status}`);
 };
-const listeners = () => String(execFileSync('sh', ['-c', `lsof -nP -iTCP -sTCP:LISTEN | grep -E '127.0.0.1:4799[0-9] ' | awk '{print $9}' || true`])).trim().split('\n').filter(Boolean);
-const stopDaemons = async () => { execFileSync('sh', ['-c', `for p in $(lsof -nP -iTCP -sTCP:LISTEN | grep -E '127.0.0.1:4799[0-9] ' | awk '{print $2}'); do kill $p; done; true`]); await sleep(800); };
+const listeners = () => String(execFileSync('sh', ['-c', `lsof -nP -iTCP -sTCP:LISTEN | grep -E '127.0.0.1:4889[0-9] ' | awk '{print $9}' || true`])).trim().split('\n').filter(Boolean);
+const stopDaemons = async () => { execFileSync('sh', ['-c', `for p in $(lsof -nP -iTCP -sTCP:LISTEN | grep -E '127.0.0.1:4889[0-9] ' | awk '{print $2}'); do kill $p; done; true`]); await sleep(800); };
 const freePort = () => new Promise(r => { const s = http.createServer(); s.listen(0, () => { const { port } = s.address(); s.close(() => r(port)); }); });
 
 // A server on the machine's loopback, reached through a public name for 127.0.0.1, so it counts as "outside".

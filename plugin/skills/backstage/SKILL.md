@@ -2,7 +2,7 @@
 name: backstage
 description: Start, stop, pause or resume Backstage capture for this workspace, check that it is set up correctly, turn the edit hold on or off, and show the viewer link. Only run when the user types /backstage.
 disable-model-invocation: true
-argument-hint: "[pair|browser|trails on|trails off|status|pause|resume|stop|diag|usage|hold on|hold off|hold-timeout MINUTES|jev on|jev off|checks on|checks off|design LINK|design off|url http://localhost:PORT/|allow HOST]"
+argument-hint: "[pair|browser|trails on|trails off|status|pause|resume|stop|diag|usage|hold on|hold off|hold-timeout MINUTES|jev on|jev off|checks on|checks off|design LINK|design off|url http://localhost:PORT/|allow HOST|release SCRIPT|release off]"
 allowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/backstage" *)
 ---
 

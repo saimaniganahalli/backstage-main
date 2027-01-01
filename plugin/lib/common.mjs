@@ -96,7 +96,7 @@ export function outbound(destination, kind, outcome) {
 export function daemonInfo() { return readJSON(p('daemon.json'), null); }
 export function alive(pid) { try { process.kill(pid, 0); return true; } catch { return false; } }
 export function viewerUrl(port, sessionId) { return `http://${HOST}:${port}/` + (sessionId ? `s/${encodeURIComponent(sessionId)}` : ''); }
-export function wsConfig(ws) { const w = loadConfig().workspaces[ws] || {}; return { state: w.state || 'off', url: w.url || null, hold: w.hold === true, jev: w.jev === true, wake: w.wake !== false, checks: w.checks !== false, design: w.design || null, designAuto: w.designAuto === true, trails: w.trails === true, allow: w.allow || [], holdTimeoutMin: Math.min(HOLD_MAX_MIN, Number(w.holdTimeoutMin || HOLD_DEFAULT_MIN)) }; }
+export function wsConfig(ws) { const w = loadConfig().workspaces[ws] || {}; return { state: w.state || 'off', url: w.url || null, hold: w.hold === true, jev: w.jev === true, wake: w.wake !== false, checks: w.checks !== false, design: w.design || null, designAuto: w.designAuto === true, trails: w.trails === true, allow: w.allow || [], release: w.release || null, holdTimeoutMin: Math.min(HOLD_MAX_MIN, Number(w.holdTimeoutMin || HOLD_DEFAULT_MIN)) }; }
 export function normWs(w) { return path.resolve(String(w || '.')).replace(/\/+$/, '') || '/'; }
 
 // A workspace is a folder on a branch: the same folder on another branch is another piece of work, with its

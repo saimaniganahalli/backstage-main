@@ -23,8 +23,8 @@ Backstage is a Claude Code plugin that shows what the agent is doing on screen, 
 
 | | |
 |---|---|
-| Working on | One press in Ship that also releases (REQ-26). |
-| Last release | 0.0.73-m0.69 (2026-12-26). |
+| Working on | Nothing in hand. Ship's one press that also releases (REQ-26) is out, and set for this project. |
+| Last release | 0.0.74-m0.70 (2027-01-01). |
 | Built, not released | "Try it" (2026-12-22). Its code is **not in this repository**: it is uncommitted in `~/conductor/workspaces/backstage-m0/conakry` (O-30). |
 | Where else to look | `roadmap.md` (order of work), `backlog.md` (gaps), `RELEASE.md` (releasing), `screen/DESIGN.md` (screen patterns). |
 
@@ -60,9 +60,36 @@ Undecided, and waiting on the user. Move an item into the log below once it's se
 
 ---
 
+## 2027-01-01
+
+**Working on:** releasing the one-press Ship button and the faster tests.
+
+### Released as 0.0.74-m0.70: Ship runs your release step, and the suites run side by side
+**Decided.** Sai, 2027-01-01: "release + merge with main". Supersedes "Built, not released" in the two entries below about the release step (REQ-26) and the suites.
+- **In it:** `/backstage release <script>` and the "and release" button in Ship; `scripts/release.mjs`; the side-by-side test run.
+- **How it was released:** merged into `main`, then `scripts/release.mjs` raised the version and installed it. This was that script's first real run.
+- **Then:** the step is set for this project, so Ship's next add also releases.
+
+---
+
 ## 2026-12-26
 
 **Working on:** making setup from a terminal one command, then the screen on an iPad.
+
+### The suites run side by side, and passed code is not tested twice
+**Agent call.** 2026-12-26. Sai asked: "Can we optimise our release strat? It's taking so damn long to run all tests, then push." Built, not released.
+- **Side by side.** `scripts/verify/suites.mjs` runs the 41 suites six at a time on this Mac, never two on one port. A full run went from 1389s to 259s. `JOBS=1` runs them one at a time.
+- **Once per code.** A pass is remembered for a day in the repository's git folder. The same code, whatever its version number says, is not run again, so a release after a passing run does not wait for the suites. `--again` forces them.
+- **Fixes this needed.** `test/any-project.mjs` moved to port 48890, clear of the suites it used to stop. `scripts/release.mjs` no longer copies `plugin/node_modules` onto the committed one.
+- **Supersedes** the "about 20 minutes" in the entry below.
+
+### Ship runs your release step in the same press (REQ-26)
+**Decided** (one press does both, by dialog). Sai, 2026-12-26. Built, not released (§6.1).
+- **How it works.** `/backstage release <script>` keeps a command in Backstage's config. Ship's confirm shows it and the button says "and release"; after the merge it runs in the project, apart from the daemon, and Ship says whether it finished. Nothing in a project's files can set it (§4.1: any project, any script).
+- **Agent call: a failed or running step.** A second add waits while one runs; a failure shows in Ship for a day, and `backstage release` names its log. The run is listed with what left this computer (§5.9); logs go after 30 days or on erase (§5.8).
+- **Agent call: Backstage's own step** is `scripts/release.mjs`: the next version from `main`, the full suite, a release pull request, then the installed copy, keeping unsaved notes there and stopping rather than overwrite unsaved code. It takes about 20 minutes before Update appears.
+- **Agent call: `test/spread.mjs` moved to port 47981;** another workspace's server has held 47984 since 2026-12-22.
+- **Not done:** the step is not set in this project yet, so nothing changes until it is.
 
 ### Released as 0.0.73-m0.69: "Connected", popover levels and the queue; Ship and release to be one press (REQ-26)
 **Decided.** Sai, 2026-12-26: "Release the new backstage - let's bind ship with release.", then in a dialog "Yes, release it" and, for how to bind them, "One press does both". Supersedes the "Not released" notes on the three entries below.

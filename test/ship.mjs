@@ -209,7 +209,10 @@ try {
   await v.keyboard.press('Escape'); git(ws, 'checkout', '-q', '--', 'app/page.tsx'); onGitHub(s => { s.runs = []; });
   // A squashed merge leaves the branch's commits looking unmerged.
   put('app/page.tsx', 'export default () => <main><h1>Shop</h1><input name="email"/><input name="phone"/><input name="city"/><input name="postcode"/></main>;\n');
-  await post({ title: 'Ask for a postcode', version: '1.5.0', exclude: ['.env.local'] });
+  // The screen may still be at its own job in Ship; only one runs at a time, so ask until this one is taken.
+  let asked = {};
+  for (let i = 0; i < 20 && !asked.ok; i++) { asked = await post({ title: 'Ask for a postcode', version: '1.5.0', exclude: ['.env.local'] }); if (!asked.ok) await sleep(1000); }
+  check(asked.ok, 'the change that will be squashed is sent', JSON.stringify(asked));
   const squash = path.join(root, 'squash'), head = git(ws, 'rev-parse', 'HEAD');
   execFileSync('git', ['clone', '-q', origin, squash]);
   git(squash, 'merge', '-q', '--squash', head); git(squash, 'commit', '-qm', 'Ask for a postcode (squashed)'); git(squash, 'push', '-q', 'origin', 'HEAD:main');
@@ -335,11 +338,29 @@ try {
   await aim({ remote: 'origin', stop: 'pr' });
   put('app/tidy.tsx', 'export default () => <p>Tidy</p>;\n');
   const small = await post({ title: 'Tidy a page', body: '', exclude: ['.env.local'] });
+  // A release step, set in Backstage's own config: the one press that adds the work runs it too.
+  const config = path.join(home, 'config.json'), setStep = step => { const c = JSON.parse(fs.readFileSync(config, 'utf8')); c.workspaces[ws].release = step; fs.writeFileSync(config, JSON.stringify(c)); };
+  const released = path.join(root, 'released');
+  setStep('printf "%s %s" "$BACKSTAGE_PR" "$BACKSTAGE_MAIN" > "$FAKE_GH/released"');
   await v.keyboard.press('Escape'); await sleep(500); await v.click('#shipBtn');
   await v.waitForSelector('#mergeBtn:not([disabled])', { timeout: 30000 }); await v.click('#mergeBtn');
   check(small.ok && (await v.textContent('#mergeNotes')) === 'No release notes', 'a merge with no notes says so before you confirm', JSON.stringify(small));
+  await v.waitForSelector('#releaseStep', { timeout: 15000 });
+  if (shots) { await sleep(600); await v.locator('#ship').screenshot({ path: path.join(shots, 'ship-release.png') }); }
+  check((await v.textContent('#releaseStep')).includes('$FAKE_GH/released') && (await v.textContent('#confirmMerge')).endsWith('and release') && !fs.existsSync(released), 'with a release step, the confirm shows what will run and the button says release', await v.textContent('#confirmMerge'));
   await v.click('#confirmMerge'); await v.waitForSelector('#shipDone', { timeout: 30000 });
   check((await v.textContent('#shipBtn')) === 'Merged', 'and one that releases nothing reads "Merged"', await v.textContent('#shipBtn'));
+  const ran = await v.waitForFunction(() => document.querySelector('#stepRun')?.textContent === 'Release step finished.', null, { timeout: 20000 }).then(() => true, () => false);
+  check(ran && fs.readFileSync(released, 'utf8') === `${state().prs.at(-1).number} main`, 'the one press ran the step once the work was in, and says so');
+  setStep('echo no good; exit 3');
+  process.env.BACKSTAGE_HOME = home;
+  const { startRelease, releaseState } = await import(path.join(plugin, 'lib/releasestep.mjs'));
+  startRelease(ws, ws, {}); await sleep(1500);
+  check(releaseState(ws).state === 'failed' && fs.readFileSync(releaseState(ws).log, 'utf8').includes('no good'), 'a step that fails is known to have failed, with its log kept');
+  delete process.env.BACKSTAGE_HOME;
+  await v.keyboard.press('Escape'); await sleep(500); await v.click('#shipBtn');
+  check(await v.waitForSelector('#stepRun', { timeout: 20000 }).then(async el => (await el.textContent()).includes('release step failed'), () => false), 'and Ship says so the next time it is opened');
+  setStep(undefined);
   // What git itself said is kept apart from the sentence for you.
   git(ws, 'switch', '-q', '-c', 'nowhere-to-go'); put('app/lost.tsx', 'export default () => <p>Lost</p>;\n');
   await aim({ remote: 'origin', stop: 'pr' });

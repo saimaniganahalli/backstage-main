@@ -90,6 +90,11 @@ export function sweep(now = Date.now(), { rewrite } = {}) {
     }
     if (changed) writeJSON(p('trails.json'), trails);
   }
+  // What a release step printed.
+  if (folder(p('release'))) for (const name of list(p('release'))) {
+    const f = p('release', name), s = stat(f);
+    if (s?.isFile() && s.mtimeMs < cutoff && drop(f)) removed++;
+  }
   // The record of what Backstage did, and the list of what left this computer.
   removed += trim(p('diag', 'm0.jsonl'), cutoff) + trim(p('outbound.jsonl'), cutoff);
   for (const f of [p('diag', 'm0.1.jsonl'), p('diag', 'm0.2.jsonl'), p('diag', 'daemon.log'), p('diag', 'daemon.1.log')]) {

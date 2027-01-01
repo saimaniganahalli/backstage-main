@@ -967,7 +967,7 @@ function erase(scope, sid) {
     }
   } else {
     for (const at of scope === 'all' ? Object.keys(trails_) : here ? [here] : []) { trails.rewrite(at, null); delete trails_[at]; }
-    if (scope === 'all') fs.rmSync(p('projects'), { recursive: true, force: true });
+    if (scope === 'all') for (const kept of ['projects', 'release']) fs.rmSync(p(kept), { recursive: true, force: true });
   }
   writeJSON(p('trails.json'), trails_);
   // An old picture folder is in the project itself. A rehearsal shows your real projects, so it leaves them be.

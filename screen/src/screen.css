@@ -435,6 +435,7 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 /* Ship */
 .panel.ship { width: 400px; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-s); }
 .ship p { margin: 0; }
+.ship #releaseStep code { overflow-wrap: anywhere; color: var(--neutral-10); }
 .ship .block { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); }
 .ship .block > button { align-self: stretch; }
 /* The release notes you are about to publish, as written, scrolling if long. */

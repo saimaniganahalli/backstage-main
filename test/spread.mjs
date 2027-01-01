@@ -12,7 +12,7 @@ import { reachOf, screenFor } from '../plugin/lib/route.mjs';
 
 const plugin = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'plugin');
 const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'bs-spread-')));
-const home = path.join(root, 'home'), ws = path.join(root, 'ws'), pairFile = path.join(root, 'pair'), PORT = 47984, APP = PORT + 1000;
+const home = path.join(root, 'home'), ws = path.join(root, 'ws'), pairFile = path.join(root, 'pair'), PORT = 47981, APP = PORT + 1000;
 const shots = process.argv.includes('--shots') ? path.resolve(process.argv[process.argv.indexOf('--shots') + 1]) : null;
 const put = (f, text) => { fs.mkdirSync(path.dirname(path.join(ws, f)), { recursive: true }); fs.writeFileSync(path.join(ws, f), text); };
 fs.mkdirSync(home); fs.mkdirSync(ws);
