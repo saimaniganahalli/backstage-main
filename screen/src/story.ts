@@ -149,6 +149,14 @@ export function compareOf(q: Request | undefined, rows: Row[], steps: Step[]): {
   return first && last ? { before: first.before!, after: last.frame! } : null;
 }
 
+/** Everywhere a request changed the picture, as one box on the 1440 by 900 canvas; the whole canvas when no box was kept. */
+export function changedBox(steps: Step[]) {
+  const boxes = steps.flatMap(s => (s.visible && s.box ? [s.box] : []));
+  if (!boxes.length) return { x: 0, y: 0, w: 1440, h: 900 };
+  const x = Math.min(...boxes.map(b => b.x)), y = Math.min(...boxes.map(b => b.y));
+  return { x, y, w: Math.max(...boxes.map(b => b.x + b.w)) - x, h: Math.max(...boxes.map(b => b.y + b.h)) - y };
+}
+
 /** The pictures for the moment you are on: that change's before and after, or, at the end, the whole request's. */
 /** Where a change is lit, on the 1440 by 900 canvas, biggest first. Each spot gets a little room round it and is never
  *  smaller than a fingertip (a one-pixel change must still be seen), and windows that touch are made one, so the

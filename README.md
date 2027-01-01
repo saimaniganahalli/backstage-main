@@ -28,6 +28,8 @@ The smallest version of Backstage that answers the M0 questions in PRD section 1
 | `plugin/lib/jev.mjs` | Optional second opinion from TypeSafe's Jev model (off by default, per project, `/backstage jev on`): whether a request may be hard to undo, and which link is the design system. Only the words of the request go; the key is read from `JEV_API_KEY`, `TYPESAFE_API_KEY` or `jev.key`, never from a project |
 | `plugin/lib/fab.mjs` | A small Backstage button for your own pages, put there by a bookmark served at `/fab`; it opens that page in Backstage |
 | `plugin/lib/skills.mjs` | The skills a note can name with "/" |
+| `plugin/lib/saved.mjs` | Notes you press Save on, to use again with "/": at most 50, in Backstage's private folder, until forgotten or everything is erased |
+| `plugin/lib/act.mjs` | **Show me**: tries a change on a copy of your page. Only reading requests leave it, no form is sent, no link followed |
 | `test/keys.mjs`, `test/fab.mjs`, `test/jev.mjs`, `test/jev-design.mjs`, `test/qa.mjs`, `test/qa-point.mjs` | Keys, hints, panels and the bar between the columns; the page button; Jev; and QA mode (`npm run qa`) |
 | `plugin/lib/releasestep.mjs` | Your release step: set with `/backstage release <script>`, kept in Backstage's config, shown on Ship's confirm screen and run after the merge. Backstage's own is `node scripts/release.mjs` |
 | `plugin/lib/usage.mjs` | How much each feature is used: a closed list of names and a count a day, on this computer only; shown at `/usage` and by `/backstage usage` |

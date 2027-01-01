@@ -6,23 +6,27 @@ import { pairKey, post } from './useFeed';
 import type { Frame, Request, Row } from './story';
 
 // A window on a 1440 by 900 picture: the spot with some of what is round it, so you can tell where you are.
-function Crop({ frame, box, label }: { frame: Frame; box: NonNullable<Row['proof']>['box']; label: string }) {
+export function Crop({ frame, src, box, label, alt = `The spot you pointed at, ${label.toLowerCase()}` }: { /** A kept picture, or one held by the screen (`src`). */ frame?: Frame; src?: string; box: NonNullable<Row['proof']>['box']; label: string; alt?: string }) {
   const w = Math.min(1440, Math.max(box.w + 80, 320)), h = Math.min(900, Math.max(box.h + 80, w * 0.6));
   const x = Math.min(1440 - w, Math.max(0, box.x + box.w / 2 - w / 2)), y = Math.min(900 - h, Math.max(0, box.y + box.h / 2 - h / 2));
   return (
     <figure>
       <span className="proof-crop" style={{ aspectRatio: `${w} / ${h}` }}>
-        <img src={frameUrl(frame)} alt={`The spot you pointed at, ${label.toLowerCase()}`} style={{ width: `${(1440 / w) * 100}%`, left: `${(-x / w) * 100}%`, top: `${(-y / h) * 100}%` }} />
+        <img src={src ?? frameUrl(frame!)} alt={alt} style={{ width: `${(1440 / w) * 100}%`, left: `${(-x / w) * 100}%`, top: `${(-y / h) * 100}%` }} />
       </span>
       <figcaption>{label}</figcaption>
     </figure>
   );
 }
 
-export function Proofs({ rows, q, sid }: { rows: Row[]; q: Request; sid: string }) {
-  // Every note this request answered: the one that began it, and any handed over while it ran.
+// Every note this request answered: the one that began it, and any handed over while it ran.
+export const proved = (rows: Row[], q: Request) => {
   const inside = new Set([q.id, ...q.rows.map(r => r.id)]);
-  const mine = rows.filter(r => r.type === 'note' && r.proof && (r.proof.after || r.proof.missed) && inside.has(r.id));
+  return rows.filter(r => r.type === 'note' && r.proof && (r.proof.after || r.proof.missed) && inside.has(r.id));
+};
+
+export function Proofs({ rows, q, sid }: { rows: Row[]; q: Request; sid: string }) {
+  const mine = proved(rows, q);
   if (!mine.length) return null;
   const answer = (path: '/note/fine' | '/note/again', id: number) => void post(path, { sid, id }, { 'x-backstage-key': pairKey() });
   return (

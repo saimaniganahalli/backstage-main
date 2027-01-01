@@ -17,6 +17,8 @@ export const rowStyle: CSSProperties = {
 // A step's title is the theme's ghost button laid out as plain text: pressing it goes to where the plan was written.
 const stepTitle: CSSProperties = { height: 'auto', minHeight: 0, padding: 0, justifyContent: 'flex-start', textAlign: 'left', whiteSpace: 'normal', font: 'inherit', color: 'inherit', background: 'transparent' };
 
+import { Brief } from './Brief';
+
 type Item = { i: number; mark: ReactNode; text: string; state?: string; file?: string };
 
 function List({ items, onStep }: { items: Item[]; onStep: (i: number) => void }) {
@@ -41,7 +43,7 @@ function List({ items, onStep }: { items: Item[]; onStep: (i: number) => void })
 
 const icon = { size: 14, 'aria-hidden': true } as const;
 
-export function Record({ screen, head, note, foot, next, D, q, steps, at, follow, working, onStep, onScreen }: { /** A window too small for both: the canvas is one more tab, and this says whether it is the one showing. */ screen?: { on: boolean; set: (on: boolean) => void }; head?: ReactNode; /** A line under the header that stays in view. */ note?: ReactNode; foot?: ReactNode; /** Under Done in the log: what there is to do next. */ next?: ReactNode; D: Feed | null; q?: Request; steps: Step[]; at: number; follow: boolean; working: boolean; onStep: (i: number) => void; onScreen: (route: string) => void }) {
+export function Record({ onBoth, onPage, screen, head, note, foot, next, D, q, steps, at, follow, working, onStep, onScreen }: { /** The whole before and after, on the canvas. */ onBoth: () => void; /** Another page the change reached, on the canvas. */ onPage: (route: string) => void; /** A window too small for both: the canvas is one more tab, and this says whether it is the one showing. */ screen?: { on: boolean; set: (on: boolean) => void }; head?: ReactNode; /** A line under the header that stays in view. */ note?: ReactNode; foot?: ReactNode; /** Under Done in the log: what there is to do next. */ next?: ReactNode; D: Feed | null; q?: Request; steps: Step[]; at: number; follow: boolean; working: boolean; onStep: (i: number) => void; onScreen: (route: string) => void }) {
   const [tab, setTab] = useState(() => localStorage.getItem('backstage-tab') || 'activity');
   const choose = (value: string) => {
     screen?.set(value === 'screen');
@@ -89,6 +91,7 @@ export function Record({ screen, head, note, foot, next, D, q, steps, at, follow
       <ScrollArea.Root className="record-scroll">
         <ScrollArea.Viewport>
           <ScrollArea.Content>
+            {D && q && <Brief D={D} q={q} steps={steps} onBoth={onBoth} onStep={onStep} onPage={onPage}>
             <section>
               <h2>Plan {progress.length > 0 && <small id="planN">{finished} of {progress.length} done</small>}</h2>
               {progress.length > 0 && (
@@ -119,6 +122,7 @@ export function Record({ screen, head, note, foot, next, D, q, steps, at, follow
                 {!count && !rules.size && <p>None yet.</p>}
               </div>
             </section>
+            </Brief>}
           </ScrollArea.Content>
         </ScrollArea.Viewport>
         <ScrollArea.Scrollbar><ScrollArea.Thumb /></ScrollArea.Scrollbar>

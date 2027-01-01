@@ -70,7 +70,7 @@ export async function film(browser, urls, view = DESKTOP) {
 
 // What happened just before a moment, from what the page reported. The name of what was clicked comes from
 // the page, so it is cut down to plain characters: it is a label, never a sentence the agent could take as an order.
-const DID = { start: 'how it looked when the recording started', click: 'after they clicked', type: 'after they typed in', change: 'after they changed', key: 'after they pressed', scroll: 'after they scrolled', page: 'after the page changed by itself' };
+const DID = { start: 'how it looked when the recording started', click: 'after they clicked', type: 'after they typed in', change: 'after they changed', key: 'after they pressed', scroll: 'after they scrolled', page: 'after the page changed by itself', tried_type: 'after Backstage typed in', tried_click: 'after Backstage pressed', tried_hover: 'with the pointer on' };
 export function moment(m) {
   const kind = Object.hasOwn(DID, m?.why?.kind ?? m?.kind) ? (m.why?.kind ?? m.kind) : 'page';
   const raw = String(m?.why?.name ?? m?.name ?? '').replace(/[^\p{L}\p{N} .,'&()/+-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40);

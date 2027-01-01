@@ -37,6 +37,8 @@ export type Walking = {
   /** The last move was made with the arrow keys: it lands at once, with nothing gliding or fading in. */
   quick?: boolean;
   onTo: (n: number) => void; onLeave: () => void;
+  /** Set when you can try this request yourself: it leaves the walk-through and records what you do. */
+  onTry?: () => void;
 };
 export type Side = 'before' | 'after';
 type Box = { x: number; y: number; w: number; h: number };
@@ -143,7 +145,7 @@ export function WalkCard({ walk, steps, box, scale, side, onSide, within }: {
         </>}
         {end && <>
           <b id="walkTitle">{finished ? `That’s everything${walk.name ? ` for ${walk.name}` : ''}` : 'That’s everything so far'}</b>
-          <p className="walk-what" id="walkWhat">{finished ? `${n === 1 ? 'One change' : `${n} changes`}${last?.took ? ` in ${lasted(last.took)}` : ''}.` : 'The agent is still working.'}</p>
+          <p className="walk-what" id="walkWhat">{finished ? `${n === 1 ? 'One change' : `${n} changes`}${last?.took ? ` in ${lasted(last.took)}` : ''}.` : 'The agent is still working.'}{walk.onTry ? ' Why don’t you try it?' : ''}</p>
         </>}
       </div>
       <div className="walk-foot">
@@ -158,6 +160,7 @@ export function WalkCard({ walk, steps, box, scale, side, onSide, within }: {
           {/* Before it begins, the way past it is said in a word, beside the way in. */}
           {start && <Button variant="ghost" id="walkSkip" style={small} onClick={walk.onLeave}>Skip</Button>}
           {!start && <Button variant="ghost" id="walkBack" style={small} onClick={() => walk.onTo(walk.at - 1)}>Back</Button>}
+          {end && walk.onTry && <Button variant="secondary" id="walkTry" style={small} onClick={walk.onTry}>Try it</Button>}
           <Button variant="primary" id="walkNext" ref={next} style={small} onClick={() => (end ? walk.onLeave() : walk.onTo(walk.at + 1))}>
             {start ? <>{n === 1 ? 'See the change' : `See the ${n} changes`}<ArrowRight size={14} aria-hidden="true" /></> : end ? 'Done' : 'Next'}
           </Button>
