@@ -64,6 +64,12 @@ Undecided, and waiting on the user. Move an item into the log below once it's se
 
 **Working on:** releasing the one-press Ship button and the faster tests.
 
+### The release script's first real run found two flaws, both fixed
+**Agent call.** 2027-01-01. It released 0.0.74-m0.70 (pull request 10) and stopped at the install, which was finished by hand with its own steps.
+- **It assumed `origin`.** `~/backstage-m0` takes its updates from a remote named `main-repo`. It now asks the copy which remote its `main` follows.
+- **Joining unsaved notes could bring an old line back** where the release had changed the line beside them. Lines the release removed are now left out.
+- **Not run since the fix:** a whole release from start to finish. The install step alone was tried on copies set up the same way.
+
 ### Released as 0.0.74-m0.70: Ship runs your release step, and the suites run side by side
 **Decided.** Sai, 2027-01-01: "release + merge with main". Supersedes "Built, not released" in the two entries below about the release step (REQ-26) and the suites.
 - **In it:** `/backstage release <script>` and the "and release" button in Ship; `scripts/release.mjs`; the side-by-side test run.
