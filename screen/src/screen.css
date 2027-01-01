@@ -52,9 +52,7 @@ body { overflow: hidden; }
 .proj .chip { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 24px; margin-left: var(--space-xxs); padding: 0 var(--space-s); border: 0; border-radius: var(--radius-full); background: transparent; color: var(--neutral-10); font: inherit; font-size: var(--size-s); line-height: var(--line-s); box-shadow: inset 0 0 0 1px var(--neutral-4); cursor: pointer; transition: background-color .15s ease-out, scale .15s ease-out; }
 .proj .chip::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: var(--radius-full); background: var(--success); }
 .proj .chip.off::before { background: var(--error); }
-@media (hover: hover) and (pointer: fine) { .proj .chip:hover { background: var(--neutral-2); } }
-.proj .chip:active { scale: .97; }
-.proj .chip:focus-visible { outline: 2px solid var(--color-1); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .proj .chip:hover { background: var(--neutral-3); } }
 .proj .chip.off { font-weight: var(--weight-body-heavy); }
 /* Nothing linked yet is not a fault: no dot, and quieter, so it reads as an offer beside "in sync". */
 .proj .chip.none { color: light-dark(var(--neutral-8), var(--neutral-7)); }
@@ -159,8 +157,7 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .frame-bar .page-tools > * { width: 28px !important; height: 28px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; justify-content: center; }
 /* Expand is the third of the set: the same quiet tone, no underline, and a small lift on hover like the others. */
 .frame-bar .page-tools > * { color: light-dark(var(--neutral-8), var(--neutral-7)); transition: background-color 150ms ease-out, color 150ms ease-out, scale 120ms ease-out; }
-@media (hover: hover) and (pointer: fine) { .frame-bar .page-tools > *:hover:not(:disabled) { color: var(--neutral-10); background: var(--neutral-2); } }
-.frame-bar .page-tools > *:active:not(:disabled) { scale: .97; }
+@media (hover: hover) and (pointer: fine) { .frame-bar .page-tools > *:hover:not(:disabled) { color: var(--neutral-10); background: var(--neutral-3); } }
 /* Under this width the canvas shows your app at less than four tenths of its size: too small to measure on. */
 @container frame (max-width: 560px) { .frame-bar .tools, .frame-bar .device, .frame-bar .measure { display: none; } }
 /* As the canvas narrows the bar gives way in this order, so what the canvas shows can always be switched:
@@ -242,7 +239,6 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .walk-bar .seg.seen .rail { background: var(--neutral-8); }
 .walk-bar .seg.here { color: var(--neutral-10); }
 .walk-bar .seg.here .rail { background: var(--color-1); }
-.walk-bar .seg:focus-visible { outline: 2px solid var(--color-1); outline-offset: 2px; }
 /* Too many changes to number each one: the pieces stand alone, and the line below says which you are on. */
 .walk-bar.many .seg:not(.end) .name { display: none; }
 /* On a narrow strip the names go and every piece is the same width. */
@@ -316,7 +312,6 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
    They are not pressable, so they never get in the way of a change's dot. */
 .track-mark { position: absolute; top: 50%; left: calc(var(--slider-track-size, 0px) / 2 + (100% - var(--slider-track-size, 0px)) * var(--at)); width: 2px; height: 8px; translate: -50% -50%; border-radius: var(--radius-full); background: var(--neutral-6); pointer-events: none; }
 .track-mark.edit { height: 14px; background: var(--neutral-7); }
-.link:focus-visible { outline: 2px solid var(--color-1); outline-offset: 2px; }
 .pulse { display: inline-block; width: 7px; height: 7px; margin-right: var(--space-xs); border-radius: var(--radius-full); background: var(--neutral-6); }
 .pulse.on { background: var(--error); }
 /* Work is going on: the mark beside "Editing now" beats, and so does the end of the track. */
@@ -390,7 +385,6 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .agents .agent { display: grid; grid-template-columns: 18px minmax(0, 1fr); column-gap: var(--space-s); row-gap: 1px; padding: var(--space-xs) var(--space-s); margin: 0 calc(-1 * var(--space-s)); border-radius: var(--radius-s); color: inherit; text-decoration: none; transition: background-color .15s ease-out; }
 @media (hover: hover) and (pointer: fine) { .agents .agent:hover { background: var(--neutral-3); } }
 .agents .agent[aria-current='true'] { background: var(--neutral-2); }
-.agents .agent:focus-visible { outline: 2px solid var(--color-1); outline-offset: 2px; }
 .agents .agent .mark { grid-row: 1 / span 3; display: grid; place-items: center; height: var(--line-m); }
 .agents .agent > :not(.mark) { grid-column: 2; min-width: 0; }
 .agents .who { display: flex; align-items: center; gap: var(--space-xs); min-width: 0; }
@@ -514,7 +508,6 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .queue .now { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: var(--space-xs); height: 28px; padding: 0 var(--space-xs); border-radius: calc(var(--radius-m) - var(--space-xxs)); background: var(--neutral-3); }
 .queue #nowReq.ui-button { flex: none; min-height: 20px; border-radius: var(--radius-xs); background: transparent; color: var(--neutral-10); font-weight: var(--weight-body-heavy); font-variant-numeric: tabular-nums; transition: background-color 150ms ease-out, scale 120ms ease-out; }
 @media (hover: hover) and (pointer: fine) { .queue #nowReq.ui-button:hover { background: var(--neutral-4); } }
-.queue #nowReq.ui-button:active { scale: .97; }
 .queue .what { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: light-dark(var(--neutral-8), var(--neutral-7)); }
 .queue #queueBtn { flex: none; border-radius: calc(var(--radius-m) - var(--space-xxs)); }
 /* How many wait, as a small number beside the word: a count, so it is a badge. */
@@ -608,7 +601,6 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .lightbox { z-index: 52 !important; }
 .lightbox .large { flex: 1 1 auto; min-height: 0; max-width: 100%; object-fit: contain; border-radius: var(--radius-s); }
 .lightbox .steps-row { display: flex; flex: none; justify-content: center; align-items: center; gap: var(--space-s); font-size: var(--size-s); line-height: var(--line-s); font-variant-numeric: tabular-nums; }
-.sent-pictures button:focus-visible { outline: 2px solid var(--color-1); outline-offset: 2px; }
 .doc-head { display: flex; flex: none; gap: var(--space-s); align-items: flex-start; justify-content: space-between; }
 .doc-head-words { display: flex; flex-direction: column; gap: var(--space-xxs); min-width: 0; }
 .doc-head-words > * { max-width: none; margin: 0; text-wrap: pretty; }
@@ -740,7 +732,6 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .trace h3 { margin: var(--space-l) 0 var(--space-xs); font-family: var(--font-display); font-weight: var(--weight-display-heavy); font-size: var(--size-m); line-height: var(--line-m); }
 .trace h3 .stage { border: 0; background: none; padding: 0; font: inherit; color: var(--neutral-10); cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { .trace h3 .stage:hover { text-decoration: underline; text-underline-offset: 3px; } }
-.trace h3 .stage:focus-visible { outline: 2px solid var(--color-1); outline-offset: 2px; }
 .trace li:first-child h3 { margin-top: 0; }
 /* Helpers' lines step in once, whichever thread they are on. Times stay lined up on the right. */
 .trace .line { display: flex; align-items: flex-start; gap: var(--space-xs); min-height: var(--row); margin-left: var(--indent, 0px); }
@@ -755,12 +746,9 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 /* Every pressable line in the chat answers a hand: the line lifts onto a soft ground on hover, sinks a little when
    pressed, and rings when reached by keyboard. Colour and scale only, so nothing around it moves. */
 .trace .jump { margin-inline: calc(-1 * var(--space-xxs)); padding-inline: var(--space-xxs); border-radius: var(--radius-s); transition: background-color 150ms ease-out, color 150ms ease-out, scale 120ms ease-out; }
-@media (hover: hover) and (pointer: fine) { .trace .jump:hover { background: var(--neutral-2); color: var(--neutral-10); } }
-.trace .jump:active { scale: .98; }
+@media (hover: hover) and (pointer: fine) { .trace .jump:hover { background: var(--neutral-3); color: var(--neutral-10); } }
 .trace h3 .stage { transition: opacity 150ms ease-out, scale 120ms ease-out; }
-.trace h3 .stage:active { opacity: .7; scale: .98; }
 button.chip { transition: background-color 150ms ease-out, scale 120ms ease-out; }
-button.chip:active { scale: .97; }
 .note .more, .activity .working-switch { transition: color 150ms ease-out; }
 @media (hover: hover) and (pointer: fine) { .note .more:hover, .activity .working-switch:hover { color: var(--neutral-10); } }
 /* Spotlight, Snap and Record are utilities for aiming a note, so they stay quiet: regular weight, muted, a lift on
@@ -770,13 +758,10 @@ button.chip:active { scale: .97; }
 @media (hover: hover) and (pointer: fine) { .composer .aim > button:not(.plus):hover:not(:disabled) .themed-button-label { color: var(--neutral-10) !important; } }
 /* Tools in the note box sink a little when pressed. */
 .composer .aim > button, .composer .sends > button { transition: background-color 150ms ease-out, scale 120ms ease-out; }
-.composer .aim > button:active:not(:disabled), .composer .sends > button:active:not(:disabled) { scale: .97; }
-@media (prefers-reduced-motion: reduce) { .trace .jump:active, .trace h3 .stage:active, button.chip:active, .queue #nowReq.ui-button:active, .composer .aim > button:active, .composer .sends > button:active { scale: 1; } }
 .trace time { flex: none; padding-top: calc((var(--row) - var(--line-s)) / 2); font-size: var(--size-xs); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* A stretch of the agent working things out, folded to one line, and the switch that unfolds them all. */
 .trace .fold, .trace .fold b { color: light-dark(var(--neutral-8), var(--neutral-7)); font-weight: var(--weight-body-regular); }
 .activity .working-switch { flex: none; min-height: 24px; margin: 0; border: 0; background: none; padding: 0; color: var(--neutral-8); font: inherit; font-size: var(--size-s); line-height: var(--line-s); text-decoration: underline; cursor: pointer; }
-.activity .working-switch:focus-visible { outline: 2px solid var(--color-1); outline-offset: 2px; }
 .trace li.here .what > .jump b { text-decoration: underline; text-underline-offset: 3px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 20px; padding: 0 var(--space-xs); border: 0; border-radius: var(--radius-s); background: var(--neutral-3); color: var(--neutral-10); font: var(--weight-body-medium) var(--size-xs) / var(--line-s) var(--font-body); overflow-wrap: anywhere; text-align: left; }
 button.chip { min-height: 24px; cursor: pointer; }
@@ -810,7 +795,6 @@ button.chip { min-height: 24px; cursor: pointer; }
 .trace .done-next { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); margin-top: var(--space-s); font-size: var(--size-s); line-height: var(--line-s); }
 .trace .done-next .next-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
 .note .more { display: block; min-height: 24px; border: 0; background: none; padding: 0; color: var(--neutral-8); font: inherit; text-decoration: underline; cursor: pointer; }
-.trace .jump:focus-visible, button.chip:focus-visible, .note .more:focus-visible { outline: 2px solid var(--color-1); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .blocks i { animation: none; } }
 
 /* Snap a section, and the picture that goes with a comment */
@@ -995,7 +979,7 @@ code, kbd, samp, pre { font-family: var(--font-data); }
 
 /* Proof for a note: your words, then the spot you pointed at before and after, and what you want to do. */
 .proofs { align-self: stretch; display: flex; flex-direction: column; gap: var(--space-m); margin: 0; padding: 0; list-style: none; }
-.trace .done-next .proofs li.proof { display: flex; flex-direction: column; gap: var(--space-xs); margin: 0; padding: var(--space-s); border-radius: var(--radius-m); background: var(--neutral-2); box-shadow: inset 0 0 0 1px var(--neutral-4); }
+.trace .done-next .proofs li.proof, .brief .proofs li.proof { display: flex; flex-direction: column; gap: var(--space-xs); margin: 0; padding: var(--space-s); border-radius: var(--radius-m); background: var(--neutral-2); box-shadow: inset 0 0 0 1px var(--neutral-4); }
 .proof p { margin: 0; text-wrap: pretty; }
 .proof-note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: light-dark(var(--neutral-8), var(--neutral-7)); }
 .proof-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-xs); }
@@ -1004,6 +988,8 @@ code, kbd, samp, pre { font-family: var(--font-data); }
 .proof-crop img { position: absolute; max-width: none; }
 .proof figcaption { color: light-dark(var(--neutral-8), var(--neutral-7)); font-size: var(--size-xs); }
 .proof-say { font-weight: var(--weight-body-heavy); }
+/* Trying it yourself: the same card as a proof, under Done. */
+.trace .done-next .tryit { align-self: stretch; display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-s); border-radius: var(--radius-m); background: var(--neutral-2); box-shadow: inset 0 0 0 1px var(--neutral-4); }
 .proof-acts { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .proof-said { color: light-dark(var(--neutral-8), var(--neutral-7)); }
 
@@ -1059,3 +1045,30 @@ button, a, input, [role="button"] { touch-action: manipulation; }
 button, [role="button"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 /* A finger needs more than the thin bar to take hold of. */
 @media (pointer: coarse) { .splitter::before { content: ''; position: absolute; inset: 0 calc(-1 * var(--space-m)); } }
+
+/* Controls the screen draws itself wear the system's focus ring and its press, so all of them answer alike. */
+:is(.proj .chip, button.chip, .trace .jump, .trace h3 .stage, .note .more, .walk-bar .seg, .link, .agents .agent, .sent-pictures button, .activity .working-switch, #track button.dot, .tick):focus-visible { outline: var(--focus-ring-outline, max(2px, var(--border-m)) solid var(--cte-focus, var(--color-1))); outline-offset: 0; }
+.tick:focus-visible { outline-offset: -4px; }
+:is(.proj .chip, button.chip, .trace .jump, .trace h3 .stage, .note .more, .walk-bar .seg, .link, .agents .agent, .sent-pictures button, .activity .working-switch):active:not(:disabled) { transform: translateY(var(--motion-press-distance, 1px)); }
+@media (prefers-reduced-motion: reduce) { :is(.proj .chip, button.chip, .trace .jump, .trace h3 .stage, .note .more, .walk-bar .seg, .link, .agents .agent, .sent-pictures button, .activity .working-switch):active:not(:disabled) { transform: none; } }
+/* On the narrowest phones Ship would be pushed off the screen, so Agents is its icon, as a square. */
+@media (max-width: 380px) { #agentsBtn .word, #agentsBtn small { display: none; } #agentsBtn { padding: var(--space-s) !important; justify-content: center; } }
+/* The Summary tab's lead: what changed, what to check, then the working folded under. */
+.brief { display: flex; flex-direction: column; gap: var(--space-m); }
+.brief section { display: flex; flex-direction: column; gap: var(--space-xs); }
+.brief section > p { margin: 0; padding: 0 var(--space-xs); font-size: var(--size-s); line-height: var(--line-s); color: light-dark(var(--neutral-8), var(--neutral-7)); text-wrap: pretty; }
+.brief .brief-item { display: flex; flex-direction: column; min-width: 0; font-size: var(--size-s); line-height: var(--line-s); text-wrap: pretty; overflow-wrap: anywhere; }
+.brief .brief-item b { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.brief .brief-item small { white-space: normal; }
+.brief figure { display: flex; flex-direction: column; gap: var(--space-xxs); margin: 0; text-align: start; }
+.brief figcaption { font-size: var(--size-xs); color: light-dark(var(--neutral-8), var(--neutral-7)); }
+.brief .brief-pair .themed-button-label { display: block; width: 100%; white-space: normal; }
+.brief .brief-pair .proof-pair { width: 100%; grid-template-columns: 1fr 1fr; }
+#howBtn svg { transition: rotate var(--motion-duration) var(--motion-easing); }
+#howBtn[data-panel-open] svg { rotate: 180deg; }
+@media (prefers-reduced-motion: reduce) { #howBtn svg { transition: none; } }
+
+/* What Backstage tried, one thing after another, under Done. */
+.trace .done-next .proof ol.acted { display: flex; flex-direction: column; gap: var(--space-s); align-self: stretch; margin: 0; padding: 0; list-style: none; }
+.trace .done-next .proof ol.acted li { display: flex; flex-direction: column; gap: var(--space-xxs); margin: 0; padding: 0; }
+.tryit .proof-acts { flex-wrap: wrap; }

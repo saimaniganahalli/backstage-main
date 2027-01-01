@@ -51,9 +51,9 @@ export function Agents({ sid, busy, open, onToggle }: { sid?: string; /** Whethe
   const brief = running ? `${running} running` : queued ? `${queued} queued` : paused ? `${paused} paused` : '';
   return (
     <>
-      <Button id="agentsBtn" ref={button} variant="secondary" aria-expanded={open} title="Every agent, and what it is doing" onClick={() => onToggle(!open)}>
+      <Button id="agentsBtn" ref={button} variant="secondary" aria-label={brief ? `Agents, ${brief}` : 'Agents'} aria-expanded={open} title="Every agent, and what it is doing" onClick={() => onToggle(!open)}>
         {running > 0 ? <Blocks inline /> : <Bot size={16} aria-hidden="true" />}
-        Agents{brief && <small id="agentsBrief">{brief}</small>}
+        <span className="word">Agents</span>{brief && <small id="agentsBrief">{brief}</small>}
       </Button>
       <Popover.Root open={open} onOpenChange={dismissing(onToggle, button)}>
         <Popover.Portal>

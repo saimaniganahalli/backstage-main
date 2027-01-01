@@ -2,10 +2,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 export const HOST = '127.0.0.1';            // FR-49: loopback only, never 0.0.0.0 or ::
 export const DEFAULT_PORT = Number(process.env.BACKSTAGE_PORT || 47820);
-export const VERSION = '0.0.74-m0.70';
+export const VERSION = '0.0.75-m0.71';
 // 0.0.N-m0.M: N first, then M. Anything else ('old', nothing) is older than any version that can be read.
 export function compareVersions(a, b) {
   const read = v => /^0\.0\.(\d+)-m0\.(\d+)$/.exec(String(v))?.slice(1).map(Number) || [-1, -1];
@@ -62,6 +63,12 @@ export const inSessions = f => path.resolve(f).startsWith(path.resolve(p('sessio
 
 export function readJSON(f, dflt) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return dflt; } }
 export function writeJSON(f, v) { fs.mkdirSync(path.dirname(f), { recursive: true, mode: PRIVATE_DIR }); const t = f + '.tmp'; fs.writeFileSync(t, JSON.stringify(v, null, 2), { mode: PRIVATE_FILE }); fs.renameSync(t, f); }
+/** A new pairing key, for one browser or one Backstage window. Only its hash is kept, and only the last five. */
+export function addPairKey() {
+  const key = crypto.randomBytes(32).toString('hex'), at = p('pair.json');
+  writeJSON(at, { keys: [...readJSON(at, { keys: [] }).keys, crypto.createHash('sha256').update(key).digest('hex')].slice(-5) });
+  return key;
+}
 
 // config.json: { workspaces: { "/abs/path": { state: "on"|"paused"|"off", url?: "http://localhost:3000" } } }
 export function loadConfig() { return readJSON(p('config.json'), { workspaces: {} }); }

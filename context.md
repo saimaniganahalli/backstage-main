@@ -23,9 +23,9 @@ Backstage is a Claude Code plugin that shows what the agent is doing on screen, 
 
 | | |
 |---|---|
-| Working on | Nothing in hand. Ship's one press that also releases (REQ-26) is out, and set for this project. |
-| Last release | 0.0.74-m0.70 (2027-01-01). |
-| Built, not released | "Try it" (2026-12-22). Its code is **not in this repository**: it is uncommitted in `~/conductor/workspaces/backstage-m0/conakry` (O-30). |
+| Working on | Nothing in flight. The Dia borrowings, the screen states work and pairing in the browser app are released. |
+| Last release | 0.0.75-m0.71 (2027-01-02). |
+| Built, not released | Nothing. |
 | Where else to look | `roadmap.md` (order of work), `backlog.md` (gaps), `RELEASE.md` (releasing), `screen/DESIGN.md` (screen patterns). |
 
 Direction to build on, each with its entry or clause: steer while it works, do not gate each edit (§3.1); plain and human (§2.1); works in any project (§4.1); seen before released (§6.1); wording draws on the theatre but stays plain (2026-12-18); becoming a browser app (2026-12-21); trust and privacy run through the roadmap (2026-12-21).
@@ -40,14 +40,10 @@ Undecided, and waiting on the user. Move an item into the log below once it's se
 | O-34 | Is one permission prompt per chat for note pictures acceptable? | 2026-12-25 | Pictures on a note are now kept in Backstage's own folder, outside the project. Claude Code asks before reading a file there (checked with a real model in manual and accept-edits modes); quiet chats Backstage runs are given the folder, so they do not ask. Options: (a) keep it, one prompt per chat (my pick); (b) keep pictures in the project under `.backstage/`, private (the PRD's fallback); (c) Backstage's hook allows reading its own pictures folder, which widens a permission and needs your word. |
 | O-33 | Go with the patch PRD's recommended defaults for its six open calls? | 2026-12-25 | Built that way. Trails off everywhere until turned on; pictures and the patterns file in Backstage's folder; reads stay open to unpaired screens; checkbox, radio and select state kept in page copies; age by file time; old project files left until you erase them. |
 | O-31 | Ratify or strike the Draft clauses in `contracts.md`, Article 7 (§7.1, §7.3 to §7.7) and the `screen/DESIGN.md` half of §1.4? | 2026-12-25 | §7.2 was merged into §1.4 in the clean-up. Each stays Draft until you say. |
-| O-30 | Move the unreleased "Try it" work into this repository? | 2026-12-25 | 30 files uncommitted or untracked in `backstage-m0/conakry` on 2026-12-25, some of them the demo app. Only on this Mac. Options: (a) bring the Backstage files over on a branch here (my pick); (b) finish and release it from there first. |
-| O-28 | Should the walk-through act out a change in behaviour, such as typing into a field, then say what happened? And should a "yes" after trying it be kept as a check? | 2026-12-22 | Sai: "the walkthrough could include simulation of typing then say this is how it behaves… showing the actual change in its truest sense." Still pictures cannot show it, so today a behaviour-only fix reads "This spot looks the same". Proposed: act it out on the new version only, in Backstage's own copy of the page, never pressing submit; then keep a "yes" as a check tried again after later changes (§5.10). Not built (§6.3). The first piece, "Try it", is built (below). |
+| O-28 | Should a "yes" after trying a change be kept as a check, tried again after later changes? | 2026-12-22 | The other half, acting the change out, is decided (2027-01-01). A kept check needs the recording kept past 30 days, which §5.8 allows only for "what Backstage has learned to check". My pick: ask again once acting out has been used. |
 | O-27 | What does Backstage sell, to whom, and under what name? | 2026-12-22 | Sai asked to brainstorm "teach Backstage how you work", a business model canvas and competitors. Draft in `.context/positioning/canvas.md`: sell "what changed that you did not ask for, and was your way followed", not point-and-steer. "Agentic agency" and "Backstage" both collide with existing names. Nothing built (§6.3). |
-| O-26 | What should the Summary tab be? | 2026-12-22 | REQ-13: "how can we improve the way we show a summary in its truest sense? Let's brainstorm." Nothing built (§6.3). Options: (a) the answer first: what changed with a before-and-after picture, what to check as presses, one line on rules not read, the working folded under "How it got there" (my pick); (b) one row per change, with a picture; (c) no tab: a summary card at the end of the log. Follows on from O-25. |
-| O-25 | Keep the Activity and Summary tabs, or fold Summary into the log? | 2026-12-21 | Sense check asked for in REQ-60; nothing changed. Nothing counts how often Summary is opened (it is not in `FEATURES`, `plugin/lib/usage.mjs`), so there is no use to go on. What the two hold: the log now already shows the plan, what Claude read (with the rules as chips) and what it did not check. Summary adds three things the log does not: a plan with progress ("1 of 1 done"), **"What it knew" with the rules it did *not* look at** (Decision log, Contracts: "Not looked at"), and a "How it decided" block (looked for, found, chose, because), set out by Claude after the fact and marked as its own account. Options: (a) keep both; (b) one view, the log, with a short "What it knew" line at its end (the not-looked-at rules stay, the rest goes); (c) keep Summary but count its use for two weeks first, as O-20 proposes for the tools. My pick: (c), then (b) if it is hardly opened. |
 | O-24 | Which ways to improve the before-and-after walk-through do you want? | 2026-12-21 | Found, not built (REQ-47): (a) flick Before/After from the keyboard, today only the mouse does it; (b) keep your Before/After choice from one change to the next (it goes back to After each time, `Canvas.tsx`); (c) name the file each change was made in, on its card; (d) a link from each card to its line in the log, and back; (e) the switch says "Where it changed" and "Before and after" for two views of the same thing, and the walk-through is only reached from the second; (f) a way to share the walk-through with someone else (a link or a recording). My pick: (a), (b) and (c): small, and they remove presses. |
 | O-23 | What should "track your usage" show for the person's own AI tools, and from where? | 2026-12-21 | Backstage already prices each Claude Code reply from the chat's transcript (`plugin/lib/spend.mjs`: "about 42¢" per request, the day so far) and counts its own features (`/usage`). Options: (a) local only: cost and tokens per request, day, week and month, per tool, from what Backstage sees (my pick; needs no key and no account); (b) (a) plus the provider's own totals, which need an **admin** key from an organisation (Anthropic's Usage and Cost API, OpenAI's `/v1/organization/costs`), so not for individuals; (c) plan limits left (5-hour, weekly): not found as an API in the docs I read, so (c) is only Claude Code's own `/usage`. Also open: a monthly limit the person sets, with a warning. Nothing built (§6.3). |
-| O-21 | How should the Backstage browser be paired, so it can send notes? | 2026-12-21 | Today it shows the screen but cannot send a note: **Pair this screen** makes the daemon open the pairing link in your *default* browser, so that browser gets paired, not the app (§5.3). Options: (a) the app asks the daemon for a pairing link with a secret that only a file in Backstage's folder (mode 0600) holds, so any program running as you could pair itself, the same trust as the files Backstage already keeps; (b) a one-time code printed in the chat by `/backstage pair`, typed into the app; (c) leave the app view-only. My pick: (a), then a one-line note in `contracts.md` §5.3 that a paired app counts as a paired browser. Not built (§6.3). |
 | O-20 | Keep Measure, X-ray and Tokens, or fold them away? | 2026-12-21 | Each was used 2 to 5 times in the three days counted (2026-12-19 to 21), against 261 for the timeline and 40 for notes. Three days and one user are too few to cut on. `roadmap.md` (L3) proposes looking again after two weeks. |
 | O-18 | Where should the auto-connect line sit for a design system page Jev is sure of: 0.9 as logged, or lower? | 2026-12-19 | In the 48-link test no link reached 0.9, so 0.9 would auto-connect nothing and suggest everything. At 0.7 it would auto-connect 16 of 24 real pages with 0 wrong; at 0.8, 10 of 24 with 0 wrong; the best look-alike scored 0.37. Read off the same made-up cases, so provisional. Options: 0.7 (my pick, a 0.22 margin over the best not-a-page), 0.8, or keep 0.9 and treat Jev as a better suggester only. A test on real apps' links would firm it up. Built with 0.7 as an Agent call (see "Jev decides which link is the design system"); `CONNECT_AT` in `plugin/lib/jev.mjs` changes it. Stays Open until Sai confirms the line or names another. |
 | O-15 | In an app that keeps its pages after a "#", should History keep versions per "#" page? | 2026-12-19 | Today every "#" page's changes are filed under Home, because saved versions are keyed by path alone (`routeOf` in `plugin/lib/versions.mjs`). Changing the key would leave versions already saved under Home where they are and start each "#" page as a new draft. Not touched: Sai asked about the before and after. |
@@ -60,9 +56,57 @@ Undecided, and waiting on the user. Move an item into the log below once it's se
 
 ---
 
+## 2027-01-02
+
+**Working on:** releasing the Dia borrowings with the screen states work and the browser-app pairing.
+
+### Released as 0.0.75-m0.71: the Summary leads, Try it acts out the change, and stuck states have a way out
+**Decided.** Sai, 2027-01-01, to the chat that built the Dia borrowings: "merge, and release". Supersedes the "Not released" notes in the 2027-01-01 entries for the Summary lead, Try it, saved notes, the controls and stuck states, and pairing in the browser app.
+- **In:** both chats' work in this folder. Dia: the Summary lead, Try it with "Show me", and notes saved to use again with "/". The other chat's, finished before the merge: hover and focus, thirteen stuck states, narrow phones, and the browser app pairing its own window.
+- **Merged by hand:** `screen/src/screen.css` and `scripts/verify/suites.mjs`, where both had added to the end; both are kept.
+- **Tests:** on the merged code, `sh scripts/verify/all.sh` passed all 46 suites in 308s.
+- **Not checked:** "Show me" on a real or signed-in app; the "error on the page" and "another page changed" lines of the Summary seen on screen; Safari and a real phone. The merged screen was not shown again before release.
+
 ## 2027-01-01
 
-**Working on:** releasing the one-press Ship button and the faster tests.
+**Working on:** releasing the one-press Ship button and the faster tests, pairing in the browser app, then borrowing from Dia.
+
+### Controls answer the same way, and stuck states have a way out
+**Agent call.** 2027-01-01. Sai asked: "Can we double check if we've missed any edge cases? OR end-to-end states? Also, component states? … make sure we work in the design system stuff?" Built, not released (§6.1).
+- **States.** A mouse click no longer leaves a button looking focused, which had also stopped it answering hover; fixed in the system's own files. Hand-made controls share its focus ring and press. The rules are in `screen/DESIGN.md`, "States".
+- **Ways out.** A refused Ship keeps its reason; a typed note survives a reload; words typed during a send stay; an unusable file says so; a dropped pairing offers to pair again; pairing from Privacy says where it went; an erased chat's link says so; the live app retries a dev server that was down; a finished release step shows for an hour; a note taken mid-rewrite hands your words to the note box; the queue closes with its last item; the app window opens "Open chat" and follows a changed port.
+- **Phones.** At 380px and under, Agents is its icon, so Ship stays on the screen.
+- **Left:** backlog 27 to 29.
+- **Beside this:** the Dia work below is another chat's, on branch `dia-borrowings`. Both touch `App.tsx` and `screen.css`, so the second to land is merged by hand.
+
+### Calls made while building the Dia borrowings
+**Agent call.** 2027-01-01. On branch `dia-borrowings`, not merged or released.
+- **The lead is about the whole request**, wherever the timeline is; only "How it got there" rewinds. A rule is listed under "What to check" only when the gate let an edit through unread.
+- **Show me** sits beside Try it and ends in the same yes or no. It tries at most four things under the change, and only page loads leave its copy of the page.
+- **"Save to reuse"** beside Send; "/" lists saved notes above skills. At most 50, for every project on this computer.
+- **Also fixed:** `/tried`, brought over with Try it, was missing from the list of presses that need a paired screen (§5.3).
+- **Reversible:** each is its own file on the branch (`Brief.tsx`, `act.mjs`, `saved.mjs`, `TryIt.tsx`).
+
+### The Summary tab leads with what changed and what to check (O-36)
+**Decided.** Sai, 2027-01-01, picking from three working versions in a dialog: "A: Summary leads". Resolves O-36 and O-26, and keeps the two tabs (O-25). Not released (§6.1).
+- **What it is.** Before and after, then what to check, with the plan, what it knew, how it decided, screens and decisions folded under "How it got there".
+- **Not picked:** a card at the end of the log with no Summary tab; a catch-up card across every request since you last looked.
+
+### Try it comes into this repository, then Backstage acts the change out (O-30, O-28)
+**Decided.** Sai, 2027-01-01, in a dialog: "Bring it over, then act". Resolves O-30, and the acting-out half of O-28. Not released (§6.1).
+- **Limits, as offered and picked:** the old folder (`backstage-m0/conakry`) is left as it is; acting out runs on Backstage's own copy of the page and never presses submit.
+
+### A note you save can be used again with "/"
+**Decided.** Sai, 2027-01-01, in a dialog that named §5.8 and §5.10: "Yes, only ones I save". Both clauses are amended. Not released (§6.1).
+
+### No peek on a log line
+**Decided.** Sai, 2027-01-01, in a dialog: "Skip it". A click on a line already goes to that moment.
+
+### The browser app pairs its own window (O-21)
+**Decided** (that it is sorted out); how is an **Agent call**. Sai, 2027-01-01: "pairing - yes, we'd need to sort this out." Resolves O-21, which is taken out of the Open table. Built, not released (§6.1).
+- **How.** "Pair this screen" in the app asks its own window for a key (`plugin/browser/preload.js`, `main.js`). Only Backstage's page may ask, not the app shown in its frame, and nothing new listens on the network. Supersedes O-21's options: no secret file, and no change to §5.3, since you still press to pair.
+- **Trust.** The key is kept as the others are, as a hash in Backstage's private folder, which a program running as you could already write to.
+- **Also.** `test/browser.mjs` is now one of the suites, and a suite that cannot run says SKIP, not PASS.
 
 ### The release script's first real run found two flaws, both fixed
 **Agent call.** 2027-01-01. It released 0.0.74-m0.70 (pull request 10) and stopped at the install, which was finished by hand with its own steps.

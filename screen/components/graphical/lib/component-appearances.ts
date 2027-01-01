@@ -53,10 +53,10 @@ export function choiceState(state: {
       ? 'indeterminate'
       : state.checked
         ? 'checked'
-        : state.focused
-          ? 'focus'
-          : state.hovered
-            ? 'hover'
+        : state.hovered
+          ? 'hover'
+          : state.focused
+            ? 'focus'
             : 'rest';
 }
 export function choiceAppearance(
@@ -131,11 +131,13 @@ export function selectAppearances(
         control[
           disabled
             ? 'disabled'
-            : focused || open
+            : open
               ? 'focus'
               : hovered
                 ? 'hover'
-                : 'rest'
+                : focused
+                  ? 'focus'
+                  : 'rest'
         ],
       ),
     popupStyle: {

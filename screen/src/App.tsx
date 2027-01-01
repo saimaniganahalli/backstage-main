@@ -6,7 +6,7 @@ import { More } from './More';
 import { Privacy } from './Privacy';
 import { Shield } from './Shield';
 import { costOf, showed, today } from './spend';
-import { pairAt, standOf } from './story';
+import { changedBox, pairAt, standOf } from './story';
 import { SpreadNote, spreadOf } from './Spread';
 import { Proofs } from './Proof';
 import { mentioned } from './pages';
@@ -38,6 +38,7 @@ import { viewNow } from './device';
 import { Keys } from './Keys';
 import { Splitter } from './Splitter';
 import { stopsOf } from './Walk';
+import { TryIt, type Acted, type Tried } from './TryIt';
 import { COPY_PAGE_EVENT, SHORTCUTS, isCopyPage, shortcutFor, spoken, written } from './shortcuts';
 
 /** The narrowest the activity panel can be dragged: below this the note box loses the words on its tools. */
@@ -57,7 +58,7 @@ function useMedia(query: string) {
 
 export function App() {
   const feed = useFeed();
-  const { D, offline, requests, steps, at } = feed;
+  const { D, offline, missing, requests, steps, at } = feed;
   const step = steps[at];
 
   const [wantLive, setWantLive] = useState(true);
@@ -68,6 +69,8 @@ export function App() {
   const [snapFailed, setSnapFailed] = useState(false);
   const [clip, setClip] = useState<Frame[]>([]);
   const [filming, setFilming] = useState(false);
+  // Trying what a request did: which one, the recording once you have stopped, and whether you said no.
+  const [trying, setTrying] = useState<{ id: number; req: string; frames?: Frame[]; no?: boolean; showing?: boolean; none?: boolean; acted?: Acted[]; skipped?: string[] } | null>(null);
   const [expanded, setExpanded] = useState(false);
   // The list of keys, opened with "?".
   const [help, setHelp] = useState(false);
@@ -144,16 +147,36 @@ export function App() {
   const startRecording = () => { setWalkAt(null); closeComment(); app.startPicking(false); setSnapFailed(false); setClip([]); app.startRecording(); };
   const endRecording = async () => {
     const moments = await app.stopRecording();
-    setPanel('comment');
-    if (!moments.length || !D?.sid) return setSnapFailed(true);
+    // A try ends in a question under Done. Any other recording goes to the comment box.
+    const forTry = !!trying && !trying.frames;
+    const failed = () => { setTrying(null); setSnapFailed(true); setPanel('comment'); };
+    if (!forTry) setPanel('comment');
+    if (!moments.length || !D?.sid) return failed();
     setFilming(true);
     try {
       const j = await (await post('/record', { sid: D.sid, moments, size: viewNow() }, { 'x-backstage-key': pairKey() })).json();
-      if (j.frames) setClip(j.frames); else setSnapFailed(true);
-    } catch { setSnapFailed(true); }
+      if (!j.frames) failed(); else if (forTry) setTrying(t => t && { ...t, frames: j.frames }); else setClip(j.frames);
+    } catch { failed(); }
     setFilming(false);
   };
   whenFull.current = endRecording;
+  // Yes is noted and reaches the agent with your next message. No opens the note box with the recording in it.
+  const saidYes = async () => {
+    const moments = (trying!.frames || []).map(({ kind, name, at }) => ({ kind, name, at }));
+    await post('/tried', { sid: D!.sid, id: trying!.id, moments }, { 'x-backstage-key': pairKey() }).catch(() => {});
+    setTrying(null); feed.refresh();
+  };
+  // Backstage tries the change itself, on its own copy of the page, while you watch the card.
+  const startShow = async () => {
+    const id = shown!.id as number, req = tags(shown!);
+    setTrying({ id, req, showing: true });
+    const route = [...steps].reverse().find(s => s.visible && s.shotAt)?.shotAt || '/';
+    const r = await tryPost('/act', { sid: D!.sid, route, box: changedBox(steps) }, { 'x-backstage-key': pairKey() });
+    if (!r.ok) { setTrying(null); say(r.say); return; }
+    const { frames, skipped } = r.json as { frames: Acted[]; skipped: string[] };
+    setTrying(t => (t?.id !== id ? t : frames.length ? { id, req, frames: frames as unknown as Frame[], acted: frames, skipped } : { id, req, none: true }));
+  };
+  const saidNo = () => { setClip(trying!.frames || []); setTrying({ ...trying!, no: true }); setPanel('comment'); };
   // Going anywhere else by hand (a line in the log, a dot, now) leaves the walk-through.
   const toStep = (i: number) => { setWalkAt(null); setViewing(null); feed.goTo(i); };
   const toNow = () => { setWalkAt(null); setViewing(null); feed.jumpToNow(); };
@@ -326,7 +349,7 @@ export function App() {
   const foot = (
     <>
       <Queue D={D} requests={requests} open={panel === 'queue'} paired={!!pairing.paired} onChanged={feed.refresh}
-        onToggle={open => { setPick(null); setPanel(open ? 'queue' : null); }}
+        onToggle={open => { setPick(null); setPanel(open ? 'queue' : null); }} onKeep={words => { setDraft(words); setPanel('comment'); }}
         hintRef={setHintSlot} onChoose={id => { setPick(null); setShots([]); setViewing(null); feed.choose(id); }}>
       <Comment D={D} hintSlot={hintSlot} said={queueShows(D, requests)} open={panel === 'comment'} paired={!!pairing.paired} onPair={pairing.pair} pick={pick} live={live} appPath={app.path}
         onPickChange={setPick}
@@ -335,7 +358,8 @@ export function App() {
         clip={clip} onClip={setClip} onRecord={(...a) => { see(); return startRecording(...a); }} filming={filming}
         measured={app.measured} onUnmeasure={() => app.measureSay({ clear: true })}
         draft={draft} onDraftUsed={() => setDraft(null)}
-        onSent={() => { setViewing(null); app.measure(false); feed.takeNext(); }} />
+        tried={trying?.no ? trying : null}
+        onSent={() => { setViewing(null); setTrying(null); app.measure(false); feed.takeNext(); }} />
       </Queue>
     </>
   );
@@ -352,6 +376,14 @@ export function App() {
     state: feed.latest && working ? 'working' as const : showed(shown) ? 'changed' as const : 'nothing' as const,
     tally: today(D?.spend || [], requests, !!working, D?.now || Date.now()),
   } : null;
+  // Offered for the request just finished, when it changed a file and your app is there to try.
+  const startTry = () => { setTrying({ id: shown!.id as number, req: tags(shown!) }); toNow(); setWantLive(true); startRecording(); };
+  // An answer is about what was there then: change something after it, and you are asked again.
+  const said = D?.rows?.find(r => r.id === shown?.id)?.tried;
+  const answered = said && !shown!.rows.some(r => (r.type === 'edit' || r.type === 'change') && r.t > said.at) ? said : undefined;
+  const canTry = !!shown && feed.latest && steps.at(-1)?.phase === 3 && !!app.url && !!pairing.paired && shown.rows.some(r => r.type === 'edit' || r.type === 'change');
+  const triedNow: Tried = answered ? (answered.ok ? 'yes' : 'no') : trying?.id !== shown?.id ? 'ask' : trying?.showing ? 'showing' : trying?.none ? 'none' : trying?.frames ? 'answer' : app.recording !== null || filming ? 'recording' : 'ask';
+  const tryCard = (answered || canTry) && <TryIt state={triedNow} acted={trying?.id === shown?.id ? trying?.acted : undefined} skipped={trying?.skipped} box={changedBox(steps)} onShow={startShow} onTry={startTry} onYes={saidYes} onNo={saidNo} />;
   // Under Done in the log: the changes one at a time, then what it cost.
   const doneNext = (stops.length > 0 || !!cost?.cost.replies) && (
     <div className="next-row">
@@ -398,7 +430,7 @@ export function App() {
             onToggle={open => { setPick(null); setPanel(open ? 'design' : null); }} onChanged={() => feed.refresh()} found={app.designFound} all={app.designAll} />}
         </span>
         {expanded && !single && request}
-        <Bar away={single && !onCanvas} D={D} held={!!held} until={held?.deadline} offline={offline} viewing={viewing} recording={app.recording} onStop={endRecording} unpaired={pairing.paired === false} asked={pairing.asked} onPair={pairing.pair} onDecide={decide} onBack={toNow} />
+        <Bar away={single && !onCanvas} D={D} held={!!held} until={held?.deadline} offline={offline} missing={missing} viewing={viewing} recording={app.recording} onStop={endRecording} unpaired={pairing.paired === false} asked={pairing.asked} onPair={pairing.pair} onDecide={decide} onBack={toNow} />
         <span className="right">
           {/* Opened by hovering too, so it leaves your pinned spot and your draft as they are. */}
           <Shield sid={D?.sid} open={panel === 'privacy'} onToggle={open => setPanel(now => open ? 'privacy' : now === 'privacy' ? null : now)}
@@ -418,7 +450,7 @@ export function App() {
           older={shown && !feed.latest && !viewing ? { tag: tags(shown), onNow: () => { see(); toNow(); } } : undefined}
           onMode={showMode} onStep={toStep} onNewPicture={() => setPick(null)} snapping={snapping} onSnap={endSnap} shots={shots} onDraft={words => { setDraft(words); setPanel('comment'); }}
           compare={viewing ? null : other ? { before: other.before, after: other.after, box: other.box, whole: true } : pairAt(requests.find(x => x.id === feed.chosen), D?.rows || [], steps, at)}
-          walk={walking ? { at: walkAt, stops, name: shown?.n ? tags(shown) : '', quick: walkQuick, onTo: n => walkTo(n), onLeave: leaveWalk } : null}
+          walk={walking ? { at: walkAt, stops, name: shown?.n ? tags(shown) : '', quick: walkQuick, onTo: n => walkTo(n), onLeave: leaveWalk, onTry: canTry && !answered ? startTry : undefined } : null}
           onGuide={() => { if (!walking) playWalk(); }} both={bothAsked}
           guide={stops.length > 0 && steps.at(-1)?.phase === 3 && (!moments || at === steps.length - 1)}
           onAsk={taken => { if (taken) setShots(list => [...list, taken].slice(0, MOST)); setPanel('comment'); }}
@@ -429,15 +461,16 @@ export function App() {
         </Canvas>
         <Splitter width={panelW ?? drawn.record} min={PANEL_MIN} max={Math.max(PANEL_MIN, Math.min(720, Math.round(drawn.stage * 0.6)))}
           hidden={expanded && !single} measure={() => Math.round(document.querySelector('.record')?.getBoundingClientRect().width || 360)} onWidth={widen} onToggle={() => setExpanded(!expanded)} />
-        <Record screen={single ? { on: onCanvas, set: setOnCanvas } : undefined} head={(single || !expanded) && request} note={spread && <SpreadNote spread={spread} open={elsewhere} onOpen={openElsewhere} />} foot={foot} next={walking ? undefined : <>{shown && D && <Proofs rows={D.rows || []} q={shown} sid={D.sid} />}{doneNext}</>} D={D} q={requests.find(x => x.id === feed.chosen)} steps={steps} at={at} follow={feed.follow} onStep={n => { see(); toStep(n); }}
+        <Record screen={single ? { on: onCanvas, set: setOnCanvas } : undefined} head={(single || !expanded) && request} note={spread && <SpreadNote spread={spread} open={elsewhere} onOpen={openElsewhere} />} foot={foot} next={walking ? undefined : <>{tryCard}{shown && D && <Proofs rows={D.rows || []} q={shown} sid={D.sid} />}{doneNext}</>} D={D} q={requests.find(x => x.id === feed.chosen)} steps={steps} at={at} follow={feed.follow} onStep={n => { see(); toStep(n); }}
           working={working}
+          onBoth={() => { see(); setViewing(null); setWalkAt(null); setWantLive(false); setBothAsked(n => n + 1); feed.goTo(steps.length - 1); }} onPage={route => { see(); openElsewhere(route); }}
           onScreen={route => { see(); setViewing(null); setWantLive(true); feed.jumpToNow(); app.open(route); }} />
       </div>
       <Player steps={steps} at={at} walk={walking ? walkAt : null} follow={feed.follow} latest={feed.latest} idle={D?.idle}
         moments={moments} onMoments={() => { track('timeline'); flipMoments(); }}
         onPlay={() => { see(); track('timeline'); playWalk(); }} onStep={n => { see(); track('timeline'); toStep(n); }} onWalk={n => { see(); if (!walking) track('timeline'); startWalk(n); }} onNow={() => { see(); toNow(); }} />
       <Keys open={help} onOpenChange={setHelp} />
-      <Privacy open={privacy} onOpenChange={setPrivacy} sid={D?.sid} paired={!!pairing.paired} onPair={pairing.pair} back={privacyBack}
+      <Privacy open={privacy} onOpenChange={setPrivacy} sid={D?.sid} paired={!!pairing.paired} onPair={pairing.pair} asked={pairing.asked} back={privacyBack}
         onErased={feed.forget} onUnpaired={pairing.check} />
     </div>
     </ChatPictures.Provider>

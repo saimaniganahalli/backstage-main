@@ -17,6 +17,8 @@ import { workspacePorts, isLocalHost } from './target.mjs';
 import { createSteer } from './steer.mjs';
 import { createVersions } from './versions.mjs';
 import { createLive } from './live.mjs';
+import { act } from './act.mjs';
+import { saved, keep, forget, forgetAll } from './saved.mjs';
 import { sweep, leftInProject, removeFolderLeft, KEEP_DAYS } from './retain.mjs';
 import { createSeen, CSP } from './seen.mjs';
 import { createUsage } from './usage.mjs';
@@ -968,6 +970,8 @@ function erase(scope, sid) {
   } else {
     for (const at of scope === 'all' ? Object.keys(trails_) : here ? [here] : []) { trails.rewrite(at, null); delete trails_[at]; }
     if (scope === 'all') for (const kept of ['projects', 'release']) fs.rmSync(p(kept), { recursive: true, force: true });
+    // Saved notes are yours, not one chat's or one project's: only erasing everything takes them.
+    if (scope === 'all') forgetAll();
   }
   writeJSON(p('trails.json'), trails_);
   // An old picture folder is in the project itself. A rehearsal shows your real projects, so it leaves them be.
@@ -1517,7 +1521,7 @@ const PREVIEW = process.env.BACKSTAGE_PREVIEW === '1', DEMO = process.env.BACKST
 // presses, and are not here. A name ending in "/" covers what follows it.
 const NEEDS_PAIR = new Set([
   '/note', '/note/fine', '/note/again', '/note/stop', '/note/wake', '/note/release', '/note/delete', '/note/edit', '/note/move', '/note/combine', '/note/split',
-  '/snap', '/record', '/hold/', '/app', '/app/start', '/design', '/design/judge', '/seen', '/kept', '/view', '/trail', '/version', '/usage',
+  '/snap', '/record', '/act', '/tried', '/saved', '/saved/forget', '/hold/', '/app', '/app/start', '/design', '/design/judge', '/seen', '/kept', '/view', '/trail', '/version', '/usage',
   '/ship/target', '/ship/opinion', '/ship/refresh', '/ship/pr', '/ship/merge', '/erase', '/unpair',
 ]);
 const needsPair = at => NEEDS_PAIR.has(at) || (at.startsWith('/hold/') && NEEDS_PAIR.has('/hold/'));
@@ -1669,9 +1673,13 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
       // Skills the user picked from the "/" list. Only names that are installed count: a note cannot name anything else.
       const have = new Set(skillsFor(wsPath).map(k => k.name)), skills = [...new Set((Array.isArray(b.skills) ? b.skills : []).map(String))].filter(k => have.has(k)).slice(0, 5);
       if (skills.length) told = { ...told, skills };
+      // They tried what a request did and it was not right: the recording is that try, and the agent is told so.
+      const triedRow = clip.length && b.tried != null ? (S.get(sid) || session(sid, wsPath)).rows.find(r => r.id === Number(b.tried) && (r.type === 'note' || r.type === 'prompt')) : null;
+      if (triedRow) told = { ...told, tell: `${told?.tell || 'about the screen'} (they ${clip.some(f => String(f.kind).startsWith('tried_')) ? 'watched Backstage try' : 'tried'} ${triedRow.req ? `REQ-${triedRow.req}` : 'your last change'} and it does not behave as they wanted)` };
       // Where the user switched Jev on, a second opinion on whether this may be hard to undo. Only its words go.
       const read = wsConfig(wsPath).jev ? await jev.check(b.text) : null;
       const n = steer.addNote(sid, wsPath, b.text, spot?.screen || b.screen, told, b.now === true, read);
+      if (triedRow) { triedRow.tried = { ok: false, at: Date.now() }; usage.hit('tried_no'); save(S.get(sid)); }
       // Pictured now, ahead of any edit the agent makes for it: this is what you were looking at.
       const marked = b.images?.[0];
       const box = boxFrom(b.live?.el || (marked?.region && marked.scroll && { ...marked.region, w: marked.region.width, h: marked.region.height, vw: viewIn(marked.view).width, ...marked.scroll }));
@@ -1682,6 +1690,17 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
       // Nothing is listening for this chat: give a listener a moment to take it, then run the chat ourselves.
       if (n.state === 'queued') setTimeout(() => wakeQuiet(sid), 1500).unref();
       return json({ ok: true, id: n.id, req: n.req, waits: n.state === 'held' });
+    }
+    // You tried what a request did and it behaves how you wanted. It goes to the agent with whatever you say next:
+    // on its own it is not worth waking it for.
+    if (u.pathname === '/tried' && req.method === 'POST') {
+      if (!paired) return json({ error: 'not paired' }, 403);
+      const b = await body(), s = S.get(String(b.sid || '')), row = s?.rows.find(r => r.id === Number(b.id) && (r.type === 'note' || r.type === 'prompt'));
+      if (!row) return json({ error: 'nothing to answer there' }, 409);
+      // The names are text from the page: cleaned and cut the same way a recording's are.
+      row.tried = { ok: true, at: Date.now(), did: (Array.isArray(b.moments) ? b.moments : []).slice(0, 8).map(m => caption(moment(m))) };
+      s.rev++; save(s); usage.hit('tried_yes');
+      return json({ ok: true });
     }
     // The queue: send one to the agent now, or change which goes next.
     // What a note's spot looks like now is either fine by you, or the note goes again, with the same spot.
@@ -1764,6 +1783,23 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
       finally { if (once) seen.drop(once); }
     }
     // A recording's moments, each a kept copy of your app, turned into pictures in the order they happened.
+    // Backstage tries a change itself, on its own copy of the page (see act.mjs: nothing it does can save anything).
+    if (u.pathname === '/act' && req.method === 'POST') {
+      if (!paired) return json({ error: 'not paired' }, 403);
+      const b = await body(), wsPath = wsOfChat(b.sid);
+      if (!wsPath || wsConfig(wsPath).state !== 'on') return json({ error: 'no such chat' }, 404);
+      const t = await resolveTarget(ws(wsPath), {});
+      let url = null;
+      try { const at = new URL(String(b.route || '/'), t.url); if (at.origin === new URL(t.url).origin) url = at.href; } catch { /* no app, or no such page */ }
+      if (!url) return json({ error: 'your app is not running' }, 409);
+      const n = v => Math.max(0, Math.min(1440, Number(v) || 0)), box = b.box && { x: n(b.box.x), y: n(b.box.y), w: n(b.box.w), h: n(b.box.h) };
+      try {
+        const out = await act(await getBrowser(wsConfig(wsPath).allow), { url, box, allow: wsConfig(wsPath).allow, kept: ws(wsPath).kept, cookies: live.cookiesOf(url) });
+        usage.hit('acted');
+        // The names are text from the page: cleaned and cut as a recording's are. What the page said is for your eyes only.
+        return json({ frames: out.frames.map(f => ({ image: f.image, ...moment(f), said: f.said })), skipped: out.skipped.map(name => moment({ kind: 'tried_click', name }).name).filter(Boolean) });
+      } catch (e) { diag('act_failed', { error: String(e) }); return json({ error: 'could not try it' }, 500); }
+    }
     if (u.pathname === '/record' && req.method === 'POST') {
       if (!paired) return json({ error: 'not paired' }, 403);
       const b = await body(), wsPath = wsOfChat(b.sid);
@@ -1941,6 +1977,17 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
       return v ? json({ ok: true, n: v.n }) : json({ error: 'nothing new to save' }, 409);
     }
     // The skills installed on this computer, for the "/" list in the note box: a name and one line each.
+    // Notes you saved to use again (see saved.mjs).
+    if (u.pathname === '/api/saved') return json({ notes: saved() });
+    if ((u.pathname === '/saved' || u.pathname === '/saved/forget') && req.method === 'POST') {
+      if (!paired) return json({ error: 'not paired' }, 403);
+      const b = await body();
+      if (u.pathname === '/saved/forget') return json({ ok: true, notes: forget(String(b.id || '')) });
+      const out = keep(b.text);
+      if (!out.ok) return json({ error: out.why }, 409);
+      usage.hit('note_saved');
+      return json(out);
+    }
     if (u.pathname === '/api/skills') {
       const sid = String(u.searchParams.get('s') || ''), wsPath = S.get(sid)?.ws || readJSON(p('sessions', safeSid(sid), 'rows.json'), {}).ws;
       return json({ skills: skillsFor(wsPath && wsConfig(wsPath).state === 'on' ? wsPath : null) });

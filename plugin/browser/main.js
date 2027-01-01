@@ -3,12 +3,14 @@
 //   electron main.js [chat id]
 // Every few seconds it checks the plugin on disk. A new version means the screen and this frame are both new, so it
 // starts again from the files now on disk (which also replaces an older daemon) and opens the new screen.
-const { app, BrowserWindow, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const plugin = path.join(__dirname, '..');
+// Handed to the Mac: web pages, and your chat in Conductor (the screen's "Open chat"). Nothing else.
+const outside = url => { if (/^(https?|conductor):/.test(url)) shell.openExternal(url); };
 const onDisk = () => { try { return JSON.parse(fs.readFileSync(path.join(plugin, '.claude-plugin', 'plugin.json'), 'utf8')).version; } catch { return null; } };
 const launched = onDisk();
 const chat = process.argv.slice(2).find(a => /^[\w.-]{1,80}$/.test(a) && !a.startsWith('-') && !/main\.js$|^\.$/.test(a)) || '';
@@ -28,14 +30,22 @@ function open() {
   win = new BrowserWindow({
     width: 1440, height: 900, title: 'Backstage', backgroundColor: '#000000',
     // The browser keeps its own pairing, as a browser would keep its own cookies.
-    webPreferences: { partition: 'persist:backstage', contextIsolation: true, sandbox: true },
+    webPreferences: { partition: 'persist:backstage', contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.js') },
   });
   win.loadURL(`${origin}/${chat ? 's/' + encodeURIComponent(chat) : ''}`);
   // Only the screen lives in this window. Anything else (a link out, a new tab) opens in the browser you already use.
-  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(origin)) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
+  win.webContents.setWindowOpenHandler(({ url }) => { outside(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(origin)) { e.preventDefault(); outside(url); } });
   win.on('page-title-updated', e => e.preventDefault());
 }
+
+// "Pair this screen", pressed in this window, pairs this window: there is no other browser to send a link to.
+// Only Backstage's own screen may ask, never your app in its frame.
+ipcMain.handle('pair', async e => {
+  if (e.sender !== win?.webContents || e.senderFrame?.parent || !e.senderFrame?.url.startsWith(`${origin}/`)) return null;
+  const { addPairKey } = await import(pathToFileURL(path.join(plugin, 'lib', 'common.mjs')).href);
+  return addPairKey();
+});
 
 async function watch() {
   const now = onDisk();
@@ -43,7 +53,8 @@ async function watch() {
   const h = await health();
   // A daemon that is down, or from another version, is started or replaced by the plugin's own starter.
   if (!h || (launched && h.version !== launched)) {
-    try { const d = await daemon(); origin = `http://127.0.0.1:${d.port}`; if (win) win.loadURL(win.webContents.getURL() || origin); } catch { /* try again next time */ }
+    // On the port it has now: a restarted daemon may not get the old one.
+    try { const d = await daemon(); origin = `http://127.0.0.1:${d.port}`; if (win) { let at = '/'; try { at = new URL(win.webContents.getURL()).pathname; } catch {} win.loadURL(origin + at); } } catch { /* try again next time */ }
   }
 }
 

@@ -33,6 +33,8 @@ export async function tryPost(path: string, body: object, headers: Record<string
     return { ok: false, say: DOWN, again: true };
   }
   const json = await res.json().catch(() => ({}));
+  // The same signal useFeed's post gives: a refusal can mean this browser's key was dropped.
+  if (res.status === 403 && typeof window !== 'undefined') dispatchEvent(new Event('backstage-refused'));
   if (res.ok) return { ok: true, res, json };
   return { ok: false, res, ...whyNot(res.status, json?.error) };
 }

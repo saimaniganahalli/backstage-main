@@ -154,7 +154,7 @@ try {
 
   console.log('== the end');
   await v.click('#walkNext'); await sleep(700);
-  check(/^That’s everything( for REQ-\d+)?$/.test(await text('#walkTitle') || '') && /^3 changes( in .+)?\.$/.test(await text('#walkWhat') || ''), 'after the last change it says that is everything, for which request, and how much', `${await text('#walkTitle')} | ${await text('#walkWhat')}`);
+  check(/^That’s everything( for REQ-\d+)?$/.test(await text('#walkTitle') || '') && /^3 changes( in .+?)?\.( Why don’t you try it\?)?$/.test(await text('#walkWhat') || ''), 'after the last change it says that is everything, for which request, and how much', `${await text('#walkTitle')} | ${await text('#walkWhat')}`);
   check(await has('#both') && (await v.getAttribute('#bothBefore', 'src')) !== (await v.getAttribute('#bothAfter', 'src')) && (await text('#syncNow') || '').includes('the whole request'), 'with the whole request’s before and after, and the line to drag');
   check((await segs()) === 'seen seen seen seen here' && (await text('#walkNext')) === 'Done' && await v.isDisabled('#nextChange'), 'every piece is seen, and there is nowhere further to go', await segs());
   check(!(await has('#walkLeave')) && (await cursor())?.on === false, 'at the end there is Done and no second way out, and the cursor has gone');

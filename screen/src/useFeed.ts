@@ -7,7 +7,9 @@ const wanted = decodeURIComponent((location.pathname.match(/^\/[st]\/(.+)$/) || 
 
 export const pairKey = () => localStorage.getItem('backstage-key') || '';
 export const post = (path: string, body: object, headers: Record<string, string> = {}) =>
-  fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-backstage': '1', ...headers }, body: JSON.stringify(body) });
+  fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-backstage': '1', ...headers }, body: JSON.stringify(body) }).then(notePaired);
+/** A refusal can mean this browser's key was dropped since it was last checked. usePaired looks again. */
+const notePaired = (r: Response) => { if (r.status === 403) dispatchEvent(new Event('backstage-refused')); return r; };
 
 /**
  * Say that a feature was used, to count it (usage.mjs). Only its name goes; it is dropped if this screen is not
@@ -21,6 +23,8 @@ export const track = (feature: string) => {
 export function useFeed() {
   const [D, setD] = useState<Feed | null>(null);
   const [offline, setOffline] = useState(false);
+  // The address names a chat Backstage has nothing for: erased, or older than it keeps.
+  const [missing, setMissing] = useState(false);
   const [chosen, setChosen] = useState<number | null>(null);
   const [follow, setFollow] = useState(true);
   const [position, setPosition] = useState(0);
@@ -44,7 +48,9 @@ export function useFeed() {
       const j: Feed = await (await fetch(`/api/feed?s=${encodeURIComponent(wanted)}&pin=1&full=1&rev=${rev.current}`)).json();
       setOffline(false);
       if (mine !== asked.current) return;
-      if (j.same || !j.sid || (wanted && j.sid !== wanted)) return;
+      if (j.same) return;
+      setMissing(!!wanted && j.sid !== wanted);
+      if (!j.sid || (wanted && j.sid !== wanted)) return;
       rev.current = j.rev;
       setD(j);
       const list = split(j.rows || []);
@@ -89,5 +95,5 @@ export function useFeed() {
   // After you send a comment, go to wherever the work happens next.
   const takeNext = () => { retake.current = true; setFollow(true); refresh(); };
 
-  return { D, offline, requests, chosen, choose, latest, steps, at, follow, goTo, jumpToNow, refresh, forget, takeNext };
+  return { D, offline, missing, requests, chosen, choose, latest, steps, at, follow, goTo, jumpToNow, refresh, forget, takeNext };
 }

@@ -20,6 +20,8 @@ export function usePaired(sid?: string) {
     // Pairing finishes in a tab Backstage opens itself. The key it leaves is shared with this one.
     const stored = (e: StorageEvent) => { if (e.key === 'backstage-key') check(); };
     addEventListener('storage', stored);
+    // Paired five browsers since this one? Its key is gone, and it should offer to pair again.
+    addEventListener('backstage-refused', check);
     // That tab asks whether the chat is already on screen, so it need not open a second copy.
     const channel = new BroadcastChannel('backstage');
     channel.onmessage = e => {
@@ -27,12 +29,19 @@ export function usePaired(sid?: string) {
       check();
       if (!e.data.paired || e.data.paired === sid) channel.postMessage({ here: e.data.paired });
     };
-    return () => { removeEventListener('storage', stored); channel.close(); };
+    return () => { removeEventListener('storage', stored); removeEventListener('backstage-refused', check); channel.close(); };
   }, [check, sid]);
 
   const pair = useCallback(async () => {
+    // Backstage's own window pairs itself. A link would open in another browser and pair that one.
+    const own = (window as { backstageWindow?: { pair: () => Promise<string | null> } }).backstageWindow;
+    if (own) {
+      const key = await own.pair().catch(() => null);
+      if (key) localStorage.setItem('backstage-key', key);
+      return check();
+    }
     setAsked(true);
     try { await post('/pair', { sid }); } catch { setAsked(false); }
-  }, [sid]);
+  }, [sid, check]);
   return { paired, asked, pair, check };
 }
