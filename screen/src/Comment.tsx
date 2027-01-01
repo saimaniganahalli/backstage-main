@@ -28,13 +28,15 @@ const tool = { height: 28, minHeight: 0, padding: '0 var(--space-xs)', fontSize:
 /** Said when Send is pressed with nothing typed. */
 const EMPTY = 'Say what to change, then send.';
 
-export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickChange, onPoint, onSent, shots, onShots, onSnap, snapFailed, clip, onClip, onRecord, filming, measured, onUnmeasure, draft, onDraftUsed, said, hintSlot }: {
+export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickChange, onPoint, onSent, shots, onShots, onSnap, snapFailed, clip, onClip, onRecord, filming, measured, onUnmeasure, draft, onDraftUsed, said, hintSlot, tried }: {
   D: Feed | null; open: boolean; paired: boolean; onPair: () => void; pick: Pick | null; live: boolean; appPath: string | null;
   /** The line above the box already says where your requests and comments stand, so the box does not repeat it. */
   said: boolean;
   onPickChange: (pick: Pick | null) => void; onPoint: () => void; onSent: () => void;
   shots: Shot[]; onShots: (shots: Shot[]) => void; onSnap: () => void; snapFailed: boolean;
   clip: Frame[]; onClip: (clip: Frame[]) => void; onRecord: () => void; filming: boolean;
+  /** You tried a request and said no: what you send goes back as that answer, with the recording. */
+  tried?: { id: number; req: string } | null;
   /** What you measured in your app, which goes with the comment. */
   measured: Measured | null; onUnmeasure: () => void;
   /** Words that were handed over (a token to ask about): they go in the box, ready to finish. */
@@ -50,6 +52,10 @@ export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickCh
   const going = useRef(false);
   // The skills installed on this computer, asked for the first time you type "/". Picked ones ride with the note.
   const [installed, setInstalled] = useState<{ name: string; about: string; where: string }[] | null>(null);
+  // Notes you saved to use again. They are offered by "/" with the skills, above them.
+  const [notes, setNotes] = useState<{ id: string; text: string }[]>([]);
+  const [noted, setNoted] = useState('');
+  useEffect(() => { if (D?.sid) fetch('/api/saved').then(r => r.json()).then(j => setNotes(j.notes || []), () => {}); }, [D?.sid, open]);
   const mirror = useRef<HTMLDivElement>(null);
   const [caret, setCaret] = useState(0);
   const [dismissed, setDismissed] = useState(false);
@@ -67,6 +73,20 @@ export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickCh
       .sort((a, b) => Number(b.name.toLowerCase().startsWith(q)) - Number(a.name.toLowerCase().startsWith(q))).slice(0, 40);
   }, [slash, installed]);
   const about = useMemo(() => new Map((installed || []).map(k => [k.name, k])), [installed]);
+  // A saved note is listed by its id behind a newline, which no skill's name can start with.
+  const mine = useMemo(() => (slash ? notes.filter(n => n.text.toLowerCase().includes(slash.q)).map(n => '\n' + n.id) : []), [slash, notes]);
+  const noteOf = (value: string) => notes.find(n => '\n' + n.id === value);
+  const listed = [...mine, ...offered.map(k => k.name)];
+  // What is in the box, when it is a note you have saved.
+  const same = notes.find(n => n.text === text.trim());
+  const keepNote = async () => {
+    const r = await tryPost(same ? '/saved/forget' : '/saved', same ? { id: same.id } : { text }, { 'x-backstage-key': pairKey() });
+    if (!r.ok) return setFailure(r.say);
+    setNotes((r.json as { notes: { id: string; text: string }[] }).notes);
+    setNoted(same ? 'Forgotten.' : 'Saved. Type / to use it again.');
+    field.current?.focus();
+  };
+  useEffect(() => setNoted(''), [text]);
   // A skill is part of the sentence: "make it calmer with /emil-design-foundations". Any "/word" that is an
   // installed skill is one, and goes along with the note by name. It is shown inline, marked, as you type.
   const pieces = useMemo(() => text.split(/((?:^|(?<=\s))\/[\w.:-]+)/), [text]);
@@ -74,7 +94,7 @@ export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickCh
   // Choosing a skill completes the "/word" in place, with a space after it, and carries on typing from there.
   const choose = (name: string) => {
     if (!slash) return;
-    const put = `/${name} `, end = slash.at + put.length;
+    const put = noteOf(name)?.text ?? `/${name} `, end = slash.at + put.length;
     setText(t => t.slice(0, slash.at) + put + t.slice(caret).replace(/^ /, ''));
     setTimeout(() => { const f = field.current; if (f) { f.focus(); f.setSelectionRange(end, end); setCaret(end); } }, 0);
   };
@@ -163,7 +183,7 @@ export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickCh
     // Shown at a desktop's, a tablet's or a phone's width: the agent is told, so it fixes the layout you were looking at.
     const seen = live ? { size: viewNow() } : {};
     try {
-      const r = await tryPost('/note', { sid: D!.sid, text: words, now, ...(inline.length ? { skills: inline } : {}), ...spot, ...picture, ...sized, ...seen, ...(clip.length ? { clip } : {}) }, { 'x-backstage-key': pairKey() });
+      const r = await tryPost('/note', { sid: D!.sid, text: words, now, ...(inline.length ? { skills: inline } : {}), ...spot, ...picture, ...sized, ...seen, ...(clip.length ? { clip, ...(tried ? { tried: tried.id } : {}) } : {}) }, { 'x-backstage-key': pairKey() });
       if (!r.ok) { setFailure(r.say); return; }
       setFailure(null); setText(''); onPickChange(null); onShots([]); onClip([]); onSent();
     } finally { going.current = false; setSending(false); }
@@ -205,12 +225,12 @@ export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickCh
                   ))}
                 </ul>
                 <div className="field">
-<Autocomplete.Root items={(installed || []).map(k => k.name)} filteredItems={offered.map(k => k.name)} value={text} autoHighlight
-                  open={!!slash && !dismissed && offered.length > 0} onOpenChange={(next: boolean) => { if (!next) setDismissed(true); }}
+<Autocomplete.Root items={[...notes.map(n => '\n' + n.id), ...(installed || []).map(k => k.name)]} filteredItems={listed} value={text} autoHighlight
+                  open={!!slash && !dismissed && listed.length > 0} onOpenChange={(next: boolean) => { if (!next) setDismissed(true); }}
                   onValueChange={(next: string, details: { reason: string }) => { if (details.reason === 'item-press') choose(next); else { setText(next); setCaret(field.current?.selectionStart ?? next.length); } }}>
                 <div className="note-box">
                 <div className="note-mirror" ref={mirror} aria-hidden="true">{pieces.map((w, i) => (w.startsWith('/') && about.has(w.slice(1)) ? <mark key={i}>{w}</mark> : w))}{'\u200b'}</div>
-                <Autocomplete.Input id="text" aria-invalid={failure === EMPTY || undefined} aria-describedby={failure === EMPTY ? 'empty' : 'hint'} ref={field as never} render={<textarea />} style={{ background: 'transparent', boxShadow: 'none', outline: 'none', resize: 'none', padding: 'var(--space-xxs) var(--space-xs)', minHeight: 0 }} maxLength={NOTE_CHARS} aria-label="Your note" placeholder={shots.length ? `What should change in ${shots.length > 1 ? 'these pictures' : 'this picture'}?` : 'What needs fixing? Type / to pick a skill.'}
+                <Autocomplete.Input id="text" aria-invalid={failure === EMPTY || undefined} aria-describedby={failure === EMPTY ? 'empty' : 'hint'} ref={field as never} render={<textarea />} style={{ background: 'transparent', boxShadow: 'none', outline: 'none', resize: 'none', padding: 'var(--space-xxs) var(--space-xs)', minHeight: 0 }} maxLength={NOTE_CHARS} aria-label="Your note" placeholder={shots.length ? `What should change in ${shots.length > 1 ? 'these pictures' : 'this picture'}?` : tried && clip.length ? 'What would you fix?' : notes.length ? 'What needs fixing? Type / for saved notes and skills.' : 'What needs fixing? Type / to pick a skill.'}
                   onScroll={e => { if (mirror.current) mirror.current.scrollTop = e.currentTarget.scrollTop; }}
                   onSelect={e => setCaret((e.currentTarget as unknown as HTMLTextAreaElement).selectionStart ?? 0)}
                   onKeyDown={(e: React.KeyboardEvent<HTMLElement>) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); (e.currentTarget as HTMLElement & { form?: HTMLFormElement }).form?.requestSubmit(); } }} />
@@ -218,12 +238,12 @@ export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickCh
                 {failure === EMPTY && <p id="empty" role="alert"><CircleAlert size={14} aria-hidden="true" />{EMPTY}</p>}
                 <Autocomplete.Portal>
                   <Autocomplete.Positioner anchor={field} side="top" align="start" sideOffset={8} collisionPadding={12}>
-                    <Autocomplete.Popup className="skill-pages" aria-label="Skills on this computer" ref={fit}>
+                    <Autocomplete.Popup className="skill-pages" aria-label={notes.length ? 'Your saved notes, and skills on this computer' : 'Skills on this computer'} ref={fit}>
                       <Autocomplete.List>
                         {(name: string) => (
                           <Autocomplete.Item key={name} value={name}>
-                            <span className="skill-name">{name}</span>
-                            <span className="skill-about">{about.get(name)?.about}</span>
+                            <span className="skill-name">{noteOf(name)?.text ?? name}</span>
+                            <span className="skill-about">{noteOf(name) ? 'Your saved note' : about.get(name)?.about}</span>
                           </Autocomplete.Item>
                         )}
                       </Autocomplete.List>
@@ -250,12 +270,13 @@ export function Comment({ D, open, paired, onPair, pick, live, appPath, onPickCh
                   {live && <Button variant="ghost" id="recordBtn" style={tool} title={clip.length ? 'Record again, in place of this recording' : 'Use your app. Backstage keeps a picture of each step'} disabled={blocked || filming} onClick={onRecord}><Video size={14} aria-hidden="true" /><span className="label">Record</span></Button>}
                 </div>
                   <span className="sends">
+                    {!!text.trim() && !slash && <Button variant="ghost" id="saveNote" type="button" style={tool} disabled={blocked} title={same ? 'Remove this from your saved notes' : 'Keep this note, to use again with /'} onClick={keepNote}>{same ? 'Forget note' : 'Save to reuse'}</Button>}
                     <Button id="send" type="submit" disabled={blocked || sending} title="Cmd+Enter" style={{ height: 32, minHeight: 0, padding: '0 var(--space-m)', borderRadius: inner }}>{sending ? 'Sending…' : busy ? 'Add to queue' : asleep && !D?.wake?.can ? 'Save for the chat' : 'Send comment'}<span className="keys" aria-hidden="true"><i><Command size={12} /></i><i><CornerDownLeft size={12} /></i></span></Button>
                   </span>
                 </div>
                 </div>
                 {/* While the agent is busy the footer already says so, so the hint joins it there. */}
-                <span id="hint">{!(waits && hintSlot) && failure !== EMPTY && hint}</span>
+                <span id="hint" role={noted ? 'status' : undefined}>{noted || (!(waits && hintSlot) && failure !== EMPTY && hint)}</span>
                 {waits && hintSlot && createPortal(hint, hintSlot)}
               </form>
     </div>

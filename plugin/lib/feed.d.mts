@@ -18,6 +18,8 @@ export type Row = {
   /** On a line of Backstage's own: what it sent the agent to read before an edit, or let through unread. */
   /** On a comment: the pictures sent with it, and the comments combined into it. */
   image?: string | null; images?: { file: string; area?: string | null }[]; parts?: { text: string; screen?: string | null; spot?: string | null; image?: string | null; images?: { file: string; area?: string | null }[] }[];
+  /** You tried what this request did, and said whether it behaves how you wanted. */
+  tried?: { ok: boolean; at: number };
   docs?: { area: 'contracts' | 'log' | 'design'; name: string }[]; through?: boolean;
 };
 export type Note = { id: number; req?: number; text: string; state: string; image?: string | null; images?: { file: string }[]; clip?: { file: string }[]; measured?: string[] };

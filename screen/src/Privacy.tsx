@@ -29,7 +29,7 @@ const ASK: Record<Scope, { button: string; title: string; says: (about: About | 
   },
   all: {
     button: 'Erase everything', title: 'Erase everything?',
-    says: about => (about?.old || about?.oldElsewhere ? 'Every chat is erased, and old .backstage folders in your projects are removed. This cannot be undone.' : 'Every chat in every project is erased. This cannot be undone.'),
+    says: about => (about?.old || about?.oldElsewhere ? 'Every chat and saved note is erased, and old .backstage folders in your projects are removed. This cannot be undone.' : 'Every chat in every project is erased, and your saved notes. This cannot be undone.'),
   },
 };
 

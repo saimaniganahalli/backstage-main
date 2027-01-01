@@ -722,7 +722,7 @@ const SCRIPT = origins => `(() => {
   // Recording: while it is on, each time something happens and the page has settled, Backstage gets a copy
   // of how it looks and what you did to cause it. A handful of moments, not a film: that is what an agent can read.
   let rec = null;
-  const named = el => String(el?.getAttribute?.('aria-label') || el?.getAttribute?.('alt') || el?.innerText || el?.getAttribute?.('placeholder') || el?.getAttribute?.('name') || '').replace(/\\s+/g, ' ').trim().slice(0, 60);
+  const named = el => String(el?.getAttribute?.('aria-label') || el?.getAttribute?.('alt') || el?.labels?.[0]?.innerText || el?.innerText || el?.getAttribute?.('placeholder') || el?.getAttribute?.('name') || '').replace(/\\s+/g, ' ').trim().slice(0, 60);
   function moment(kind, el, now) {
     if (!rec || picking || M || X) return;
     // The first thing you did in a burst is the cause; what follows it is the page reacting.

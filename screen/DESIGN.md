@@ -148,6 +148,24 @@ Live, and Before and after, side by side in one track. "Where it changed" is ins
 
 `screen/src/Proof.tsx`, under Done in the log, one card for each note that pointed at a spot: your words (two lines at most), that spot Before and After side by side, then one sentence saying only what the pictures show ("This spot changed", "This spot looks the same", or why it could not be checked). Only "looks the same" asks you anything: "Send it back" (secondary) and "It's fine" (ghost).
 
+## Summary: the answer first
+
+`screen/src/Brief.tsx`, the Summary tab. **What changed**, as a before and after you can press to see on the canvas; **What to check**, as rows that say why each is there, with **Show** where there is a place to go; then **How it got there**, folded once the request is finished, holding the plan, what it knew, how it decided, the screens and the decisions. It describes the whole request wherever the timeline is; what is folded rewinds with it.
+
+A row is something Backstage saw or Claude said: an error still on the page, a rule the gate let an edit through without, another page the change reached, what Claude says it did not check, a choice it made. Never a guess about whether the work is right.
+
+## A note you save
+
+`screen/src/Comment.tsx`, `plugin/lib/saved.mjs`. **Save to reuse** shows beside Send once something is typed; **Forget note** in its place when the box holds a saved one. "/" lists saved notes above skills and puts the words in the box, to send or change. Nothing is kept without the press (contracts §5.10).
+
+## Show me and Try it: see it behave, then answer
+
+`screen/src/TryIt.tsx`, under Done in the log for the request just finished, above its proof cards. One card that moves through: "Why don’t you try it?" with **Show me** and **Try it**; then "Does it behave how you wanted?" with **Yes**, **No** and **Try again**; then one line saying what you answered.
+
+- **Show me:** Backstage tries the change on a copy of your page (`plugin/lib/act.mjs`) and lists each thing it did, with a picture and what the page said back. It saves nothing, never sends a form and never follows a link, and it names the buttons it left alone for that reason.
+- **Try it:** you use your app and Backstage keeps a picture of each step. While you record, the card is away and the bar above holds Stop. The walk-through's last card offers the same **Try it**.
+- **No** puts the pictures in the note box, which asks "What would you fix?". Leaving the card alone changes nothing (contracts §3.1).
+
 ## Toast: a notice that floats
 
 `sonner`, not the system's Toast (contracts §1.4, the user's exception). The `Toaster` is mounted once, in `screen/src/Update.tsx`, at the top right, under the header's buttons (the user's choice, 2026-12-19). It measures where those buttons end, so it follows the header when it wraps.

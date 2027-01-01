@@ -84,7 +84,8 @@ try {
   const lines = () => v.$$eval('#activity li', l => l.map(x => x.querySelector('.what').textContent));
   // The strip has no stage names to press: the ends of the track are reached from the keyboard.
   const toEnd = async () => { await v.focus('#track input'); await v.keyboard.press('End'); }, toStart = async () => { await v.focus('#track input'); await v.keyboard.press('Home'); };
-  const summary = async page => { await page.click('#tabSummary'); await page.waitForSelector('#plan'); };
+  // The working is folded under the lead once a request is finished.
+  const summary = async page => { await page.click('#tabSummary'); await page.waitForSelector('#howBtn'); if (await page.getAttribute('#howBtn', 'aria-expanded') !== 'true') await page.click('#howBtn'); await page.waitForSelector('#plan'); };
   check(await v.getAttribute('#tabActivity', 'aria-selected') === 'true' && await v.isVisible('#activity'), 'the activity log is what you see first');
   check(await doing() === 'Done', 'an earlier chat opens even when a newer one exists', await doing());
   const requestList = async () => { await v.click('#req'); await v.waitForSelector('[role=option]'); const all = await v.$$eval('[role=option]', o => o.map(x => x.textContent)); await v.keyboard.press('Escape'); await sleep(300); return all; };
@@ -441,7 +442,7 @@ try {
   await v.keyboard.press('Escape'); await sleep(300);
   // The same detail opens from the log, under Done, after the walk-through.
   const nexts = await v.$$eval('#doneNext button', l => l.map(x => x.textContent.trim()));
-  check(nexts.join(' | ') === 'View a walk-through of the changes | Track usage', 'under Done, the log says what to do next: a walk-through of the changes, then Track usage', nexts.join(' | '));
+  check(nexts.join(' | ') === 'Show me | Try it | View a walk-through of the changes | Track usage', 'under Done, the log says what to do next: show me, try it, a walk-through of the changes, then Track usage', nexts.join(' | '));
   await v.click('#logCost'); await v.waitForSelector('#cost', { timeout: 8000 }).catch(() => {});
   check(((await v.innerText('#cost').catch(() => '')) || '').includes('Today in this chat'), 'and Track usage opens what this request cost, with the day so far');
   await v.keyboard.press('Escape'); await sleep(300);
