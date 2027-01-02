@@ -104,13 +104,13 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 /* The bar between the canvas and the activity panel. It takes the gap that was there and costs no space. Its grip is
    a small rounded pill in the middle of the bar: quiet until the bar is reached, then it darkens. */
 .splitter { flex: none; position: relative; width: var(--space-l); cursor: col-resize; touch-action: none; border-radius: var(--radius-xs); }
-.splitter > span { position: absolute; top: 50%; left: 50%; width: 4px; height: 40px; translate: -50% -50%; border-radius: var(--radius-full); background: var(--neutral-4); transition: background-color 150ms ease-out, height 150ms ease-out; }
-@media (hover: hover) and (pointer: fine) { .splitter:hover > span { background: var(--neutral-6); height: 48px; } }
+.splitter > span { position: absolute; top: 50%; left: 50%; width: 4px; height: 40px; translate: -50% -50%; border-radius: var(--radius-full); background: light-dark(var(--neutral-7), var(--neutral-6)); transition: background-color 150ms ease-out, height 150ms ease-out; }
+@media (hover: hover) and (pointer: fine) { .splitter:hover > span { background: var(--neutral-8); height: 48px; } }
 .splitter:active > span { background: var(--color-1); height: 48px; }
 .splitter:focus-visible { outline: 2px solid var(--color-1); outline-offset: -2px; }
-.splitter:focus-visible > span { background: var(--neutral-6); }
+.splitter:focus-visible > span { background: var(--neutral-8); }
 /* With the panel hidden the bar stays at the edge as the way back, so it is a little more visible. */
-.splitter.hidden > span { background: var(--neutral-5); }
+.splitter.hidden > span { background: light-dark(var(--neutral-7), var(--neutral-6)); }
 @media (prefers-reduced-motion: reduce) { .splitter > span { transition: none; } }
 /* The canvas is a framed card: your app's address above it, where the work has got to below it. */
 /* The older-turn ribbon is a third bar: the picture gives up its height, so nothing leaves the card. */
@@ -233,7 +233,7 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .walk-bar .seg.end { flex: 0 1 auto; }
 .walk-bar .seg.end .rail { flex: none; width: var(--space-xl); }
 .walk-bar .name { flex: none; white-space: nowrap; }
-.walk-bar .rail { flex: 1 1 var(--space-l); min-width: var(--space-s); height: 6px; border-radius: var(--radius-full); background: var(--neutral-5); transition: background-color var(--motion-duration, 200ms) var(--motion-easing, ease-out); }
+.walk-bar .rail { flex: 1 1 var(--space-l); min-width: var(--space-s); height: 6px; border-radius: var(--radius-full); background: light-dark(var(--neutral-6), var(--neutral-5)); transition: background-color var(--motion-duration, 200ms) var(--motion-easing, ease-out); }
 @media (hover: hover) and (pointer: fine) { .walk-bar .seg:hover { color: var(--neutral-10); } }
 @media (hover: hover) and (pointer: fine) { .walk-bar .seg:hover .rail { background: var(--neutral-7); } }
 .walk-bar .seg.seen .rail { background: var(--neutral-8); }
@@ -243,7 +243,7 @@ div.stage { --bar: 44px; container-type: size; justify-content: center; }
 .walk-bar.many .seg:not(.end) .name { display: none; }
 /* On a narrow strip the names go and every piece is the same width. */
 .player { container-type: inline-size; }
-@container (max-width: 420px) { .walk-bar { gap: var(--space-xxs); } .walk-bar .name { display: none; } .walk-bar .seg.end { flex: 1 1 0; } .walk-bar .seg.end .rail { flex: 1 1 0; width: auto; } }
+@container (max-width: 420px) { .walk-bar { gap: var(--space-xxs); } .walk-bar .name { display: none; } .walk-bar .seg:not(.here, .seen) .rail { background: light-dark(var(--neutral-7), var(--neutral-6)); } .walk-bar .seg.end { flex: 1 1 0; } .walk-bar .seg.end .rail { flex: 1 1 0; width: auto; } }
 @media (prefers-reduced-motion: reduce) { .walk-bar .rail { transition: none; } }
 .empty { position: absolute; inset: 0; display: grid; place-content: center; gap: var(--space-xxs); text-align: center; color: light-dark(var(--neutral-8), var(--neutral-7)); padding: var(--space-xl); }
 .empty b { color: var(--neutral-10); font-weight: var(--weight-body-heavy); }
@@ -1044,7 +1044,9 @@ html, body { overscroll-behavior: none; }
 button, a, input, [role="button"] { touch-action: manipulation; }
 button, [role="button"] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 /* A finger needs more than the thin bar to take hold of. */
-@media (pointer: coarse) { .splitter::before { content: ''; position: absolute; inset: 0 calc(-1 * var(--space-m)); } }
+/* The grip is drawn thin and taken hold of wider. */
+.splitter::before { content: ''; position: absolute; z-index: 1; inset: 0 calc(-1 * var(--space-xs)); }
+@media (pointer: coarse) { .splitter::before { inset: 0 calc(-1 * var(--space-l)); } }
 
 /* Controls the screen draws itself wear the system's focus ring and its press, so all of them answer alike. */
 :is(.proj .chip, button.chip, .trace .jump, .trace h3 .stage, .note .more, .walk-bar .seg, .link, .agents .agent, .sent-pictures button, .activity .working-switch, #track button.dot, .tick):focus-visible { outline: var(--focus-ring-outline, max(2px, var(--border-m)) solid var(--cte-focus, var(--color-1))); outline-offset: 0; }
@@ -1072,3 +1074,33 @@ button, [role="button"] { -webkit-user-select: none; user-select: none; -webkit-
 .trace .done-next .proof ol.acted { display: flex; flex-direction: column; gap: var(--space-s); align-self: stretch; margin: 0; padding: 0; list-style: none; }
 .trace .done-next .proof ol.acted li { display: flex; flex-direction: column; gap: var(--space-xxs); margin: 0; padding: 0; }
 .tryit .proof-acts { flex-wrap: wrap; }
+/* Quiet text still has to be read. The theme's light greys sit under 4.5 to 1, so hints, unpicked tabs and the
+   words in a popover take the screen's own quiet ink. */
+.panel p.ui-part, .ui-popup p.ui-part.ui-copy, .ui-input::placeholder, .themed-input::placeholder { color: light-dark(var(--neutral-8), var(--neutral-7)); }
+.ui-tab.ui-button:not([data-active]) { color: light-dark(var(--neutral-8), var(--neutral-7)); }
+@media (hover: hover) and (pointer: fine) { .ui-tab.ui-button:not([data-active]):not(:disabled):hover { color: var(--neutral-10); } }
+/* With a mouse nothing is smaller than 24px to hit. */
+#costBtn, #nowReq, .trace h3 .stage, .trace .jump, #shipMoreBtn, #detailsBtn { min-height: calc(var(--space-l) + var(--space-s)) !important; }
+/* With a finger nothing is smaller than 44px (twice --space-xl). The theme writes heights on the element, hence !important.
+   Dots on the timeline and the strip's pieces are drawn small on purpose and are reached around instead. */
+@media (pointer: coarse) {
+  :is(button:not([role='switch'], [role='checkbox'], [role='radio'], [role='slider'], .tick, .seg, #track button), a.themed-button,
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden']), textarea, .themed-select-option, [role='menuitem']) { min-height: calc(var(--space-xl) * 2) !important; }
+  :is(button:not([role='switch'], [role='checkbox'], [role='radio'], [role='slider'], .tick, .seg, #track button), a.themed-button) { min-width: calc(var(--space-xl) * 2) !important; }
+  .walk-bar .seg::after { inset: calc(-1 * var(--space-l)) 0; }
+}
+/* The bigger buttons need room: rows grow or wrap, and a phone's header gives up words before it gives up Ship. */
+@media (pointer: coarse) {
+  .ui-part.ui-row { height: auto !important; }
+  div.stage { --bar: calc(var(--space-xl) * 2 + var(--space-s)); }
+  .tools { flex-wrap: wrap; }
+  .tools .sends { margin-left: auto; }
+}
+@media (pointer: coarse) and (max-width: 430px) {
+  #agentsBtn .word, #agentsBtn small { display: none; }
+  #agentsBtn, #shipBtn { padding-inline: var(--space-s) !important; justify-content: center; }
+  .top #moreBtn { flex: 0 1 auto; min-width: 0 !important; overflow: hidden; justify-content: flex-start; }
+  .top .brand { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .top .right { gap: var(--space-xxs); }
+}
+@media (pointer: coarse) and (max-width: 340px) { .screen #privacyBadge, .screen #prevChange, .screen #nextChange { min-width: 0 !important; } }

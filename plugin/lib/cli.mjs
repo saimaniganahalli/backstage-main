@@ -6,7 +6,7 @@ import net from 'node:net';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { createUsage, usageLines } from './usage.mjs';
-import { p, readJSON, writeJSON, ensureHome, loadConfig, saveConfig, daemonInfo, alive, viewerUrl, DEFAULT_PORT, diag, VERSION, compareVersions, HOLD_DEFAULT_MIN, HOLD_MAX_MIN, normWs, wsConfig, rotate } from './common.mjs';
+import { p, readJSON, writeJSON, ensureHome, loadConfig, saveConfig, daemonInfo, alive, viewerUrl, projectId, DEFAULT_PORT, diag, VERSION, compareVersions, HOLD_DEFAULT_MIN, HOLD_MAX_MIN, normWs, wsConfig, rotate } from './common.mjs';
 import { leftInProject } from './retain.mjs';
 import { releaseState } from './releasestep.mjs';
 import { launchBrowser, installBrowser } from './browser.mjs';
@@ -130,6 +130,8 @@ async function main() {
   const c = loadConfig();
   const w = c.workspaces[ws] || (c.workspaces[ws] = { state: 'off' });
   const session = argSession || process.env.CLAUDE_SESSION_ID || null;
+  // What a link opens on: this chat, else this project. The bare address follows whichever project was busy last.
+  const here = () => session || (w.state === 'off' ? null : projectId(ws));
 
   if (cmd === 'stop') {
     w.state = 'off'; saveConfig(c); diag('command', { cmd, ws });
@@ -139,7 +141,7 @@ async function main() {
   if (cmd === 'pause') {
     w.state = 'paused'; saveConfig(c); diag('command', { cmd, ws });
     const d = daemonInfo();
-    console.log(`Backstage paused for ${ws}. Run /backstage resume to carry on.` + (d && alive(d.pid) ? ` The viewer is still at ${viewerUrl(d.port)}` : ''));
+    console.log(`Backstage paused for ${ws}. Run /backstage resume to carry on.` + (d && alive(d.pid) ? ` The viewer is still at ${viewerUrl(d.port, here())}` : ''));
     return;
   }
   if (cmd === 'url') {
@@ -194,14 +196,14 @@ async function main() {
   }
   if (cmd === 'browser') {
     const { openBrowser } = await import('../browser/launch.mjs');
-    const r = openBrowser(session || ''); diag('command', { cmd, ws, ok: r.ok });
+    const r = openBrowser(here() || ''); diag('command', { cmd, ws, ok: r.ok });
     console.log(r.line);
     return;
   }
   if (cmd === 'pair') {
     if (w.state !== 'on' && !terminal) { console.log('Backstage is not on for this project. Type /backstage first.'); return; }
     const d = await ensureDaemon();
-    const r = await api(d.port, '/pair', { sid: session });
+    const r = await api(d.port, '/pair', { sid: here() });
     console.log(r?.ok ? 'Opened Backstage in your browser. Notes can now be sent from that browser.' : 'The viewer did not answer. Type /backstage, then /backstage pair again.');
     return;
   }
@@ -245,7 +247,7 @@ async function main() {
   if (cmd === 'status') {
     const d = daemonInfo(), up = d && alive(d.pid);
     const wc = wsConfig(ws);
-    console.log(`Workspace ${ws}: ${w.state}. Hold: ${wc.hold ? 'on, reverts after ' + wc.holdTimeoutMin + ' min' : 'off'}. Daemon: ${up ? 'running at ' + viewerUrl(d.port) : 'not running'}.`);
+    console.log(`Workspace ${ws}: ${w.state}. Hold: ${wc.hold ? 'on, reverts after ' + wc.holdTimeoutMin + ' min' : 'off'}. Daemon: ${up ? 'running at ' + viewerUrl(d.port, here()) : 'not running'}.`);
     if (w.state !== 'on') { console.log(`Backstage is ${w.state} for this project. Type /backstage to turn it on.`); return; }
     if (!up) { console.log('The viewer is not running. Type /backstage to start it.'); return; }
     const left = leftInProject(ws);
@@ -263,11 +265,11 @@ async function main() {
   if (terminal) {
     // A browser is paired once. Pairing again on every run would push the older ones out.
     const known = readJSON(p('pair.json'), { keys: [] }).keys.length > 0;
-    if (known) openPage(viewerUrl(d.port));
-    else await api(d.port, '/pair', { sid: null });
+    if (known) openPage(viewerUrl(d.port, here()));
+    else await api(d.port, '/pair', { sid: here() });
     console.log([
       ...r.lines,
-      `Backstage is open in your browser (${viewerUrl(d.port)}).${known ? ' If it asks you to pair, run /backstage pair.' : ''}`,
+      `Backstage is open in your browser (${viewerUrl(d.port, here())}).${known ? ' If it asks you to pair, run /backstage pair.' : ''}`,
       'Now start claude in this folder.',
     ].join('\n'));
     return;

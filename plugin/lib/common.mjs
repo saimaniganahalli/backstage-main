@@ -103,6 +103,8 @@ export function outbound(destination, kind, outcome) {
 export function daemonInfo() { return readJSON(p('daemon.json'), null); }
 export function alive(pid) { try { process.kill(pid, 0); return true; } catch { return false; } }
 export function viewerUrl(port, sessionId) { return `http://${HOST}:${port}/` + (sessionId ? `s/${encodeURIComponent(sessionId)}` : ''); }
+/** A project's own id, for where there is no chat to name: a terminal, or a project no chat has started in yet. */
+export const projectId = wsPath => 'ws-' + crypto.createHash('sha1').update(wsPath).digest('hex').slice(0, 8);
 export function wsConfig(ws) { const w = loadConfig().workspaces[ws] || {}; return { state: w.state || 'off', url: w.url || null, hold: w.hold === true, jev: w.jev === true, wake: w.wake !== false, checks: w.checks !== false, design: w.design || null, designAuto: w.designAuto === true, trails: w.trails === true, allow: w.allow || [], release: w.release || null, holdTimeoutMin: Math.min(HOLD_MAX_MIN, Number(w.holdTimeoutMin || HOLD_DEFAULT_MIN)) }; }
 export function normWs(w) { return path.resolve(String(w || '.')).replace(/\/+$/, '') || '/'; }
 
@@ -110,15 +112,34 @@ export function normWs(w) { return path.resolve(String(w || '.')).replace(/\/+$/
 // own history. The branch is read from git's own files, so asking costs nothing. A worktree keeps its HEAD
 // elsewhere and says where. A folder that is not a repository, or has no branch checked out, has none.
 const branchSeen = new Map();
+// The git folder a folder's work is recorded in, or null outside a repository.
+function gitDirOf(at) {
+  let d = at;
+  for (let i = 0; i < 8; i++) {
+    const f = path.join(d, '.git');
+    if (fs.existsSync(f)) return fs.statSync(f).isDirectory() ? f : path.resolve(d, fs.readFileSync(f, 'utf8').replace(/^gitdir:\s*/, '').trim());
+    if (path.dirname(d) === d) break;
+    d = path.dirname(d);
+  }
+  return null;
+}
+/** Which project a folder belongs to: its repository, so its worktrees count as one. Outside a repository, the folder. */
+export function repoOf(dir) {
+  const at = normWs(dir);
+  try {
+    const g = gitDirOf(at);
+    if (!g) return at;
+    const common = path.join(g, 'commondir');
+    return fs.existsSync(common) ? path.resolve(g, fs.readFileSync(common, 'utf8').trim()) : g;
+  } catch { return at; }
+}
 export function branchOf(dir) {
   const at = normWs(dir), kept = branchSeen.get(at);
   if (kept && Date.now() - kept.t < 2000) return kept.name;
   let name = '';
   try {
-    let d = at, dot = null;
-    for (let i = 0; i < 8 && !dot; i++) { const f = path.join(d, '.git'); if (fs.existsSync(f)) dot = f; else if (path.dirname(d) === d) break; else d = path.dirname(d); }
-    if (dot) {
-      const gitDir = fs.statSync(dot).isDirectory() ? dot : path.resolve(path.dirname(dot), fs.readFileSync(dot, 'utf8').replace(/^gitdir:\s*/, '').trim());
+    const gitDir = gitDirOf(at);
+    if (gitDir) {
       const head = fs.readFileSync(path.join(gitDir, 'HEAD'), 'utf8').trim();
       if (head.startsWith('ref: refs/heads/')) name = head.slice('ref: refs/heads/'.length);
     }

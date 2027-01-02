@@ -3,7 +3,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { split, stepsOf, type Feed } from './story';
 
 // The chat named in the address, when the link points at one.
-const wanted = decodeURIComponent((location.pathname.match(/^\/[st]\/(.+)$/) || [])[1] || '');
+let wanted = decodeURIComponent((location.pathname.match(/^\/[st]\/(.+)$/) || [])[1] || '');
+// `ws-…` names a project rather than one chat, so the answer is whichever chat is newest there.
+const onlyChat = wanted.startsWith('ws-') ? '' : wanted;
 
 export const pairKey = () => localStorage.getItem('backstage-key') || '';
 export const post = (path: string, body: object, headers: Record<string, string> = {}) =>
@@ -49,8 +51,10 @@ export function useFeed() {
       setOffline(false);
       if (mine !== asked.current) return;
       if (j.same) return;
-      setMissing(!!wanted && j.sid !== wanted);
-      if (!j.sid || (wanted && j.sid !== wanted)) return;
+      setMissing(!!onlyChat && j.sid !== onlyChat);
+      if (!j.sid || (onlyChat && j.sid !== onlyChat)) return;
+      // The bare address keeps to the project it first shows, so a note never follows another one's work.
+      if (!wanted && location.pathname === '/' && j.project) { history.replaceState(history.state, '', `/s/${j.project}${location.search}`); wanted = j.project; }
       rev.current = j.rev;
       setD(j);
       const list = split(j.rows || []);

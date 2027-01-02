@@ -30,7 +30,7 @@ export type Feed = {
   loaded?: { t: number; file: string }[]; trailsOn?: boolean;
   helpers?: Helper[];
   trails?: { patterns: { pattern: string; seen: number }[]; file: string; byRequest: Record<string, Record<'looked_for' | 'found' | 'chose' | 'why' | 'not_checked' | 'corrected', string>> };
-  same?: boolean; preview?: boolean; sid: string; ws?: string; branch?: string; /** The chat, its count of changes and its helpers: "<sid>:<n>:<done>/<all>". */ rev: string | number; now: number; idle?: boolean; stopped?: boolean; problem?: string;
+  same?: boolean; preview?: boolean; sid: string; ws?: string; /** The id in this folder's own address (`/s/ws-…`). */ project?: string; branch?: string; /** The chat, its count of changes and its helpers: "<sid>:<n>:<done>/<all>". */ rev: string | number; now: number; idle?: boolean; stopped?: boolean; problem?: string;
   /** What each of Claude's replies used, priced, and the date the prices were looked up. */
   spend?: import('../../screen/src/spend').Spent[]; priced?: string;
   rows?: Row[]; seen?: Seen[]; notes?: Note[]; queue?: Waiting[]; newer?: string; heldIn?: string;

@@ -438,7 +438,7 @@ export function App() {
           {/* Quietest to loudest: who is working, then Ship. */}
           <Models open={panel === 'models'} anchor={more} onToggle={open => { setPick(null); setPanel(open ? 'models' : null); }} />
           {/* What every agent is doing. The comment box has its own place, at the foot of the activity panel. */}
-          <Agents sid={D?.sid} busy={D?.idle === false} open={panel === 'agents'} onToggle={open => { setPick(null); setPanel(open ? 'agents' : null); }} />
+          <Agents ws={D?.ws} sid={D?.sid} busy={D?.idle === false} open={panel === 'agents'} onToggle={open => { setPick(null); setPanel(open ? 'agents' : null); }} />
           {/* Last and filled: the one thing to do with the work, where publishing usually sits. */}
           <Ship D={D} hub={hub} open={panel === 'ship'} quiet={panel !== null} onToggle={open => { setPick(null); setPanel(open ? 'ship' : null); }} />
         </span>

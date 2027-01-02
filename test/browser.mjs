@@ -116,6 +116,19 @@ try {
   check(await note() === 200, 'and a note from the window is accepted');
   if (shots) { await sleep(1500); fs.writeFileSync(path.join(shots, 'browser-paired.png'), await page.screenshot()); }
 
+  console.log('== asked from another project');
+  // What /backstage browser does while the window is already open: a second start, naming its own chat.
+  const ask = async chat => {
+    spawn(electron, [`--user-data-dir=${path.join(root, 'electron')}`, path.join(plugin, 'browser/main.js'), chat], { env, stdio: 'ignore' });
+    await page.waitForURL(`**/s/${chat}`, { timeout: 15000 }).catch(() => {});
+    return page.url();
+  };
+  const moved = await ask('ws-0a1b2c3d');
+  check(moved === `http://127.0.0.1:${PORT}/s/ws-0a1b2c3d`, 'the open window goes to the project it was asked from', moved);
+  const back = await ask('one');
+  check(back === `http://127.0.0.1:${PORT}/s/one`, 'and back again', back);
+  await page.frameLocator('#app').locator('h1').waitFor({ timeout: 30000 });
+
   console.log('== it updates when the plugin does');
   const css = path.join(plugin, 'lib/screen/screen.css');
   fs.appendFileSync(css, '\n/* the next release */\n');

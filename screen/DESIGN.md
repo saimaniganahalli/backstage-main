@@ -36,6 +36,12 @@ A coloured dot never stands alone: it sits beside the word it colours ("Connecte
 
 A button that is only an icon is as wide as it is tall, so the space is the same on every side. A theme button writes its padding on the element, so set it with `style`, not in `screen.css`. `test/guard-smoke.mjs` checks it.
 
+## Quiet text and small targets
+
+- Quiet text is `light-dark(var(--neutral-8), var(--neutral-7))`, hints in fields, unpicked tabs and popover words included. The theme's lighter greys sit under 4.5 to 1 in light.
+- With a mouse nothing is under 24px to hit. With a finger (`pointer: coarse`) it is 44px, twice `--space-xl`: buttons grow, and what is drawn small on purpose (the strip's pieces, the grip) is reached around. The rules are at the end of `screen.css`.
+- What can only be seen to be used (the grip, the strip's rails without names) is 3 to 1 or more.
+
 ## Steps: an ordered list
 
 `screen/src/Steps.tsx`. Use it when the order is the point and each item is a short title with an optional note: a plan, a queue. Use a plain `<ul>` when order does not matter. Use the activity log when items are placed in time.
