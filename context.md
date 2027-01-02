@@ -23,8 +23,8 @@ Backstage is a Claude Code plugin that shows what the agent is doing on screen, 
 
 | | |
 |---|---|
-| Working on | Nothing in flight. Each project's own screen and light-mode readability are released. |
-| Last release | 0.0.76-m0.72 (2027-01-02). |
+| Working on | Nothing in flight. |
+| Last release | 0.0.77-m0.73 (2027-01-02). |
 | Built, not released | Nothing. |
 | Where else to look | `roadmap.md` (order of work), `backlog.md` (gaps), `RELEASE.md` (releasing), `screen/DESIGN.md` (screen patterns). |
 
@@ -36,29 +36,46 @@ Undecided, and waiting on the user. Move an item into the log below once it's se
 
 | # | Question | Raised | Notes |
 |---|---|---|---|
-| O-35 | Move Backstage's repository out of iCloud Drive? | 2026-12-26 | The polish PRD asks for `~/backstage-m0` to be the one true copy and says to ask before moving anything. Nothing was moved: the Conductor workspaces in this repository keep their git data inside the iCloud copy (`…/CloudDocs/ALOI Space/Development/backstage-main`), so moving or archiving it breaks them. Options: (a) after 0.0.72 ships, point Conductor at a fresh clone outside iCloud, make new workspaces there, and archive the iCloud copy once the old ones are closed (my pick); (b) leave it. |
-| O-34 | Is one permission prompt per chat for note pictures acceptable? | 2026-12-25 | Pictures on a note are now kept in Backstage's own folder, outside the project. Claude Code asks before reading a file there (checked with a real model in manual and accept-edits modes); quiet chats Backstage runs are given the folder, so they do not ask. Options: (a) keep it, one prompt per chat (my pick); (b) keep pictures in the project under `.backstage/`, private (the PRD's fallback); (c) Backstage's hook allows reading its own pictures folder, which widens a permission and needs your word. |
-| O-33 | Go with the patch PRD's recommended defaults for its six open calls? | 2026-12-25 | Built that way. Trails off everywhere until turned on; pictures and the patterns file in Backstage's folder; reads stay open to unpaired screens; checkbox, radio and select state kept in page copies; age by file time; old project files left until you erase them. |
-| O-31 | Ratify or strike the Draft clauses in `contracts.md`, Article 7 (§7.1, §7.3 to §7.7) and the `screen/DESIGN.md` half of §1.4? | 2026-12-25 | §7.2 was merged into §1.4 in the clean-up. Each stays Draft until you say. |
-| O-28 | Should a "yes" after trying a change be kept as a check, tried again after later changes? | 2026-12-22 | The other half, acting the change out, is decided (2027-01-01). A kept check needs the recording kept past 30 days, which §5.8 allows only for "what Backstage has learned to check". My pick: ask again once acting out has been used. |
-| O-27 | What does Backstage sell, to whom, and under what name? | 2026-12-22 | Sai asked to brainstorm "teach Backstage how you work", a business model canvas and competitors. Draft in `.context/positioning/canvas.md`: sell "what changed that you did not ask for, and was your way followed", not point-and-steer. "Agentic agency" and "Backstage" both collide with existing names. Nothing built (§6.3). |
-| O-24 | Which ways to improve the before-and-after walk-through do you want? | 2026-12-21 | Found, not built (REQ-47): (a) flick Before/After from the keyboard, today only the mouse does it; (b) keep your Before/After choice from one change to the next (it goes back to After each time, `Canvas.tsx`); (c) name the file each change was made in, on its card; (d) a link from each card to its line in the log, and back; (e) the switch says "Where it changed" and "Before and after" for two views of the same thing, and the walk-through is only reached from the second; (f) a way to share the walk-through with someone else (a link or a recording). My pick: (a), (b) and (c): small, and they remove presses. |
-| O-23 | What should "track your usage" show for the person's own AI tools, and from where? | 2026-12-21 | Backstage already prices each Claude Code reply from the chat's transcript (`plugin/lib/spend.mjs`: "about 42¢" per request, the day so far) and counts its own features (`/usage`). Options: (a) local only: cost and tokens per request, day, week and month, per tool, from what Backstage sees (my pick; needs no key and no account); (b) (a) plus the provider's own totals, which need an **admin** key from an organisation (Anthropic's Usage and Cost API, OpenAI's `/v1/organization/costs`), so not for individuals; (c) plan limits left (5-hour, weekly): not found as an API in the docs I read, so (c) is only Claude Code's own `/usage`. Also open: a monthly limit the person sets, with a warning. Nothing built (§6.3). |
-| O-20 | Keep Measure, X-ray and Tokens, or fold them away? | 2026-12-21 | Each was used 2 to 5 times in the three days counted (2026-12-19 to 21), against 261 for the timeline and 40 for notes. Three days and one user are too few to cut on. `roadmap.md` (L3) proposes looking again after two weeks. |
-| O-18 | Where should the auto-connect line sit for a design system page Jev is sure of: 0.9 as logged, or lower? | 2026-12-19 | In the 48-link test no link reached 0.9, so 0.9 would auto-connect nothing and suggest everything. At 0.7 it would auto-connect 16 of 24 real pages with 0 wrong; at 0.8, 10 of 24 with 0 wrong; the best look-alike scored 0.37. Read off the same made-up cases, so provisional. Options: 0.7 (my pick, a 0.22 margin over the best not-a-page), 0.8, or keep 0.9 and treat Jev as a better suggester only. A test on real apps' links would firm it up. Built with 0.7 as an Agent call (see "Jev decides which link is the design system"); `CONNECT_AT` in `plugin/lib/jev.mjs` changes it. Stays Open until Sai confirms the line or names another. |
-| O-15 | In an app that keeps its pages after a "#", should History keep versions per "#" page? | 2026-12-19 | Today every "#" page's changes are filed under Home, because saved versions are keyed by path alone (`routeOf` in `plugin/lib/versions.mjs`). Changing the key would leave versions already saved under Home where they are and start each "#" page as a new draft. Not touched: Sai asked about the before and after. |
-| O-9 | Ratify or strike the Draft clauses in `contracts.md` (§2.1, §3.2, §3.3, §5.1 to §5.7, §6.4)? | 2026-12-15 | Eleven clauses an agent drafted from notes, code comments and agent calls. Each stays Draft until Sai says keep or strike. |
-| O-10 | K-1: cure or leave the 8 literal sizes and 2 literal colours in `screen/src/screen.css` (§1.3)? | 2026-12-15 | Hairline gaps have no token (the smallest is 2.79px), and one is Sai's own 1px nudge. |
-| O-11 | K-2: cure or leave the 22 literal colours Backstage draws inside your app (§1.3)? | 2026-12-15 | Point, Measure and X-ray in `plugin/lib/live.mjs`. The theme's variables do not exist inside your page. |
-| O-12 | K-3: cure or leave the 11 plain buttons and 1 plain slider in the screen (§1.4)? | 2026-12-15 | Text-like controls in the log, the timeline and the sync chip; the system has `Button` and `Slider`. |
-| O-13 | K-4: make `text-wrap: pretty` the default for the screen (§1.6)? | 2026-12-15 | Set in 20 rules today, not as a default. One line cures it and changes how every wrapped line breaks. |
-| O-6 | Is "a change you can see, on the page you asked about" what you mean by a key moment? | 2026-12-14 | Built that way. Other readings Sai may have meant: one moment per request (only the end result), or only changes inside the area the comment marked. Either is a small change in `screen/src/story.ts` (`visible`). |
+| O-37 | What is Backstage called before it goes public? | 2027-01-02 | "Backstage" is already a well-known developer portal. Nothing to do until something goes public. |
 
 ---
 
 ## 2027-01-02
 
 **Working on:** releasing the Dia borrowings with the screen states work and the browser-app pairing.
+
+### Released as 0.0.77-m0.73: the proof check runs on snapped notes, and its result reaches the chat
+**Decided.** Sai, 2027-01-02: "Release, please", after a picture of a snapped note's before and after. Supersedes the "Not released" notes in the two entries below.
+- **In:** the snapped-note fix, the result passed to the chat, and the record of the 17 answers.
+- **Not in:** the work those answers call for (backlog 31 to 35).
+- **Tests:** `sh scripts/verify/all.sh` passed all 46 suites in 316s.
+
+### The proof check's result goes to the chat
+**Decided** (the ask). Sai, 2027-01-02: "proof changed - that could also be added as context into the chat". Built, not released (§6.1).
+- **Agent call: when.** With the next thing the agent hears from you, typed or a note, once each. It never wakes the chat, blocks an edit or sends a spot back, so "Tell me" (2026-12-22) stands.
+- **Agent call: what.** One line by request number, no pictures. "Looks the same" says only pictures were compared and to change nothing unless you ask. A spot you sent back is not told twice.
+- **Proof.** `node test/proof.mjs`. `plugin/lib/steer.mjs` (`checked`). `test/browser.mjs` fails with and without this work: a popup covers "Pair this screen" (backlog 36).
+
+### All 17 open questions answered
+**Decided.** Sai, 2027-01-02: "Yes to all (for the open items)", to an agent's recommendation for each. Nothing here is built unless it says so.
+- **O-33:** five of the patch PRD's defaults stand. The sixth changes: reading, not only acting, needs a paired screen. Backlog 31.
+- **O-34:** one permission prompt per chat for note pictures is accepted.
+- **O-35:** the repository moves out of iCloud Drive, with no chats running and uncommitted work checked first. Backlog 32.
+- **O-9, O-31:** the Draft clauses are ratified. Amends `contracts.md` and its register.
+- **O-11:** §1.3 excepts what Backstage draws inside your app; K-2 is closed. The wording is an agent's.
+- **O-10, O-13:** cure K-1 with named hairline values and no visual change, and K-4 with one line, looked at before release. Backlog 33. **O-12:** K-3 stays; cure each control when its file is next changed.
+- **O-27:** nothing is sold yet. The name changes before anything is public; which name is O-37.
+- **O-28:** a "yes" is kept as a check, how things look first, behaviour after. Backlog 34.
+- **O-24:** walk-through (a), (b) and (c), parked. Backlog 35.
+- **O-23:** usage shows local figures only. **O-20:** Measure, X-ray and Tokens stay in view. **O-18:** 0.7, as built. **O-6:** "key moment" stands as built.
+- **O-15:** dropped: the screen no longer has a way to save a version.
+
+### The proof check never ran on a snapped note
+**Agent call** (the fix). 2027-01-02. Sai: "the proof check run would be fantastic to run." Built, not released (§6.1). Found on this computer: 0 of 240 saved notes carried a proof.
+- **Cause.** Snap sends its box as `x, y, w, h`; the daemon read `width` and `height`, so every snapped note got no box and was skipped without a word. `test/proof.mjs` only sent the Spotlight shape, so it passed.
+- **Fix.** One line in the `/note` route of `plugin/lib/daemon.mjs`.
+- **Proof.** `test/proof.mjs` now snaps by dragging on the screen: it failed before the fix and passes after, through to the card under Done.
+- **Still not checked, as built:** a note typed with nothing pointed at or snapped, a snap taken on an earlier picture, phone and tablet widths, and any picture after the first.
 
 ### Released as 0.0.76-m0.72: each project keeps to its own chats, and light mode reads
 **Decided.** Sai, 2027-01-02: "Let's wait for the accessibility review chat to finish, then fold and merge + release, thanks!" That is the approval §6.1 asks for; the accessibility chat's own report (demo and before and after pictures) and the pictures of the project fixes were both shown first.
