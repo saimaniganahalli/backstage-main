@@ -100,6 +100,35 @@ try {
   check(again.text === 'This spot still looks the same: Make this button bigger' && !!again.proof?.before, 'sending it back makes a new note with the same spot, pictured again', again.text);
   const answered = (await rows()).find(r => r.id === missed.id);
   check(answered.proof.said === 'again', 'and the first one is marked as answered, so it cannot be sent twice', answered.proof.said);
+
+  console.log('\n== a note about a part you snapped, sent from the screen');
+  await v.reload(); await v.frameLocator('#app').locator('button').waitFor({ timeout: 20000 }); await sleep(1500);
+  const at = async (x, y) => { const c = await v.locator('#canvas').boundingBox(); return [c.x + x / 1440 * c.width, c.y + y / 900 * c.height]; };
+  await v.click('#text'); await v.click('#snap'); await sleep(300);
+  await v.mouse.move(...await at(190, 690)); await v.mouse.down(); await v.mouse.move(...await at(430, 770), { steps: 8 }); await v.mouse.up();
+  await v.waitForSelector('#attached img', { timeout: 20000 });
+  await v.fill('#text', 'Snapped: this one'); await sleep(600); await v.click('#send');
+  const snapped = await until(r => r.find(x => x.type === 'note' && x.text === 'Snapped: this one' && x.proof?.before));
+  check(!!snapped, 'its spot is pictured as it is sent');
+  await hook('steer', { hook_event_name: 'Stop' }); await sleep(2500);
+  await edit('#f5f5f5', '#000000');
+  await hook('stop', { hook_event_name: 'Stop' });
+  const done = await until(r => r.find(x => x.type === 'note' && x.text === 'Snapped: this one' && x.proof?.after));
+  check(!!done && done.proof.changed === true, 'once the agent finishes, the snapped part is pictured again and reads as changed', JSON.stringify(done?.proof));
+  await v.reload(); await v.waitForSelector('#proofs', { timeout: 20000 }); await sleep(1500);
+  const snapCard = v.locator('#proofs li', { hasText: 'Snapped: this one' });
+  check(/This spot changed\./.test(await snapCard.innerText()), 'and the screen shows it under Done', await snapCard.count() + ' cards');
+  await snapCard.scrollIntoViewIfNeeded();
+  if (shots) await v.screenshot({ path: path.join(shots, 'proof-snapped.png') });
+
+  console.log('\n== the result reaches the chat');
+  const prompt = async () => JSON.parse(await hook('brief', { hook_event_name: 'UserPromptSubmit', prompt: 'carry on' }) || '{}').hookSpecificOutput?.additionalContext || '';
+  const heard = await prompt();
+  check(heard.includes(`REQ-${done.req} looks different now.`), 'with your next message the agent is told the spot changed', heard.slice(0, 300));
+  check(!(await prompt()).includes('the spot the user marked'), 'and it is told only once');
+  const still = await request('Leave this button alone', 'Version two', 'Version three');
+  const same = await prompt();
+  check(!!still && same.includes(`REQ-${still.req} looks the same as before.`) && same.includes('Change nothing for this unless they ask.'), 'a spot that looks the same is told too, as news and not as an order', same.slice(0, 300));
   check(!errors.length, 'no errors on the page', errors.join(' | ').slice(0, 200));
 } catch (e) {
   check(false, 'run', e.stack);

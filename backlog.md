@@ -49,3 +49,10 @@ A read of every state and call to action on the screen, by flight stage. Found b
 27. ~~**On `/`, the screen can change project while you type.**~~ Fixed 2027-01-02, not released: a tab on `/` keeps to the first project it shows. Left: `backstage browser` in a folder where Backstage is off still opens the busy project.
 28. **Only the words of a draft note survive a reload.** Pictures, a recording and measurements do not, and none of it survives the browser app restarting for an update (`screen/src/Comment.tsx`).
 29. **The state fixes live partly in the system's own files** (`screen/components/graphical/`: a clicked control no longer stays lit). A fresh theme download would undo them; `test/states.mjs` would fail and say so.
+30. **A snapped note is recorded as about the "Whole screen"**, and Usage counts every note with a screen as "about a spot you pointed at" (13 of 240 saved notes named a place). `plugin/lib/daemon.mjs` (`/note`, `note_pointed`). Seen 2027-01-02.
+31. **Reading needs no pairing.** Pictures and rows can be read by an unpaired screen (O-33, decided 2027-01-02: require pairing). `plugin/lib/daemon.mjs`. Not tried: whether another account on the Mac can read them today.
+32. **Move the repository out of iCloud Drive** (O-35, decided 2027-01-02). With no chats running, after checking for uncommitted work: existing workspaces keep their git data in the iCloud copy.
+33. **Cure K-1 and K-4** (O-10, O-13): named hairline values with no visual change; `text-wrap: pretty` on the screen's root, looked at before release. `screen/src/screen.css`.
+34. **Keep a "yes" as a check** (O-28): tried again after later changes, how things look first, behaviour after.
+35. **Walk-through** (O-24 a, b, c): flick Before/After from the keyboard, remember the choice, name the file on each card. `screen/src/Walk.tsx`, `Canvas.tsx`.
+36. **`test/browser.mjs` fails now and then**: a hint popup covers "Pair this screen" and the press times out. Failed in three runs on 2027-01-02 (one on the untouched 0.0.76), then passed three times on the same code. Guess, not proved: the real mouse resting over the test window.

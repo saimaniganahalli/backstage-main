@@ -1686,7 +1686,7 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
       if (triedRow) { triedRow.tried = { ok: false, at: Date.now() }; usage.hit('tried_no'); save(S.get(sid)); }
       // Pictured now, ahead of any edit the agent makes for it: this is what you were looking at.
       const marked = b.images?.[0];
-      const box = boxFrom(b.live?.el || (marked?.region && marked.scroll && { ...marked.region, w: marked.region.width, h: marked.region.height, vw: viewIn(marked.view).width, ...marked.scroll }));
+      const box = boxFrom(b.live?.el || (marked?.region && marked.scroll && { ...marked.region, vw: viewIn(marked.view).width, ...marked.scroll }));
       if (box) { const w = ws(wsPath); enqueue(w, () => spotBefore(w, session(sid, wsPath), n, box)); }
       if (read) { diag('jev_checked', { by: read.by, hard: read.hard, ...(read.why ? { why: read.why } : {}) }); if (read.hard) usage.hit('jev_hard'); }
       if (skills.length) usage.hit('skill_picked');

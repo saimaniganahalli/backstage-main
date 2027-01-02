@@ -181,6 +181,20 @@ export function createSteer({ p, S, session, addRow, save, readJSON, writeJSON, 
     save(s);
     return lines;
   }
+  // What the proof check found since the agent last heard: one line each, said once, and never a reason by itself
+  // to wake the chat or send a spot back. A spot you sent back is already a note of its own.
+  function checked(s) {
+    const rows = s.rows.filter(r => r.proof?.after && !r.proof.told && r.proof.said !== 'again');
+    if (!rows.length) return [];
+    const lines = rows.map(r => {
+      r.proof.told = Date.now();
+      const what = `Backstage [${code(s.sid)}]: the spot the user marked for ${r.req ? `REQ-${r.req}` : 'an earlier note'}`;
+      return r.proof.changed ? `${what} looks different now.`
+        : `${what} looks the same as before. Only pictures were compared, so a change in behaviour would not show.${r.proof.said === 'fine' ? ' The user said it is fine.' : ' Change nothing for this unless they ask.'}`;
+    });
+    save(s);
+    return lines;
+  }
   function deliver(s, payload, via) {
     const x = state(s.sid), notes = queued(s), helper = !!payload.agent_id, at = Date.now();
     for (const n of notes) {
@@ -191,7 +205,7 @@ export function createSteer({ p, S, session, addRow, save, readJSON, writeJSON, 
     save(s);
     numbered(s);
     const lines = notes.map(n => `Backstage note from the user [${code(s.sid)}]${n.req ? ` (REQ-${n.req})` : ''}${n.parts?.length > 1 ? `, ${n.parts.length} notes the user combined into one request. Do them as one piece of work:\n${n.parts.map((p, i) => `${i + 1}.${said(p).replace(/^:/, '')}`).join('\n')}` : said(n)}`);
-    return [...(x.briefed ? [] : [brief(s.sid, s.ws)]), ...lines, ...approvals(s), RULES].join('\n');
+    return [...(x.briefed ? [] : [brief(s.sid, s.ws)]), ...lines, ...approvals(s), ...checked(s), RULES].join('\n');
   }
   function echo(sid) {
     const x = state(sid);
@@ -216,7 +230,7 @@ export function createSteer({ p, S, session, addRow, save, readJSON, writeJSON, 
         s.idle = false;
         stopWaiting(sid);
         if (queued(s).length) { const text = deliver(s, payload, event); x.briefed = true; return context(event, text); }
-        const first = x.briefed ? [] : [brief(sid, s.ws)], ok = approvals(s);
+        const first = x.briefed ? [] : [brief(sid, s.ws)], ok = [...approvals(s), ...checked(s)];
         x.briefed = true;
         return first.length || ok.length ? context(event, [...first, ...ok].join('\n')) : null;
       }
