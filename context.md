@@ -23,8 +23,8 @@ Backstage is a Claude Code plugin that shows what the agent is doing on screen, 
 
 | | |
 |---|---|
-| Working on | Nothing in flight. |
-| Last release | 0.0.77-m0.73 (2027-01-02). |
+| Working on | Nothing in flight. Next: Codex step 1 (watch a Codex chat, read-only). |
+| Last release | 0.0.78-m0.74 (2027-01-02). |
 | Built, not released | Nothing. |
 | Where else to look | `roadmap.md` (order of work), `backlog.md` (gaps), `RELEASE.md` (releasing), `screen/DESIGN.md` (screen patterns). |
 
@@ -43,6 +43,21 @@ Undecided, and waiting on the user. Move an item into the log below once it's se
 ## 2027-01-02
 
 **Working on:** releasing the Dia borrowings with the screen states work and the browser-app pairing.
+
+### Released as 0.0.78-m0.74: what moves by itself is not a change
+**Decided.** Sai, 2027-01-02, in a dialog: "Release now, then Codex". Supersedes the "Not released" note in the entry below.
+- **In:** the motion fix: a playing video is held still for the picture, the camera waits for a page to stop moving, and what still moves is never compared.
+- **Not in:** anything for Codex (it is the next piece: step 1, watching a Codex chat, read-only).
+- **Tests:** `sh scripts/verify/all.sh` passed all 47 suites, including the new `moving`. `timeline` now waits 5 s, not 2 s, after an edit, because pictures take longer.
+
+### What moves by itself is not a change
+**Decided** (the fix). Sai, 2027-01-02: "If there was an animation, eg., a video playing on the website, backstage recorded that as a change. e.g., on the georgetown workspace." Built, not released (§6.1).
+- **Cause.** Only CSS animations were waited for or held. A video, a canvas, a GIF or an intro driven by script was photographed wherever it happened to be.
+- **Agent call: how.** A playing video is held at its first frame. The camera then looks twice and, while the page differs, keeps looking for up to 3 s; the pixels still moving are noted with the picture and never compared. No per-project setting (§4.1).
+- **Agent call: a pointed spot that is half or more in motion** reads "Couldn't check this spot: it keeps moving.", not "looks the same".
+- **Cost.** About 0.2 s more for each picture of a still page, about 3 s for a page that never stops. An edit waits for its before picture, so it waits that much longer.
+- **Not seen now.** A change inside something that never stops moving (a new GIF, a restyled ticker) is not marked. Motion that pauses longer than 0.1 s between steps can still slip through.
+- **Proof.** `node test/moving.mjs` (failed before the fix). On georgetown's own page, three pictures: all marked changed by 0.0.77, none with the fix.
 
 ### Released as 0.0.77-m0.73: the proof check runs on snapped notes, and its result reaches the chat
 **Decided.** Sai, 2027-01-02: "Release, please", after a picture of a snapped note's before and after. Supersedes the "Not released" notes in the two entries below.

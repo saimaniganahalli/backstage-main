@@ -56,3 +56,4 @@ A read of every state and call to action on the screen, by flight stage. Found b
 34. **Keep a "yes" as a check** (O-28): tried again after later changes, how things look first, behaviour after.
 35. **Walk-through** (O-24 a, b, c): flick Before/After from the keyboard, remember the choice, name the file on each card. `screen/src/Walk.tsx`, `Canvas.tsx`.
 36. **`test/browser.mjs` fails now and then**: a hint popup covers "Pair this screen" and the press times out. Failed in three runs on 2027-01-02 (one on the untouched 0.0.76), then passed three times on the same code. Guess, not proved: the real mouse resting over the test window.
+37. **A page that keeps moving says nothing about it.** Changes inside moving parts are left out of the comparison without a word on the screen, except for a pointed spot. `plugin/lib/daemon.mjs` (`atStill`), `screen/src/`.
