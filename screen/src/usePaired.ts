@@ -27,7 +27,7 @@ export function usePaired(sid?: string) {
     channel.onmessage = e => {
       if (!e.data || !('paired' in e.data)) return;
       check();
-      if (!e.data.paired || e.data.paired === sid) channel.postMessage({ here: e.data.paired });
+      if (!e.data.paired || e.data.paired === sid || location.pathname === `/s/${e.data.paired}`) channel.postMessage({ here: e.data.paired });
     };
     return () => { removeEventListener('storage', stored); removeEventListener('backstage-refused', check); channel.close(); };
   }, [check, sid]);

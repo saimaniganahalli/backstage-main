@@ -58,9 +58,17 @@ async function watch() {
   }
 }
 
-if (!app.requestSingleInstanceLock()) app.quit();
+// One window. Asked again from another chat or project, the second start hands over what it was asked for and quits.
+if (!app.requestSingleInstanceLock({ chat })) app.quit();
 else {
-  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  app.on('second-instance', (_e, _argv, _dir, asked) => {
+    if (!win) return;
+    const to = asked?.chat && `/s/${encodeURIComponent(asked.chat)}`;
+    // Not when it is there already: loading again would lose what you were writing.
+    if (to && new URL(win.webContents.getURL() || origin).pathname !== to) win.loadURL(origin + to);
+    if (win.isMinimized()) win.restore();
+    win.focus();
+  });
   app.whenReady().then(async () => {
     const d = await daemon();
     origin = `http://127.0.0.1:${d.port}`;

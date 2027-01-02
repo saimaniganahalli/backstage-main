@@ -23,8 +23,8 @@ Backstage is a Claude Code plugin that shows what the agent is doing on screen, 
 
 | | |
 |---|---|
-| Working on | Nothing in flight. The Dia borrowings, the screen states work and pairing in the browser app are released. |
-| Last release | 0.0.75-m0.71 (2027-01-02). |
+| Working on | Nothing in flight. Each project's own screen and light-mode readability are released. |
+| Last release | 0.0.76-m0.72 (2027-01-02). |
 | Built, not released | Nothing. |
 | Where else to look | `roadmap.md` (order of work), `backlog.md` (gaps), `RELEASE.md` (releasing), `screen/DESIGN.md` (screen patterns). |
 
@@ -59,6 +59,33 @@ Undecided, and waiting on the user. Move an item into the log below once it's se
 ## 2027-01-02
 
 **Working on:** releasing the Dia borrowings with the screen states work and the browser-app pairing.
+
+### Released as 0.0.76-m0.72: each project keeps to its own chats, and light mode reads
+**Decided.** Sai, 2027-01-02: "Let's wait for the accessibility review chat to finish, then fold and merge + release, thanks!" That is the approval §6.1 asks for; the accessibility chat's own report (demo and before and after pictures) and the pictures of the project fixes were both shown first.
+- **In:** the project fixes below (a project opens on its own address, Agents lists its own project only, the bare address keeps to one project) and the accessibility chat's light-mode and touch work (branch `screen-light-polish`, folded in by hand: `screen.css`, `screen/DESIGN.md`, its log entry).
+- **Tests:** on the combined code, `sh scripts/verify/all.sh --again` passed all 46 suites in 308s. A first run failed `patch-daemon` and `browser` under load, both passed alone, and a second run overlapped another chat's run and failed on held ports; the last run was alone and clean.
+- **Left:** what each entry below lists under Left. The accessibility branch `screen-light-polish` is kept, not deleted.
+
+### A project's screen shows that project's chats and no other's
+**Decided.** Sai, 2027-01-02: "backstage pair on one project shouldn't cross / overlap with chats from another. If I send chats from Project A - only chats from Project A should show up and not Project. B's. Potentially a Jev use case." Supersedes the "in every project" part of "Agents sits at the top right, where Comment was" (2026-12-14). Built, not released (§6.1).
+- **Agents** lists the project on screen only. A tab on the bare address keeps to the first project it shows, so a note cannot follow another one's work (closes backlog 27).
+- **Agent call:** "project" is the repository, as in Conductor, so its other workspaces stay listed; a folder outside git is its own.
+- **Agent call:** no Jev. The folder each chat runs in is known, so nothing needs judging, and Jev would send words off this computer (§5.9).
+- **Left as it was (agent call):** notes saved to use again with "/" are offered in every project, since saving one is asking for it again.
+- **Given up:** one screen no longer shows that another project's agent is waiting for you.
+
+### Backstage opens the project you asked from
+**Agent call.** 2027-01-02. Sai: "backstage opened from one project is opening the chat here instead of on that particular project, that is a bug." Built, not released (§6.1).
+- **Cause.** Terminal `backstage` opened the bare address, which follows whichever project was busy last, and an open app window ignored the project it was asked from. Seen on this computer: an app address typed for another project was saved as this one's.
+- **Fix.** A project has its own address, `/s/ws-…` (the stand-in id it already had), which follows the newest chat there and no other. Terminal `backstage`, `pair`, `browser`, `pause` and `status` give it; the open app window moves to it.
+- **Left:** `backstage browser` in a folder where Backstage is off still opens the busy project.
+
+### Light mode reads, and a finger gets 44px
+**Agent call.** 2027-01-02. Sai: "Cosmetic: Light mode needs polish, please /emil-touch-and-accessibility this mode + do a sense check of dark mode as well." On branch `screen-light-polish` (`.context/tmp/a11y/work`), not released (§6.1).
+- **Found.** In light, the note box hint was 2.49 to 1, unpicked tabs and field hints 3.73, the keyboard help 4.10; dark had one, the hint at 4.33. The grip was 1.23 to 1. No control lacked a name or a focus ring.
+- **Text** takes the screen's own quiet ink, so this departs from the theme's `--neutral-6` and `--neutral-7` for hints and tabs (reversible: the block at the end of `screen.css`). The grip and the strip's rails are darker.
+- **Touch.** On `pointer: coarse` buttons and fields are 44px; supersedes the Agent call of 2026-12-26 that the toolbar stays under 44px. Rows wrap or grow, and at 430px and under Agents is its icon. With a mouse, what was under 24px is now 24px.
+- **Left:** some hover looks in the system's own stylesheet are not limited to a mouse; key hints show Cmd on every system. At 320px the time under the canvas is cut to "8:51 …".
 
 ### Released as 0.0.75-m0.71: the Summary leads, Try it acts out the change, and stuck states have a way out
 **Decided.** Sai, 2027-01-01, to the chat that built the Dia borrowings: "merge, and release". Supersedes the "Not released" notes in the 2027-01-01 entries for the Summary lead, Try it, saved notes, the controls and stuck states, and pairing in the browser app.

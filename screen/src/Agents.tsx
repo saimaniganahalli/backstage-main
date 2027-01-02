@@ -1,4 +1,4 @@
-// Agents: every chat Backstage has seen lately, in every project, and what each one is doing. The button
+// Agents: every chat Backstage has seen lately in this project, and what each one is doing. The button
 // shows the moving blocks whenever anything is running, so one look answers "is anything still going?".
 import { useEffect, useRef, useState } from 'react';
 import { Bot } from 'lucide-react';
@@ -33,25 +33,25 @@ function says(a: Agent, now: number) {
   return `Finished ${clock(a.heard, now)}`;
 }
 
-export function Agents({ sid, busy, open, onToggle }: { sid?: string; /** Whether the chat on screen is working: when that changes, look again at once. */ busy?: boolean; open: boolean; onToggle: (open: boolean) => void }) {
+export function Agents({ ws, sid, busy, open, onToggle }: { /** The folder on screen: only its project's chats are listed. */ ws?: string; sid?: string; /** Whether the chat on screen is working: when that changes, look again at once. */ busy?: boolean; open: boolean; onToggle: (open: boolean) => void }) {
   const button = useRef<HTMLButtonElement>(null);
   const [list, setList] = useState<Agent[] | null>(null);
   const [now, setNow] = useState(Date.now());
   // Asked every couple of seconds, and at once when the chat on screen starts or stops, so the button is never stale.
   useEffect(() => {
     let over = false;
-    const look = async () => { try { const j = await (await fetch('/api/agents')).json(); if (!over) { setList(j.agents || []); setNow(j.now || Date.now()); } } catch { /* the screen already says when Backstage is not running */ } };
+    const look = async () => { if (!ws) return; try { const j = await (await fetch('/api/agents?ws=' + encodeURIComponent(ws))).json(); if (!over) { setList(j.agents || []); setNow(j.now || Date.now()); } } catch { /* the screen already says when Backstage is not running */ } };
     look();
     const timer = setInterval(look, 2000);
     return () => { over = true; clearInterval(timer); };
-  }, [open, busy]);
+  }, [ws, open, busy]);
 
   const count = (state: Agent['state']) => (list || []).filter(a => a.state === state).length;
   const running = count('running'), queued = count('queued'), paused = count('paused');
   const brief = running ? `${running} running` : queued ? `${queued} queued` : paused ? `${paused} paused` : '';
   return (
     <>
-      <Button id="agentsBtn" ref={button} variant="secondary" aria-label={brief ? `Agents, ${brief}` : 'Agents'} aria-expanded={open} title="Every agent, and what it is doing" onClick={() => onToggle(!open)}>
+      <Button id="agentsBtn" ref={button} variant="secondary" aria-label={brief ? `Agents, ${brief}` : 'Agents'} aria-expanded={open} title="Every agent in this project, and what it is doing" onClick={() => onToggle(!open)}>
         {running > 0 ? <Blocks inline /> : <Bot size={16} aria-hidden="true" />}
         <span className="word">Agents</span>{brief && <small id="agentsBrief">{brief}</small>}
       </Button>
@@ -61,7 +61,7 @@ export function Agents({ sid, busy, open, onToggle }: { sid?: string; /** Whethe
             <Popover.Popup className="panel agents" id="agents" aria-label="Agents">
               <Popover.Title>Agents</Popover.Title>
               {!list && <p className="muted" id="agentsLooking" role="status">Looking for agents…</p>}
-              {list && !list.length && <p className="muted" id="noAgents">Nothing in the last day. Ask Claude for something and it shows up here.</p>}
+              {list && !list.length && <p className="muted" id="noAgents">Nothing in this project in the last day. Ask Claude for something and it shows up here.</p>}
               {GROUPS.map(([state, title]) => {
                 const these = (list || []).filter(a => a.state === state), shown = state === 'completed' ? these.slice(0, 6) : these;
                 if (!these.length) return null;

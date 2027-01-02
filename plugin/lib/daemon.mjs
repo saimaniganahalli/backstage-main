@@ -41,7 +41,7 @@ import { boxFrom, spotChanged, around, TINY, LEAST } from './proof.mjs';
 import { crop, whole, film, moment, caption, saveShot, boxIn, viewIn } from './snap.mjs';
 import { colourCheck } from './checks.mjs';
 import { readFirst, docsOf, designLink, designAddress, designRoutes, linkFor, lookAgain, ROUNDS, ROUND_MS } from './gate.mjs';
-import { HOST, DEFAULT_PORT, VERSION, compareVersions, HEADER, p, ensureHome, lockdown, readJSON, writeJSON, diag, wsConfig, loadConfig, saveConfig, normWs, alive, branchOf, wsKey, safeSid, inSessions } from './common.mjs';
+import { HOST, DEFAULT_PORT, VERSION, compareVersions, HEADER, p, ensureHome, lockdown, readJSON, writeJSON, diag, wsConfig, loadConfig, saveConfig, normWs, alive, branchOf, wsKey, safeSid, inSessions, projectId, repoOf } from './common.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // QA mode (screen/qa.mjs): the screen is served from the folder the watcher builds into, and every open page is told
@@ -673,7 +673,7 @@ async function captureChange(w, b) {
     files.push({ file: abs, rel, beforeFrom: from, diff: d, ...diffStats(d), deleted: after === null, created: before === null });
   }
   if (!files.length) return;
-  const sid = w.latestSid || ('ws-' + crypto.createHash('sha1').update(w.path).digest('hex').slice(0, 8));
+  const sid = w.latestSid || projectId(w.path);
   const s = session(sid, w.path);
   const lead = files.find(f => UI_FILE.test(f.file)) || files[0];
   const screen = screenFor(w.path, lead.file);
@@ -1164,8 +1164,8 @@ async function spotsAfter(w, s) {
 }
 
 // ---------------- agents: every chat Backstage has seen lately, and what each is doing ----------------
-// Running, queued, paused or completed, in every project, so you never have to wonder whether anything is
-// still going. A chat is an agent here once you have asked it for something.
+// Running, queued, paused or completed, so you never have to wonder whether anything is still going. The
+// screen is shown its own project's. A chat is an agent here once you have asked it for something.
 let agentsAt = 0, agentsWere = [];
 function agents() {
   if (Date.now() - agentsAt < 1500) return agentsWere;
@@ -1406,7 +1406,7 @@ async function onSetup(msg) {
     if (msg.quick) { out.frame = w.lastFrame ? { url: w.lastFrame.url } : null; return; }
     const e = await getPage(w, stayOn(w, t.url));
     await settle(e.page, 0);
-    const ss = s || session(w.latestSid || 'ws-' + crypto.createHash('sha1').update(wsPath).digest('hex').slice(0, 8), wsPath);
+    const ss = s || session(w.latestSid || projectId(wsPath), wsPath);
     const { f } = await shot(w, ss, 'baseline');
     const o = await overlay(e.page);
     out.frame = { url: f.url, title: String(await e.page.title().catch(() => '')).slice(0, 80), overlay: o.present ? String(o.text || 'build error').slice(0, 140) : null };
@@ -1422,7 +1422,10 @@ async function onSetup(msg) {
 // Which chat the feed is about, and in which project.
 function feedSid(sidHint, pin) {
   if (sidHint && safeSid(sidHint) !== sidHint) sidHint = null;
-  let wsPath = null;
+  // An address that names a project, not a chat, follows the newest chat in that project and no other.
+  const project = sidHint?.startsWith('ws-') ? [...W.keys(), ...Object.keys(loadConfig().workspaces)].find(k => projectId(k) === sidHint) : null;
+  if (project) sidHint = null;
+  let wsPath = project || null;
   if (sidHint) wsPath = (S.get(sidHint) || readJSON(p('sessions', safeSid(sidHint), 'rows.json'), {}))?.ws || null;
   wsPath = wsPath || lastActiveWs;
   if (!wsPath) {
@@ -1440,6 +1443,7 @@ function feedSid(sidHint, pin) {
   if (pin && sidHint && (S.has(sidHint) || fs.existsSync(p('sessions', safeSid(sidHint), 'rows.json')))) sid = sidHint;
   if (!sid) { for (const s of S.values()) if (s.ws === wsPath && (!sid || s.lastActive > S.get(sid).lastActive)) sid = s.sid; }
   if (!sid && sidHint && fs.existsSync(p('sessions', safeSid(sidHint), 'rows.json'))) sid = sidHint; // after a restart, the link's own session
+  if (!sid && project) sid = projectId(project);
   return { wsPath, sid, sidHint, w };
 }
 // What changes when the feed does: the chat, its count of changes, and its helpers.
@@ -1493,7 +1497,7 @@ function feedFor(wanted, full, pin) {
   const live = w.lastFrame && fs.existsSync(p('sessions', w.lastFrame.sid, 'frames', w.lastFrame.file)) ? w.lastFrame : null;
   const helpers = helpersOf(s.transcriptPath);
   return {
-    preview: PREVIEW, ws: wsPath, branch: s.branch ?? branchOf(wsPath), sid, rev: revOf(sid, s, helpers), changes: shown, screens: [...screens.values()], live,
+    preview: PREVIEW, ws: wsPath, project: projectId(wsPath), branch: s.branch ?? branchOf(wsPath), sid, rev: revOf(sid, s, helpers), changes: shown, screens: [...screens.values()], live,
     problem: w.problem, blocked: { count: w.blocked, hosts: [...w.blockedHosts].slice(0, 8) },
     // `start` is the command that starts this project's app, when Backstage can tell. A preview shows real projects on a copy of their data, so it starts nothing.
     setup: { server: w.target?.url ? { url: w.target.url, how: w.target.how } : null, hookAt: s.hookAt || null, design: designOf(wsPath), jev: wsConfig(wsPath).jev, start: PREVIEW && !DEMO ? null : startSays(wsPath) },
@@ -2013,7 +2017,11 @@ ch.postMessage({paired:${chat}});setTimeout(()=>{if(!there)go()},500)}catch(e){g
       }
       return js({ open: null, why: 'Backstage is not on for the project that runs this page. Type /backstage in its Claude Code chat.' });
     }
-    if (u.pathname === '/api/agents') return json({ now: Date.now(), agents: agents() });
+    // The screen names its folder, and is told of that project's chats only: never another's beside them.
+    if (u.pathname === '/api/agents') {
+      const of = u.searchParams.get('ws'), repo = of && repoOf(of);
+      return json({ now: Date.now(), agents: repo ? agents().filter(a => repoOf(a.ws) === repo) : agents() });
+    }
     if (u.pathname === '/api/models') return json({ now: Date.now(), ...modelsAll() });
     // What is used and what is not: read by the Usage page.
     if (u.pathname === '/api/usage') return json(usage.report());
