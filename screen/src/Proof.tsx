@@ -37,7 +37,7 @@ export function Proofs({ rows, q, sid }: { rows: Row[]; q: Request; sid: string 
           <li key={r.id} className="proof" data-same={same || undefined}>
             <p className="proof-note" title={r.text}>{r.text}</p>
             {p.after && <div className="proof-pair"><Crop frame={p.before} box={p.box} label="Before" /><Crop frame={p.after} box={p.box} label="After" /></div>}
-            <p className="proof-say">{p.missed ? 'Couldn’t check this spot: the page would not load.' : same ? 'This spot looks the same.' : 'This spot changed.'}</p>
+            <p className="proof-say">{p.missed === 'moving' ? 'Couldn’t check this spot: it keeps moving.' : p.missed ? 'Couldn’t check this spot: the page would not load.' : same ? 'This spot looks the same.' : 'This spot changed.'}</p>
             {same && pairKey() && (p.said
               ? <p className="proof-said">{p.said === 'again' ? 'Sent back.' : 'You said it’s fine.'}</p>
               : <div className="proof-acts"><Button variant="secondary" onClick={() => answer('/note/again', r.id as number)}>Send it back</Button><Button variant="ghost" onClick={() => answer('/note/fine', r.id as number)}>It’s fine</Button></div>)}

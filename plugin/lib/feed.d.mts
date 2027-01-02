@@ -13,7 +13,7 @@ export type Row = {
   /** On the same message: the other pages the request reached, pictured before and after (see Spread.tsx). */
   spread?: unknown;
   /** On a note that pointed at a spot: that spot when it was sent and when the request was done (see Proof.tsx). */
-  proof?: { box: { x: number; y: number; w: number; h: number }; before: Frame; after?: Frame; changed?: boolean; missed?: boolean; said?: 'fine' | 'again' };
+  proof?: { box: { x: number; y: number; w: number; h: number }; before: Frame; after?: Frame; changed?: boolean; missed?: boolean | 'moving'; said?: 'fine' | 'again' };
   state?: string; stopped?: boolean; /** What Backstage or you said about a held edit. */ note?: string; deadline?: number; revert?: string | null; toolUseId?: string; agent?: string | null; agentType?: string | null; source?: string; spot?: string | null;
   /** On a line of Backstage's own: what it sent the agent to read before an edit, or let through unread. */
   /** On a comment: the pictures sent with it, and the comments combined into it. */

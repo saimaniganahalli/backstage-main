@@ -391,7 +391,7 @@ try {
   // Something the framework adds while you develop, sitting in a corner: Backstage must not take it for your app.
   await edit('tags', 't0', '</body>', '<nextjs-portal style="position:fixed;right:8px;bottom:8px;width:40px;height:40px;background:#000;display:block"></nextjs-portal></body>'); await sleep(2000);
   await edit('tags', 't1', '<h1', '<h1 class="text-xl text-gray-700 mt-4"'); await sleep(2000);
-  await edit('tags', 't2', 'Plans and pricing', 'Plans that fit'); await sleep(2000);
+  await edit('tags', 't2', 'Plans and pricing', 'Plans that fit'); await sleep(5000);
   // The work is still going on: the strip says so in words, and its end beats.
   await v.goto(`http://127.0.0.1:${PORT}/s/tags`); await sleep(2200);
   check(await v.locator('.player.working').count() === 1 && (await v.innerText('#says')).startsWith('Editing now · Change 1 · Content on Home') && await v.locator('#live').count() === 0, 'while the agent works the strip leads with "Editing now" and the change it is on', (await v.innerText('#says')) + ' working=' + await v.locator('.player.working').count() + ' live=' + await v.locator('#live').count());

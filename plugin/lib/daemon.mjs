@@ -361,12 +361,21 @@ async function overlay(page) {
   }).catch(e => ({ present: false, kind: 'eval-failed', text: String(e) }));
 }
 // A picture is of the page at rest. What is still on its way in (a toolbar sliding up, a button fading in) is
-// let finish first, and what never ends (a spinner) is held at its start for the picture and then let go. A page
+// let finish first, and what never ends (a spinner, a playing video) is held at its start for the picture and then let go. A page
 // photographed twice with nothing changed in between is then the same picture, so nothing is marked as changed.
 const REST_MS = 1500;
 const rest = (page, on) => page.evaluate(async ([on, max]) => {
   const all = () => document.getAnimations().filter(a => a.effect);
-  if (!on) { for (const [a, t] of window.__bsHeld || []) { try { a.currentTime = t; a.play(); } catch {} } window.__bsHeld = null; return; }
+  if (!on) {
+    for (const [a, t] of window.__bsHeld || []) { try { a.currentTime = t; a.play(); } catch {} }
+    for (const [v, t] of window.__bsFilms || []) { try { v.currentTime = t; v.play().catch(() => {}); } catch {} }
+    window.__bsHeld = window.__bsFilms = null; return;
+  }
+  window.__bsFilms = [];
+  await Promise.all([...document.querySelectorAll('video')].filter(v => !v.paused).map(v => {
+    window.__bsFilms.push([v, v.currentTime]); v.pause();
+    return new Promise(done => { v.addEventListener('seeked', done, { once: true }); setTimeout(done, 500); try { v.currentTime = 0; } catch { done(); } });
+  }));
   const ends = a => Number.isFinite(a.effect.getComputedTiming().endTime);
   await Promise.race([Promise.all(all().filter(a => a.playState === 'running' && ends(a)).map(a => a.finished.catch(() => {}))), new Promise(r => setTimeout(r, max))]);
   window.__bsHeld = [];
@@ -374,6 +383,30 @@ const rest = (page, on) => page.evaluate(async ([on, max]) => {
   // Let the held frame be drawn before the picture.
   await Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), new Promise(r => setTimeout(r, 200))]);
 }, [on, REST_MS]).catch(() => {});
+// Motion a script drives (a canvas, a GIF, an intro fading in) cannot be held like that, so the camera looks again
+// until the page stops. What is still moving after that is noted with the picture and is never compared.
+const LOOK_MS = 120, INTRO_MS = 1500, MOVING_MS = 3000, CELL = 8;
+async function atStill(e) {
+  const snap = async () => Buffer.from((await e.cdp.send('Page.captureScreenshot', { format: 'webp', quality: 80 })).data, 'base64');
+  const t0 = Date.now(), moved = new Set();
+  let buf = await snap();
+  for (;;) {
+    await sleep(LOOK_MS);
+    const next = await snap(), d = next.equals(buf) ? null : await regionDiff(buf, next, { cells: true });
+    buf = next;
+    if (!d?.changed) return { buf };
+    const age = Date.now() - t0, wide = Math.ceil(d.width / CELL);
+    // What moved early may be an intro that finishes, so only what is still moving later is set aside, a cell round.
+    if (age > INTRO_MS) for (const c of d.at) for (const dy of [-wide, 0, wide]) for (const dx of [-1, 0, 1]) if (c + dy + dx >= 0) moved.add(c + dy + dx);
+    if (age > MOVING_MS) {
+      const bits = Buffer.alloc(Math.ceil(wide * Math.ceil(d.height / CELL) / 8));
+      for (const c of moved) if (c >> 3 < bits.length) bits[c >> 3] |= 1 << (c & 7);
+      return { buf, moving: bits.toString('base64') };
+    }
+  }
+}
+// What was moving when a kept picture was taken.
+const movingOf = f => (f?.file ? readJSON(p('sessions', f.sid, 'frames', f.file + '.json'), null)?.moving : null) || null;
 async function shot(w, s, tag, { exact } = {}) {
   const e = w.page;
   const t0 = Date.now();
@@ -391,11 +424,12 @@ async function shot(w, s, tag, { exact } = {}) {
   await hush(true);
   // `exact` asks for a lossless copy too, for comparing. A blinking text cursor would differ, so it is not drawn.
   const caret = on => e.page.evaluate(on => { if (on) { const st = document.createElement('style'); st.id = '__bsCaret'; st.textContent = '*{caret-color:transparent!important}'; document.documentElement.append(st); } else document.getElementById('__bsCaret')?.remove(); }, on).catch(() => {});
-  let r, png; try { if (exact) await caret(true); await rest(e.page, true); r = await e.cdp.send('Page.captureScreenshot', { format: 'webp', quality: 80 }); if (exact) png = Buffer.from((await e.cdp.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'); } finally { await rest(e.page, false); if (exact) await caret(false); await hush(false); }
-  const buf = Buffer.from(r.data, 'base64');
+  let seen, png; try { await caret(true); await rest(e.page, true); seen = await atStill(e); if (exact) png = Buffer.from((await e.cdp.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'); } finally { await rest(e.page, false); await caret(false); await hush(false); }
+  const buf = seen.buf;
   const file = `${Date.now()}-${tag}.webp`;
   fs.writeFileSync(path.join(s.dir, 'frames', file), buf, { mode: 0o600 });
   await saveLayers(e.page, path.join(s.dir, 'frames', file));
+  if (seen.moving) { const j = path.join(s.dir, 'frames', file + '.json'); writeJSON(j, { ...readJSON(j, {}), moving: seen.moving }); }
   const pageUrl = e.page.url();
   // The browser's own error page (the app was down) is not a picture of the app: it is kept so it can be seen, but it
   // is never a change, never a "before", and never the last picture of that screen.
@@ -411,11 +445,12 @@ const stayOn = (w, base) => w.page?.url && new URL(w.page.url).origin === new UR
 const APP_DOWN = 'The app was not running when this was photographed, so there is no picture of it.';
 const NO_SERVER = 'No dev server running from this project, so no frames. Start it, or use /backstage url http://localhost:PORT/';
 // Changed region between two frames, computed in a blank page of the same browser (8 px cells).
-async function regionDiff(bufA, bufB) {
+async function regionDiff(bufA, bufB, { ignore = [], cells: wantCells = false } = {}) {
   if (!bufA || !bufB) return null;
   const b = await getBrowser();
   if (!diffPage || diffPage.isClosed()) diffPage = await (await b.newContext()).newPage();
-  return diffPage.evaluate(async ([a, c]) => {
+  return diffPage.evaluate(async ([a, c, skip, wantCells]) => {
+    const maps = skip.filter(Boolean).map(m => Uint8Array.from(atob(m), ch => ch.charCodeAt(0)));
     const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
     const [ia, ib] = await Promise.all([load(a), load(c)]);
     const Wd = Math.min(ia.width, ib.width), Ht = Math.min(ia.height, ib.height);
@@ -424,7 +459,8 @@ async function regionDiff(bufA, bufB) {
     let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, cells = 0;
     const cw = Math.ceil(Wd / C), ch = Math.ceil(Ht / C), hit = new Uint8Array(cw * ch), kept = new Uint8Array(cw * ch);
     for (let cy = 0; cy < ch; cy++) for (let cx = 0; cx < cw; cx++) {
-      let strong = 0;
+      let strong = 0, k = cy * cw + cx;
+      if (maps.some(m => m[k >> 3] & (1 << (k & 7)))) continue;
       for (let y = cy * C; y < Math.min(Ht, cy * C + C); y++) for (let x = cx * C; x < Math.min(Wd, cx * C + C); x++) {
         const i = (y * Wd + x) * 4;
         if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 60) strong++;
@@ -465,23 +501,36 @@ async function regionDiff(bufA, bufB) {
       found.splice(bj, 1); found[bi] = { x, y, w: Math.max(p.x + p.w, q.x + q.w) - x, h: Math.max(p.y + p.h, q.y + q.h) - y, n: p.n + q.n };
     }
     const spots = found.sort((p, q) => q.n - p.n).map(({ n, ...r }) => r);
-    return { changed: true, cells, fraction: +(cells / (cw * ch)).toFixed(4), x: x0, y: y0, w: Math.min(Wd, x1) - x0, h: Math.min(Ht, y1) - y0, spots, width: Wd, height: Ht };
-  }, ['data:image/webp;base64,' + bufA.toString('base64'), 'data:image/webp;base64,' + bufB.toString('base64')]).catch(e => ({ error: String(e) }));
+    const at = wantCells ? Array.from(kept.keys()).filter(k => kept[k]) : undefined;
+    return { changed: true, at, cells, fraction: +(cells / (cw * ch)).toFixed(4), x: x0, y: y0, w: Math.min(Wd, x1) - x0, h: Math.min(Ht, y1) - y0, spots, width: Wd, height: Ht };
+  }, ['data:image/webp;base64,' + bufA.toString('base64'), 'data:image/webp;base64,' + bufB.toString('base64'), ignore, wantCells]).catch(e => ({ error: String(e) }));
+}
+// Whether half or more of the spot was moving by itself, in either picture. Cells are 8 px, 180 across.
+function mostlyMoving(ignore, box) {
+  const maps = ignore.filter(Boolean).map(m => Buffer.from(m, 'base64'));
+  let all = 0, moving = 0;
+  for (let y = box.y >> 3; y <= (box.y + box.h - 1) >> 3; y++) for (let x = box.x >> 3; x <= (box.x + box.w - 1) >> 3; x++) {
+    const k = y * 180 + x; all++;
+    if (maps.some(m => m[k >> 3] & (1 << (k & 7)))) moving++;
+  }
+  return moving * 2 >= all;
 }
 // Did the spot a note pointed at change at all? Compared pixel for pixel between two lossless pictures, so a
 // white that became off-white counts. Null when it cannot be told.
-async function spotDiffers(pngA, pngB, box) {
+async function spotDiffers(pngA, pngB, box, ignore = []) {
   if (!pngA || !pngB) return null;
   const b = await getBrowser();
   if (!diffPage || diffPage.isClosed()) diffPage = await (await b.newContext()).newPage();
-  return diffPage.evaluate(async ([a, c, r, tiny, least]) => {
+  return diffPage.evaluate(async ([a, c, r, tiny, least, skip]) => {
+    const maps = skip.filter(Boolean).map(m => Uint8Array.from(atob(m), ch => ch.charCodeAt(0)));
+    const moves = i => { const k = Math.floor((r.y + Math.floor(i / 4 / r.w)) / 8) * 180 + Math.floor((r.x + (i / 4) % r.w) / 8); return maps.some(m => m[k >> 3] & (1 << (k & 7))); };
     const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
     const px = img => { const cv = document.createElement('canvas'); cv.width = r.w; cv.height = r.h; const g = cv.getContext('2d'); g.drawImage(img, -r.x, -r.y); return g.getImageData(0, 0, r.w, r.h).data; };
     const [A, B] = (await Promise.all([load(a), load(c)])).map(px);
     let n = 0;
-    for (let i = 0; i < A.length; i += 4) if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > tiny && ++n >= least) return true;
+    for (let i = 0; i < A.length; i += 4) if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > tiny && !moves(i) && ++n >= least) return true;
     return false;
-  }, ['data:image/png;base64,' + pngA.toString('base64'), 'data:image/png;base64,' + pngB.toString('base64'), around(box), TINY, LEAST]).catch(() => null);
+  }, ['data:image/png;base64,' + pngA.toString('base64'), 'data:image/png;base64,' + pngB.toString('base64'), around(box), TINY, LEAST, ignore]).catch(() => null);
 }
 // Make each changed spot take in the whole of the text or control it sits on, so a window does not start in the
 // middle of a word. Only ever bigger, only to what is already on the page there, and never past a quarter of it.
@@ -690,7 +739,7 @@ async function captureChange(w, b) {
   row.settleMs = await settle(e.page, b.firstAt);
   row.overlay = await overlay(e.page);
   const { f, buf } = await shot(w, s, 'change');
-  const region = before && !f.down ? await snapSpots(e.page, await regionDiff(readFileMaybe(p('sessions', before.sid, 'frames', before.file)), buf)) : undefined;
+  const region = before && !f.down ? await snapSpots(e.page, await regionDiff(readFileMaybe(p('sessions', before.sid, 'frames', before.file)), buf, { ignore: [movingOf(before), movingOf(f)] })) : undefined;
   // The picture and what the comparison found go on the record together: a screen that asks in between
   // would otherwise offer a before and after for a change that shows nothing.
   row.before = before ? { ...before, label: `last frame of this screen, ${Math.max(1, Math.round((b.firstAt - before.at) / 1000))} s before the change` } : null;
@@ -801,7 +850,7 @@ async function onPost(msg) {
       row.settleMs = await settle(e.page, pre?.before?.at ?? msg.receivedAt - 200);
       row.overlay = await overlay(e.page);
       const { f, buf } = await shot(w, s, 'after');
-      const region = f.down ? undefined : await snapSpots(e.page, await regionDiff(pre?.beforeBuf, buf));
+      const region = f.down ? undefined : await snapSpots(e.page, await regionDiff(pre?.beforeBuf, buf, { ignore: [movingOf(pre?.before), movingOf(f)] }));
       // Together, as above: never a picture without what the comparison found.
       row.after = f.down ? null : f;
       row.region = region;
@@ -1097,7 +1146,7 @@ async function lookAfter(w, s, row) {
     const from = readFileMaybe(p('sessions', before.sid, 'frames', before.file));
     const out = from && await lookAt(w, s, before.url, 'other-after').catch(() => null);
     if (!out) { spread.missed.push({ route, why: 'it could not be looked at again' }); continue; }
-    const box = await regionDiff(from, out.buf);
+    const box = await regionDiff(from, out.buf, { ignore: [movingOf(before), movingOf(out.f)] });
     if (box?.changed) changed.push({ route, before, after: out.f, box }); else same.push(route);
   }
   Object.assign(spread, { changed, same });
@@ -1116,7 +1165,7 @@ async function outcome(w, s, row) {
   await settle(e.page, 0);
   const { f, buf } = await shot(w, s, 'after');
   if (f.down) return;
-  row.ended = f; row.overall = await regionDiff(from, buf);
+  row.ended = f; row.overall = await regionDiff(from, buf, { ignore: [movingOf(row.began), movingOf(f)] });
   save(s);
 }
 
@@ -1154,8 +1203,13 @@ async function spotsAfter(w, s) {
     if (out) {
       // The exact copies say whether the spot changed, however pale the change. The stored pictures are
       // compressed, so a note pictured before there were exact copies is compared as other pictures are.
-      const sharp = was && await spotDiffers(readFileMaybe(was), out.png, box);
-      Object.assign(row.proof, { after: out.f, changed: typeof sharp === 'boolean' ? sharp : spotChanged(await regionDiff(from, out.buf), box) });
+      const ignore = [movingOf(before), movingOf(out.f)];
+      // A spot that is mostly in motion was never compared, so it is not called the same.
+      if (mostlyMoving(ignore, box)) row.proof.missed = 'moving';
+      else {
+        const sharp = was && await spotDiffers(readFileMaybe(was), out.png, box, ignore);
+        Object.assign(row.proof, { after: out.f, changed: typeof sharp === 'boolean' ? sharp : spotChanged(await regionDiff(from, out.buf, { ignore }), box) });
+      }
     } else row.proof.missed = true;
     if (was) fs.rmSync(was, { force: true });
     delete row.proof.exact;

@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 
 export const HOST = '127.0.0.1';            // FR-49: loopback only, never 0.0.0.0 or ::
 export const DEFAULT_PORT = Number(process.env.BACKSTAGE_PORT || 47820);
-export const VERSION = '0.0.77-m0.73';
+export const VERSION = '0.0.78-m0.74';
 // 0.0.N-m0.M: N first, then M. Anything else ('old', nothing) is older than any version that can be read.
 export function compareVersions(a, b) {
   const read = v => /^0\.0\.(\d+)-m0\.(\d+)$/.exec(String(v))?.slice(1).map(Number) || [-1, -1];

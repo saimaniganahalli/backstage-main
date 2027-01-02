@@ -11,9 +11,9 @@ import { spawn, execFileSync } from 'node:child_process';
 const SUITES = ['any-project', 'design-find', 'hash-pages', 'snap', 'steer', 'timeline', 'jev', 'jev-design', 'models', 'usage', 'fab', 'ui-sdk', 'keys',
   'resize-working', 'walk', 'trace', 'sees', 'private', 'stand', 'pictures', 'proof', 'ship', 'devtools', 'spread', 'words', 'error-line', 'tokens', 'start',
   'patch-auth', 'patch-proxy', 'patch-privacy', 'patch-retain', 'patch-feed', 'patch-daemon', 'patch-dialog', 'patch-states', 'terminal',
-  'guard-security-headers', 'guard-local-only', 'guard-labels', 'guard-smoke', 'browser', 'states', 'act', 'saved', 'tryit'];
+  'guard-security-headers', 'guard-local-only', 'guard-labels', 'guard-smoke', 'browser', 'states', 'act', 'saved', 'tryit', 'moving'];
 // Longest first, so a slow one is not left running alone at the end.
-const SLOW = ['timeline', 'snap', 'keys', 'any-project', 'steer', 'sees', 'walk', 'resize-working', 'hash-pages', 'error-line', 'pictures', 'ship', 'proof', 'states'];
+const SLOW = ['timeline', 'snap', 'keys', 'any-project', 'steer', 'sees', 'walk', 'resize-working', 'hash-pages', 'error-line', 'pictures', 'ship', 'proof', 'states', 'moving'];
 
 const root = path.resolve(import.meta.dirname, '..', '..');
 const logs = path.join(root, '.context', 'tmp', 'verify');
